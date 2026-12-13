@@ -6,8 +6,26 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
   :root {
-    --bg: #f6f7f9; --panel: #ffffff; --line: #d9dde3; --text: #1f2328; --muted: #656d76;
-    --accent: #2563eb; --hot: #d1242f; --warm: #d97706; --ok: #1a7f37; --code: #f3f4f6;
+    color-scheme: light;
+    --bg: #f6f7f9; --panel: #ffffff; --panel2: #f6f8fa; --line: #d9dde3; --line2: #eef0f3; --text: #1f2328; --muted: #656d76;
+    --accent: #2563eb; --hot: #d1242f; --warm: #b45309; --ok: #1a7f37; --code: #f3f4f6;
+    --btn: #ffffff; --btn-hover: #f9fafb; --btn-line-hover: #b6bcc5;
+    --op-line: #c9cfd6; --edge: #9aa4b2; --shadow: rgba(0,0,0,.06);
+    --err-bg: #fff1f0; --err-line: #ffc9c4; --note-bg: #eef4ff; --note-line: #c7d7fe;
+    --mi-bg: #f0faf2; --mi-line: #cdebd3; --mi-text: #0f5323;
+    --pred: #fff8e6; --seek: #eaf2ff; --batch: #7c3aed; --flash: #fff3b0;
+    --x-tag: #0550ae; --x-an: #953800; --x-av: #0a3069; --x-p: #6e7781; --x-text: #1f2328; --x-com: #6e7781;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0d1117; --panel: #161b22; --panel2: #1c2128; --line: #30363d; --line2: #262c34; --text: #e6edf3; --muted: #8d96a0;
+    --accent: #4c8dff; --hot: #ff6b6b; --warm: #e3a03a; --ok: #3fb950; --code: #262c36;
+    --btn: #21262d; --btn-hover: #2a3038; --btn-line-hover: #4b535d;
+    --op-line: #3d444d; --edge: #6e7681; --shadow: rgba(0,0,0,.4);
+    --err-bg: #3a1618; --err-line: #6e2a2d; --note-bg: #152238; --note-line: #2a4372;
+    --mi-bg: #12261a; --mi-line: #24502f; --mi-text: #7ee2a0;
+    --pred: #3a2f12; --seek: #13253f; --batch: #8b5cf6; --flash: #4a4012;
+    --x-tag: #79c0ff; --x-an: #ffa657; --x-av: #a5d6ff; --x-p: #8b949e; --x-text: #e6edf3; --x-com: #8b949e;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; }
@@ -15,32 +33,66 @@
   header { display: flex; align-items: center; gap: 8px; padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
   header h1 { font-size: 14px; margin: 0 12px 0 0; font-weight: 600; }
   header .sp { flex: 1; }
-  button, .btn { font: inherit; padding: 4px 10px; border: 1px solid var(--line); background: #fff; border-radius: 6px; cursor: pointer; color: var(--text); }
-  button:hover, .btn:hover { border-color: #b6bcc5; background: #f9fafb; }
+  button, .btn, select { font: inherit; padding: 4px 10px; border: 1px solid var(--line); background: var(--btn); border-radius: 6px; cursor: pointer; color: var(--text); }
+  button:hover, .btn:hover, select:hover { border-color: var(--btn-line-hover); background: var(--btn-hover); }
   button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .seg { display: inline-flex; }
+  .seg button { border-radius: 0; }
+  .seg button:first-child { border-radius: 6px 0 0 6px; }
+  .seg button:last-child { border-radius: 0 6px 6px 0; border-left: 0; }
+  .seg button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
   #zoomLabel { min-width: 44px; text-align: center; color: var(--muted); }
   #inputBox { padding: 10px 14px; background: var(--panel); border-bottom: 1px solid var(--line); }
   #inputBox.collapsed { display: none; }
-  #xml { width: 100%; height: 150px; font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; border: 1px solid var(--line); border-radius: 6px; padding: 8px; resize: vertical; }
+  #editor { position: relative; height: 220px; min-height: 80px; resize: vertical; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+  #editor:focus-within { border-color: var(--accent); }
+  #editor pre, #editor textarea { position: absolute; top: 0; bottom: 0; left: 48px; right: 92px; width: auto; height: 100%; margin: 0; padding: 8px; border: 0; box-sizing: border-box;
+    font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0; tab-size: 2; white-space: pre; overflow-wrap: normal; word-break: normal; overflow: scroll; }
+  #editor #xmlGut { left: 0; right: auto; width: 48px; padding: 8px 8px 40px 0; text-align: right; color: var(--muted); opacity: .7; overflow: hidden; border-right: 1px solid var(--line2); background: var(--panel2); }
+  #editor .tmap { position: absolute; top: 0; right: 0; width: 92px; height: 100%; border-left: 1px solid var(--line2); }
+  #editor .gut-cur { color: var(--text); font-weight: 600; }
+  .tmap { cursor: pointer; display: block; background: var(--panel); }
+  .rawwrap { flex: 1; min-height: 0; display: flex; gap: 8px; }
+  #rawScroll { flex: 1; overflow: auto; min-width: 0; }
+  #raw .tmap { width: 110px; flex: none; height: 100%; border: 1px solid var(--line); border-radius: 6px; }
+  pre.xml { counter-reset: ln; padding-left: 0; }
+  pre.xml .ln { display: block; position: relative; padding-left: 4.4em; min-height: 1.2em; }
+  pre.xml .ln::before { counter-increment: ln; content: counter(ln); position: absolute; left: 0; width: 3.4em; text-align: right; color: var(--muted); opacity: .6; user-select: none; -webkit-user-select: none; }
+  #details pre.xml .ln { padding-left: 3.6em; }
+  #details pre.xml .ln::before { width: 2.7em; }
+  .x-esc { opacity: .55; }
+  .dwrap { position: relative; }
+  .dmap { position: absolute; right: 14px; top: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 2px 10px rgba(0,0,0,.18); cursor: pointer; opacity: .93; z-index: 3; }
+  #editor pre { pointer-events: none; color: var(--x-text); background: transparent; }
+  #editor textarea { background: transparent; color: transparent; caret-color: var(--text); resize: none; outline: none; }
+  #editor textarea::placeholder { color: var(--muted); }
+  #editor textarea::selection { background: rgba(76,141,255,.35); color: transparent; }
+  #editor.plain #xmlHl { display: none; }
+  #editor.plain textarea { color: var(--text); }
   #inputBox .row { display: flex; gap: 8px; margin-top: 6px; align-items: center; color: var(--muted); }
   #wrap { flex: 1; display: flex; min-height: 0; }
-  #out { flex: 1; overflow: auto; padding: 14px; }
+  #out, #raw { flex: 1; overflow: auto; padding: 14px; min-width: 0; }
+  #raw:not([hidden]) { display: flex; flex-direction: column; overflow: hidden; }
+  #raw .bar { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; color: var(--muted); }
   #details { width: 400px; border-left: 1px solid var(--line); background: var(--panel); overflow: auto; padding: 12px 14px; }
   #details h3 { margin: 0 0 8px; font-size: 14px; }
   #details table { width: 100%; border-collapse: collapse; }
-  #details td { border-top: 1px solid #eef0f3; padding: 4px 4px; vertical-align: top; word-break: break-word; }
+  #details td { border-top: 1px solid var(--line2); padding: 4px 4px; vertical-align: top; word-break: break-word; }
   #details td:first-child { color: var(--muted); width: 38%; }
-  #details .sec td { background: #f6f8fa; font-weight: 600; color: var(--text); }
+  #details .sec td { background: var(--panel2); font-weight: 600; color: var(--text); }
   code, pre { font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
   code { background: var(--code); padding: 1px 4px; border-radius: 4px; }
   .empty { color: var(--muted); padding: 40px; text-align: center; }
-  .error { color: var(--hot); background: #fff1f0; border: 1px solid #ffc9c4; padding: 10px 12px; border-radius: 6px; }
+  .error { color: var(--hot); background: var(--err-bg); border: 1px solid var(--err-line); padding: 10px 12px; border-radius: 6px; }
+  .notice { background: var(--note-bg); border: 1px solid var(--note-line); padding: 10px 14px; border-radius: 6px; }
+  .notice h3 { margin: 0 0 6px; font-size: 14px; }
+  .notice ul { margin: 6px 0 0; padding-left: 18px; }
   .stmt { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 16px; }
   .stmt > .head { padding: 10px 14px; border-bottom: 1px solid var(--line); }
   .stmt h2 { font-size: 13px; margin: 0 0 6px; font-weight: 600; }
-  .stmt pre.sql { margin: 0; white-space: pre-wrap; max-height: 120px; overflow: auto; background: var(--code); padding: 6px 8px; border-radius: 6px; }
+  pre.sql { margin: 0; white-space: pre-wrap; max-height: 120px; overflow: auto; background: var(--code); padding: 6px 8px; border-radius: 6px; }
   .mi { margin-top: 8px; color: var(--ok); }
-  .mi pre { margin: 4px 0 0; white-space: pre-wrap; background: #f0faf2; border: 1px solid #cdebd3; padding: 6px 8px; border-radius: 6px; color: #0f5323; }
+  .mi pre { margin: 4px 0 0; white-space: pre-wrap; background: var(--mi-bg); border: 1px solid var(--mi-line); padding: 6px 8px; border-radius: 6px; color: var(--mi-text); }
   .insights { margin: 8px 0 0; padding-left: 18px; }
   .insights li { margin: 2px 0; }
   .insights li.warn { color: var(--warm); }
@@ -50,63 +102,146 @@
   .canvas { position: relative; overflow: auto; padding: 16px; }
   .stage { position: relative; }
   .stage svg { position: absolute; left: 0; top: 0; overflow: visible; }
-  .edge { fill: none; stroke: #9aa4b2; }
+  .edge { fill: none; stroke: var(--edge); }
   .edge:hover { stroke: var(--accent); }
-  .op { position: absolute; width: 170px; height: 88px; background: #fff; border: 1px solid #c9cfd6; border-radius: 8px; padding: 6px 8px; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.05); overflow: hidden; }
+  .arrowhead { fill: var(--edge); }
+  .op { position: absolute; width: 170px; height: 88px; background: var(--panel); border: 1px solid var(--op-line); border-radius: 8px; padding: 6px 8px; cursor: pointer; box-shadow: 0 1px 2px var(--shadow); overflow: hidden; }
   .op:hover { border-color: var(--accent); }
   .op.sel { outline: 2px solid var(--accent); outline-offset: 1px; }
   .op.hot { border-color: var(--hot); border-width: 2px; }
   .op.warmc { border-color: var(--warm); border-width: 2px; }
-  .op .name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 16px; }
+  .op .name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .op .obj { color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .op .cost { font-size: 11px; }
   .op .cost b.hot { color: var(--hot); }
   .op .cost b.warmc { color: var(--warm); }
   .op .rows { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .op .bar { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--hot); opacity: .7; }
-  .pred { background: #fff8e6; }
-  .seek { background: #eaf2ff; }
-  .copy { font-size: 11px; padding: 1px 6px; margin-left: 6px; }
-  #out { min-width: 0; }
-  .insights code, .mi pre { word-break: break-word; }
-  @media (max-width: 900px) {
-    #wrap { flex-direction: column; }
-    #details { width: auto; border-left: 0; border-top: 1px solid var(--line); max-height: 45%; }
-  }
-  .muted { color: var(--muted); font-weight: 400; }
   .op .badges { position: absolute; right: 6px; top: 5px; font-size: 11px; display: flex; gap: 3px; }
-  .b-par { color: #b45309; font-weight: 700; }
-  .b-batch { background: #7c3aed; color: #fff; border-radius: 3px; padding: 0 3px; font-weight: 700; font-size: 10px; }
-  #tt { position: fixed; display: none; z-index: 50; max-width: 460px; max-height: 80vh; overflow: hidden; background: #fff; border: 1px solid #b6bcc5; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.15); padding: 8px 10px; pointer-events: none; font-size: 12px; }
+  .b-par { color: var(--warm); font-weight: 700; }
+  .b-batch { background: var(--batch); color: #fff; border-radius: 3px; padding: 0 3px; font-weight: 700; font-size: 10px; }
+  .pred { background: var(--pred); }
+  .seek { background: var(--seek); }
+  .copy { font-size: 11px; padding: 1px 6px; margin-left: 6px; }
+  .insights code, .mi pre { word-break: break-word; }
+  .muted { color: var(--muted); font-weight: 400; }
+  #tt { position: fixed; display: none; z-index: 50; max-width: 460px; max-height: 80vh; overflow: hidden; background: var(--panel); border: 1px solid var(--btn-line-hover); border-radius: 8px; box-shadow: 0 8px 24px var(--shadow); padding: 8px 10px; pointer-events: none; font-size: 12px; }
   #tt table { border-collapse: collapse; width: 100%; }
-  #tt td { padding: 2px 4px; vertical-align: top; border-top: 1px solid #eef0f3; word-break: break-word; }
+  #tt td { padding: 2px 4px; vertical-align: top; border-top: 1px solid var(--line2); word-break: break-word; }
   #tt td:first-child { color: var(--muted); white-space: nowrap; }
-  #tt .sec td { background: #f6f8fa; font-weight: 600; color: var(--text); }
+  #tt .sec td { background: var(--panel2); font-weight: 600; color: var(--text); }
   .tt-h { font-weight: 700; font-size: 13px; margin-bottom: 2px; }
   .tt-d { color: var(--muted); margin-bottom: 6px; }
   table.threads { width: 100%; border-collapse: collapse; font-size: 12px; }
   table.threads th { text-align: left; color: var(--muted); font-weight: 500; }
+  /* XML syntax colours */
+  pre.xml { margin: 0; white-space: pre-wrap; word-break: break-word; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; color: var(--x-text); tab-size: 2; }
+  #details pre.xml { max-height: 360px; overflow: auto; font-size: 11px; }
+  .x-tag { color: var(--x-tag); } .x-an { color: var(--x-an); } .x-av { color: var(--x-av); } .x-p { color: var(--x-p); }
+  .x-text { color: var(--x-text); } .x-com { color: var(--x-com); font-style: italic; } .x-more { color: var(--muted); font-style: italic; }
+  .x-line.flash { background: var(--flash); border-radius: 3px; transition: background 1.5s; }
+  .xmlsec { margin-top: 10px; }
+  .xmlsec summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+  .xmlsec .row { display: flex; gap: 6px; margin: 4px 0; }
+  @media (max-width: 900px) {
+    #wrap { flex-direction: column; }
+    #details { width: auto; border-left: 0; border-top: 1px solid var(--line); max-height: 45%; }
+  }
+  #planName { font: inherit; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--text); width: 220px; }
+  #planName:disabled { opacity: .5; }
+  #historyBtn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  #history { width: 300px; border-right: 1px solid var(--line); background: var(--panel); overflow: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+  #history[hidden] { display: none; }
+  #histSearch { font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); }
+  .h-item { border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; cursor: pointer; }
+  .h-item:hover { border-color: var(--accent); }
+  .h-item.cur { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+  .h-name { font-weight: 600; }
+  .h-sub { font-size: 11px; color: var(--muted); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .h-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .h-act { display: flex; gap: 4px; margin-top: 4px; }
+  .h-act button { font-size: 11px; padding: 1px 6px; }
+  .h-foot { font-size: 11px; margin-top: auto; padding-top: 8px; }
+  .canvas { max-height: 78vh; cursor: grab; }
+  .canvas.panning { cursor: grabbing; user-select: none; }
+  .stage.dimmed .op:not(.match) { opacity: .3; }
+  .op.match { box-shadow: 0 0 0 3px var(--accent); }
+  #find { font: inherit; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--text); width: 230px; }
+  #findCount { min-width: 60px; font-size: 12px; }
+  .exp { margin-top: 6px; display: flex; gap: 4px; }
+  .exp .copy { margin-left: 0; }
+  .toc { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; margin-bottom: 12px; }
+  .toc summary { cursor: pointer; font-weight: 600; }
+  .toc ol { margin: 6px 0 0; padding-left: 22px; max-height: 260px; overflow: auto; }
+  .toc li { margin: 2px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .toc a { color: var(--accent); text-decoration: none; }
+  .h-backup { display: flex; gap: 6px; margin-top: 8px; }
+  .h-backup button, .h-backup .btn { font-size: 12px; padding: 2px 8px; }
+  #help { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); max-width: 620px; padding: 16px 20px; }
+  #help::backdrop { background: rgba(0,0,0,.35); }
+  #help h3 { margin: 0 0 10px; }
+  #help td { padding: 4px 8px; vertical-align: top; border-top: 1px solid var(--line2); }
+  #help td:first-child { white-space: nowrap; }
+  .stmt.noops { margin-bottom: 8px; }
+  .stmt.noops > .head { border-bottom: 0; padding: 6px 14px; }
+  .stmt.noops pre.sql { max-height: 42px; }
+  kbd { font: 11px ui-monospace, Menlo, monospace; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: var(--panel2); }
   body.dragging #out { outline: 3px dashed var(--accent); outline-offset: -8px; }
 </style>
+<script>
+  (function () {
+    const t = localStorage.getItem('sqlplan-theme') || 'auto';
+    const dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  })();
+</script>
 </head>
 <body>
 <header>
   <h1>SQL Server Plan Viewer <span style="color:var(--muted);font-weight:400">· offline</span></h1>
   <label class="btn">Open .sqlplan / .xml<input type="file" id="file" accept=".sqlplan,.xml,.txt" hidden></label>
-  <button id="toggleInput">Edit XML</button>
+  <button id="toggleInput" title="Show / hide the XML box (E)">Hide XML</button>
   <button id="sampleBtn">Load sample</button>
+  <button id="historyBtn">History</button>
+  <input id="planName" placeholder="Name this plan…" disabled title="Name this plan to find it again in History">
+  <span class="seg"><button id="viewPlan" class="on">Plan</button><button id="viewXml">XML</button></span>
+  <input id="find" type="search" placeholder="Find operator, table, index… (/)" title="Enter = next match, Shift+Enter = previous"><span id="findCount" class="muted"></span>
   <span class="sp"></span>
+  <select id="theme" title="Theme"><option value="auto">Theme: Auto</option><option value="light">Theme: Light</option><option value="dark">Theme: Dark</option></select>
   <button id="zoomOut" title="Zoom out">−</button><span id="zoomLabel">100%</span><button id="zoomIn" title="Zoom in">+</button>
-  <button id="zoomFit">100%</button>
+  <button id="zoomFit" title="Reset zoom (0)">100%</button><button id="zoomFitBtn" title="Fit diagram (F)">Fit</button>
+  <button id="helpBtn" title="Shortcuts (?)">?</button>
 </header>
 <div id="inputBox">
-  <textarea id="xml" spellcheck="false" placeholder="Paste ShowPlan XML here (SSMS, DataGrip Explain Plan (Raw), sp_BlitzCache / sp_WhoIsActive query_plan, sys.dm_exec_query_plan, Query Store)…"></textarea>
+  <div id="editor"><pre id="xmlGut" aria-hidden="true"></pre><pre id="xmlHl" aria-hidden="true"></pre><canvas class="tmap" id="xmlMap" title="Overview — click or drag to jump"></canvas><textarea id="xml" wrap="off" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Paste ShowPlan XML here (SSMS, DataGrip Explain Plan (Raw), sp_BlitzCache / sp_WhoIsActive query_plan, sys.dm_exec_query_plan, Query Store)…"></textarea></div>
   <div class="row"><button class="primary" id="renderBtn">Render (⌘/Ctrl+Enter)</button>
     <span>Everything runs in this page — the XML never leaves your machine. You can also drop a file anywhere.</span></div>
 </div>
 <div id="tt"></div>
+<dialog id="help">
+  <h3>Shortcuts</h3>
+  <table>
+    <tr><td><kbd>/</kbd></td><td>Find operator — name, table, index, predicate, <code>node 5</code>, <code>warning</code>, <code>parallel</code>; <kbd>Enter</kbd> / <kbd>n</kbd> next, <kbd>Shift</kbd>+<kbd>Enter</kbd> / <kbd>N</kbd> previous</td></tr>
+    <tr><td><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></td><td>Move the selection: parent, first child, siblings</td></tr>
+    <tr><td><kbd>F</kbd> · <kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></td><td>Fit diagram · zoom in / out / reset. <kbd>⌘</kbd>/<kbd>Ctrl</kbd> + scroll or pinch zooms at the pointer; drag empty space to pan</td></tr>
+    <tr><td><kbd>X</kbd></td><td>Switch Plan / XML view</td></tr>
+    <tr><td><kbd>H</kbd></td><td>Show / hide History</td></tr>
+    <tr><td><kbd>E</kbd></td><td>Show the XML box and focus it (<kbd>⌘</kbd>/<kbd>Ctrl</kbd>+<kbd>Enter</kbd> renders)</td></tr>
+    <tr><td><kbd>Esc</kbd></td><td>Close tooltip / this dialog, clear Find</td></tr>
+  </table>
+  <p class="muted">Everything stays in this page: plans are never uploaded. History lives in this browser's IndexedDB — use <b>Back up</b> to keep a copy.</p>
+  <button data-close>Close</button>
+</dialog>
 <div id="wrap">
+  <aside id="history" hidden>
+    <input id="histSearch" type="search" placeholder="Search by name, SQL or table…">
+    <div id="histCount" class="muted"></div>
+    <div id="histList"></div>
+    <div class="h-backup"><button id="histExport" title="Download every saved plan as one JSON file">Back up</button><label class="btn" title="Add plans from a backup file">Restore<input type="file" id="histImportFile" accept=".json" hidden></label></div>
+    <div class="muted h-foot">Saved only in this browser (IndexedDB) — nothing is uploaded. Unnamed plans: last 100 kept; named plans are never removed automatically.</div>
+  </aside>
   <main id="out"><div class="empty">Paste a plan XML above, open a .sqlplan file, or drop one here.</div></main>
+  <main id="raw" hidden><div class="bar"><button id="copyXml">Copy XML</button><button id="downloadPlan">Download .sqlplan</button><span id="rawInfo"></span></div><div class="rawwrap"><div id="rawScroll"><pre class="xml" id="rawPre"></pre></div><canvas class="tmap" id="rawMap" title="Overview — click or drag to jump"></canvas></div></main>
   <aside id="details"><div class="empty" style="padding:20px 0">Click an operator to see its properties.</div></aside>
 </div>
 
@@ -368,6 +503,7 @@
     'ActualPageServerReads', 'SegmentReads', 'SegmentSkips', 'ActualLobReadAheads', 'InputMemoryGrant', 'OutputMemoryGrant', 'UsedMemoryGrant'];
 
   function build(op) {
+    anchor(op);
     const children = childRelOps(op).map(build);
     const opEl = kids(op).find((c) => !NON_OP.has(c.localName)) || null;
     const sub = num(attr(op, 'EstimatedTotalSubtreeCost')) || 0;
@@ -454,16 +590,33 @@
     models.length = 0;
     hideTip();
     details.innerHTML = '<div class="empty" style="padding:20px 0">Click an operator to see all its properties. Hover for a summary.</div>';
-    if (!text.trim()) { out.innerHTML = '<div class="empty">Paste a plan XML above.</div>'; return; }
-    const doc = new DOMParser().parseFromString(normalize(text), 'application/xml');
+    lastDoc = null; lastText = ''; selNode = null; rawDirty = true; anchorId = new WeakMap(); anchorSeq = 0;
+    setView('plan');
+    if (!text.trim()) { out.innerHTML = '<div class="empty">Paste a plan XML above.</div>'; return false; }
+    const norm = normalize(text);
+    const other = otherFormat(norm);
+    if (other) { out.innerHTML = other; return false; }
+    const doc = new DOMParser().parseFromString(norm, 'application/xml');
     const perr = doc.getElementsByTagName('parsererror')[0];
-    if (perr) { out.innerHTML = `<div class="error"><b>Not valid XML.</b> ${esc(perr.textContent.slice(0, 400))}</div>`; return; }
+    if (perr) { out.innerHTML = `<div class="error"><b>Not valid XML.</b> ${esc(perr.textContent.slice(0, 400))}</div>`; return false; }
     const stmts = collectStatements(doc);
-    if (!stmts.length) { out.innerHTML = '<div class="error">No statements or <code>QueryPlan</code> found. Is this a ShowPlan XML?</div>'; return; }
+    if (!stmts.length) { out.innerHTML = otherFormat('?') || '<div class="error">No statements or <code>QueryPlan</code> found.</div>'; return false; }
+    lastDoc = doc; lastText = text;
     const total = stmts.filter((s) => s.depth === 0).reduce((a, s) => a + (num(attr(s.el, 'StatementSubTreeCost')) || 0), 0);
     stmts.forEach((s, i) => out.appendChild(renderStmt(s, i, total)));
-    $('#inputBox').classList.add('collapsed');
+    if (stmts.length > 1) {
+      const items = stmts.map((s, i) => {
+        const c = num(attr(s.el, 'StatementSubTreeCost'));
+        const txt = (s.op ? s.label : attr(s.el, 'StatementText') || attr(s.el, 'StatementType') || s.el.localName).trim().replace(/\s+/g, ' ');
+        return `<li style="margin-left:${s.depth * 16}px"><a href="#stmt-${i}" data-sec="${i}">Query ${i + 1}</a>` +
+          `${c != null && s.depth === 0 && total ? ` <b>${pct((c / total) * 100)}</b>` : ''} <span class="muted">${esc(txt.slice(0, 110))}</span></li>`;
+      }).join('');
+      out.insertAdjacentHTML('afterbegin', `<details class="toc" ${stmts.length <= 12 ? 'open' : ''}><summary>${stmts.length} statements in this batch</summary><ol>${items}</ol></details>`);
+      out.querySelectorAll('.toc a').forEach((a) => (a.onclick = (e) => { e.preventDefault(); $('#stmt-' + a.dataset.sec).scrollIntoView({ behavior: 'smooth' }); }));
+    }
+    runFind();
     applyZoom();
+    return true;
   }
 
   function renderStmt(s, idx, total) {
@@ -472,6 +625,7 @@
     const stmtCost = num(attr(stmt, 'StatementSubTreeCost'));
     const sec = document.createElement('section');
     sec.className = 'stmt';
+    sec.id = 'stmt-' + idx;
     sec.style.marginLeft = s.depth * 24 + 'px';
     const head = document.createElement('div');
     head.className = 'head';
@@ -483,17 +637,21 @@
       (text ? `<pre class="sql">${esc(text.trim())}</pre>` : '');
     sec.appendChild(head);
     if (!relop) {
+      sec.classList.add('noops');
       if (!s.op && attr(stmt, 'StatementType')) head.insertAdjacentHTML('beforeend', `<div class="muted">${esc(attr(stmt, 'StatementType'))} — no operators in this statement.</div>`);
       return sec;
     }
 
     const cost = num(attr(relop, 'EstimatedTotalSubtreeCost')) || stmtCost || 0;
     const rootName = s.op ? (s.label || 'Operation') : (attr(stmt, 'StatementType') || stmt.localName);
+    anchor(stmt);
     const root = { pseudo: true, el: stmt, qp, s, name: rootName, sub: cost, own: 0, children: [build(relop)], warnings: [] };
     const all = [];
     (function walk(n) { all.push(n); n.pct = cost ? (n.own / cost) * 100 : 0; n.children.forEach(walk); })(root);
     root.warnings = statementWarnings(qp);
-    models.push({ root, all, section: sec });
+    const model = { root, all, section: sec, idx, edges: [] };
+    models.push(model);
+    (function link(n) { n.children.forEach((c) => { c.parent = n; link(c); }); })(root);
 
     head.insertAdjacentHTML('beforeend', missingIndexHtml(qp) + insightsHtml(all, qp));
     head.querySelectorAll('button.copy').forEach((b) => b.addEventListener('click', () => {
@@ -508,6 +666,9 @@
       else { n.children.forEach((c) => lay(c, d + 1)); n.y = n.children[0].y; }
     })(root, 0);
     const width = maxX + W + 4, height = row * (H + GY);
+    model.width = width; model.height = height;
+    head.insertAdjacentHTML('beforeend', `<div class="exp"><button class="copy" data-exp="svg">Save diagram SVG</button><button class="copy" data-exp="png">PNG</button></div>`);
+    head.querySelectorAll('[data-exp]').forEach((b) => (b.onclick = () => exportDiagram(model, idx, b.dataset.exp)));
 
     const canvas = document.createElement('div');
     canvas.className = 'canvas';
@@ -521,7 +682,7 @@
     const svg = document.createElementNS(svgNS, 'svg');
     svg.setAttribute('width', width); svg.setAttribute('height', height);
     const mid = `arr${idx}`;
-    svg.innerHTML = `<defs><marker id="${mid}" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L8,4 L0,8 z" fill="#9aa4b2"/></marker></defs>`;
+    svg.innerHTML = `<defs><marker id="${mid}" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path class="arrowhead" d="M0,0 L8,4 L0,8 z"/></marker></defs>`;
     all.forEach((p) => p.children.forEach((c) => {
       const rows = c.actRows != null ? c.actRows : (c.estRowsAll ?? 0);
       const sw = Math.min(12, 1 + Math.log10(rows + 1) * 1.6);
@@ -531,6 +692,7 @@
       path.setAttribute('class', 'edge');
       path.setAttribute('stroke-width', sw.toFixed(1));
       path.setAttribute('marker-end', `url(#${mid})`);
+      model.edges.push({ d: path.getAttribute('d'), sw: sw.toFixed(1) });
       attachTip(path, () => edgeTip(c));
       svg.appendChild(path);
     }));
@@ -563,15 +725,18 @@
         `<div class="rows">${rows || '&nbsp;'}</div>` +
         (badges ? `<span class="badges">${badges}</span>` : '') +
         `<div class="bar" style="width:${Math.min(100, n.pct)}%"></div>`;
-      d.addEventListener('click', () => {
-        document.querySelectorAll('.op.sel').forEach((e) => e.classList.remove('sel'));
-        d.classList.add('sel');
-        showDetails(n);
-      });
+      n.box = d;
+      n.lines = { obj: objLine, cost: pct(n.pct) + (n.elapsed != null ? ` · ${fmt(n.elapsed)} ms` : ''), rows, heat,
+        badges: [n.warnings.length ? '⚠' : '', n.parallel ? '⇉' : '', n.batch ? 'B' : ''].join('') };
+      d.addEventListener('click', () => select(n));
       attachTip(d, () => nodeTip(n));
       stage.appendChild(d);
     });
-    sec.appendChild(canvas);
+    const dwrap = document.createElement('div');
+    dwrap.className = 'dwrap';
+    dwrap.appendChild(canvas);
+    sec.appendChild(dwrap);
+    diagramMinimap(model, canvas, dwrap);
     return sec;
   }
 
@@ -702,7 +867,7 @@
   }
 
   function showDetails(n) {
-    if (n.pseudo) { details.innerHTML = `<h3>${esc(n.name)}</h3><table>${stmtRows(n, false)}</table>`; return; }
+    if (n.pseudo) { details.innerHTML = `<h3>${esc(n.name)}</h3><table>${stmtRows(n, false)}</table>` + xmlSection(n.el); bindReveal(n.el); return; }
     let h = `<h3>${esc(n.name)}</h3>${DESC[n.name] ? `<div class="tt-d">${esc(DESC[n.name])}</div>` : ''}<table>`;
     h += coreRows(n) + detailSections(n, false);
     if (n.counters.length > 1) {
@@ -716,7 +881,8 @@
       h += secRow('Other attributes') + other.map((x) => row(x.name, esc(x.value))).join('') +
         (n.opEl ? [...n.opEl.attributes].map((x) => row(`${n.opEl.localName}.${x.name}`, esc(x.value))).join('') : '');
     }
-    details.innerHTML = h + '</table>';
+    details.innerHTML = h + '</table>' + xmlSection(n.el);
+    bindReveal(n.el);
   }
 
   function stmtRows(n, compact) {
@@ -787,17 +953,586 @@
   function applyZoom() {
     document.querySelectorAll('.zoomable').forEach((e) => (e.style.zoom = zoom));
     $('#zoomLabel').textContent = Math.round(zoom * 100) + '%';
+    models.forEach((m) => m.paintMap && m.paintMap());
   }
-  $('#zoomIn').onclick = () => { zoom = Math.min(2, +(zoom + 0.1).toFixed(2)); applyZoom(); };
-  $('#zoomOut').onclick = () => { zoom = Math.max(0.3, +(zoom - 0.1).toFixed(2)); applyZoom(); };
-  $('#zoomFit').onclick = () => { zoom = 1; applyZoom(); };
+  $('#zoomIn').onclick = () => setZoom(zoom + 0.1);
+  $('#zoomOut').onclick = () => setZoom(zoom - 0.1);
+  $('#zoomFit').onclick = () => setZoom(1);
+
+  // ---------- minimap for text (paste box, XML tab): whole document, click or drag to jump ----------
+  function textMinimap(cv, scroller) {
+    let lines = [], buf = null, lh = 2;
+    const css = (k) => getComputedStyle(document.documentElement).getPropertyValue(k).trim();
+    function build(newLines) {
+      if (newLines) lines = newLines;
+      const W = cv.clientWidth, H = cv.clientHeight, dpr = devicePixelRatio || 1;
+      cv.hidden = !lines.length || (lines.length < 2 && !lines[0]);
+      if (cv.hidden || !W || !H) return;
+      lh = Math.min(2, H / lines.length);
+      const cw = Math.min(1, (W - 6) / 110);
+      buf = document.createElement('canvas');
+      buf.width = W * dpr; buf.height = H * dpr;
+      const g = buf.getContext('2d');
+      g.scale(dpr, dpr);
+      const cTag = css('--x-tag'), cAn = css('--x-an'), cText = css('--x-text');
+      const hgt = Math.max(lh * 0.8, 0.6);
+      for (let i = 0; i < lines.length; i++) {
+        const m = /^(\s*)(<\/?[^\s>/]*)?(.*)$/.exec(lines[i]);
+        const y = i * lh;
+        let x = 3 + m[1].length * cw;
+        if (m[2]) { g.fillStyle = cTag; g.fillRect(x, y, m[2].length * cw, hgt); x += m[2].length * cw; }
+        if (m[3]) { g.globalAlpha = 0.55; g.fillStyle = m[2] ? cAn : cText; g.fillRect(x, y, Math.min(m[3].length * cw, W - x), hgt); g.globalAlpha = 1; }
+      }
+      paint();
+    }
+    function paint() {
+      if (cv.hidden || !buf) return;
+      const W = cv.clientWidth, H = cv.clientHeight, dpr = devicePixelRatio || 1;
+      if (cv.width !== W * dpr || cv.height !== H * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
+      const g = cv.getContext('2d');
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, cv.width, cv.height);
+      g.drawImage(buf, 0, 0);
+      g.scale(dpr, dpr);
+      const total = lines.length * lh, sh = scroller.scrollHeight || 1;
+      const top = (scroller.scrollTop / sh) * total, h = Math.max(6, (scroller.clientHeight / sh) * total);
+      g.fillStyle = css('--accent'); g.globalAlpha = 0.16; g.fillRect(0, top, W, h);
+      g.globalAlpha = 0.6; g.strokeStyle = css('--accent'); g.strokeRect(0.5, top + 0.5, W - 1, h - 1); g.globalAlpha = 1;
+    }
+    function jump(e) {
+      const r = cv.getBoundingClientRect(), total = lines.length * lh || 1;
+      scroller.scrollTop = ((e.clientY - r.top) / total) * scroller.scrollHeight - scroller.clientHeight / 2;
+    }
+    cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); jump(e); e.preventDefault(); });
+    cv.addEventListener('pointermove', (e) => { if (cv.hasPointerCapture(e.pointerId)) jump(e); });
+    scroller.addEventListener('scroll', paint);
+    new ResizeObserver(() => build()).observe(cv);
+    return { build, paint, get lines() { return lines; } };
+  }
+
+  // ---------- minimap for a large diagram: boxes + visible area, click or drag to pan ----------
+  function diagramMinimap(model, canvas, wrap) {
+    const cv = document.createElement('canvas');
+    cv.className = 'dmap';
+    cv.title = 'Overview — click or drag to move around';
+    wrap.appendChild(cv);
+    const css = (k) => getComputedStyle(document.documentElement).getPropertyValue(k).trim();
+    let s = 1;
+    function paint() {
+      const z = zoom, visW = canvas.clientWidth / z, visH = canvas.clientHeight / z;
+      cv.hidden = model.width <= visW - 20 && model.height <= visH - 20;
+      if (cv.hidden) return;
+      s = Math.min(200 / model.width, 130 / model.height);
+      const W = Math.ceil(model.width * s) + 8, H = Math.ceil(model.height * s) + 8, dpr = devicePixelRatio || 1;
+      cv.style.width = W + 'px'; cv.style.height = H + 'px';
+      cv.width = W * dpr; cv.height = H * dpr;
+      const g = cv.getContext('2d');
+      g.scale(dpr, dpr); g.translate(4, 4);
+      model.all.forEach((n) => {
+        g.fillStyle = n.box.classList.contains('match') ? css('--accent') : n.lines.heat === 'hot' ? css('--hot') : n.lines.heat === 'warmc' ? css('--warm') : css('--op-line');
+        g.fillRect(n.x * s, n.y * s, Math.max(2, 170 * s), Math.max(2, 88 * s));
+      });
+      const pad = 16; // .canvas padding, in unzoomed px
+      const x = (canvas.scrollLeft / z - pad) * s, y = (canvas.scrollTop / z - pad) * s;
+      g.fillStyle = css('--accent'); g.globalAlpha = 0.15; g.fillRect(x, y, visW * s, visH * s);
+      g.globalAlpha = 0.9; g.strokeStyle = css('--accent'); g.lineWidth = 1.5; g.strokeRect(x, y, visW * s, visH * s);
+    }
+    function jump(e) {
+      const r = cv.getBoundingClientRect(), z = zoom;
+      const px = (e.clientX - r.left - 4) / s, py = (e.clientY - r.top - 4) / s;
+      canvas.scrollLeft = (px + 16) * z - canvas.clientWidth / 2;
+      canvas.scrollTop = (py + 16) * z - canvas.clientHeight / 2;
+    }
+    cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); jump(e); e.preventDefault(); e.stopPropagation(); });
+    cv.addEventListener('pointermove', (e) => { if (cv.hasPointerCapture(e.pointerId)) jump(e); });
+    canvas.addEventListener('scroll', paint);
+    new ResizeObserver(paint).observe(canvas);
+    model.paintMap = paint;
+    return paint;
+  }
+
+  // ---------- XML view (syntax colouring) ----------
+  let lastText = '', lastDoc = null, rawDirty = true, anchorId = new WeakMap(), anchorSeq = 0;
+  const anchor = (el) => { if (!anchorId.has(el)) anchorId.set(el, anchorSeq++); return anchorId.get(el); };
+  function hl(node, depth, o, acc) {
+    const ind = '  '.repeat(depth);
+    if (node.nodeType === 3 || node.nodeType === 4) { const t = node.nodeValue.trim(); if (t) acc.push(`${ind}<span class="x-text">${escNl(t)}</span>\n`); return; }
+    if (node.nodeType === 8) { acc.push(`${ind}<span class="x-com">&lt;!--${escNl(node.nodeValue)}--&gt;</span>\n`); return; }
+    if (node.nodeType !== 1) return;
+    const name = esc(node.nodeName);
+    const id = o.anchor && anchorId.has(node) ? ` id="x-r-${anchorId.get(node)}"` : '';
+    const attrs = (list) => list.map((a) => ` <span class="x-an">${esc(a.name)}</span><span class="x-p">=</span><span class="x-av">"${escNl(a.value)}"</span>`).join('');
+    if (o.collapse && node !== o.root && node.localName === 'RelOp') {
+      const keep = [...node.attributes].filter((a) => /^(NodeId|PhysicalOp|LogicalOp)$/.test(a.name));
+      acc.push(`${ind}<span class="x-line"><span class="x-p">&lt;</span><span class="x-tag">${name}</span>${attrs(keep)}<span class="x-more"> … child operator, click it in the diagram </span><span class="x-p">/&gt;</span></span>\n`);
+      return;
+    }
+    const open = `<span class="x-p">&lt;</span><span class="x-tag">${name}</span>${attrs([...node.attributes])}`;
+    const kidsN = [...node.childNodes].filter((c) => c.nodeType === 1 || c.nodeType === 8 || ((c.nodeType === 3 || c.nodeType === 4) && c.nodeValue.trim()));
+    const close = `<span class="x-p">&lt;/</span><span class="x-tag">${name}</span><span class="x-p">&gt;</span>`;
+    if (!kidsN.length) { acc.push(`${ind}<span class="x-line"${id}>${open}<span class="x-p">/&gt;</span></span>\n`); return; }
+    if (kidsN.length === 1 && kidsN[0].nodeType !== 1 && kidsN[0].nodeType !== 8) {
+      acc.push(`${ind}<span class="x-line"${id}>${open}<span class="x-p">&gt;</span><span class="x-text">${escNl(kidsN[0].nodeValue.trim())}</span>${close}</span>\n`); return;
+    }
+    acc.push(`${ind}<span class="x-line"${id}>${open}<span class="x-p">&gt;</span></span>\n`);
+    kidsN.forEach((c) => hl(c, depth + 1, o, acc));
+    acc.push(`${ind}${close}\n`);
+  }
+  // each output line is its own block, so CSS counters can number it and wrapped lines keep one number
+  const escNl = (v) => esc(v).replace(/\r\n|\r|\n|\t/g, (c) => `<span class="x-esc">${c === '\t' ? '&amp;#x9;' : c === '\n' ? '&amp;#xA;' : c === '\r' ? '&amp;#xD;' : '&amp;#xD;&amp;#xA;'}</span>`);
+  const highlight = (el, o = {}) => { const acc = []; hl(el, 0, o, acc); return acc.map((l) => `<span class="ln">${l.slice(0, -1)}</span>`).join(''); };
+  const rawMap = textMinimap($('#rawMap'), $('#rawScroll'));
+  function setView(v) {
+    $('#viewPlan').classList.toggle('on', v === 'plan');
+    $('#viewXml').classList.toggle('on', v === 'xml');
+    out.hidden = v !== 'plan';
+    $('#raw').hidden = v !== 'xml';
+    if (v === 'xml') ensureRaw();
+  }
+  function ensureRaw() {
+    if (!rawDirty) return;
+    rawDirty = false;
+    if (!lastDoc) { $('#rawPre').textContent = 'Nothing loaded yet.'; $('#rawInfo').textContent = ''; rawMap.build([]); return; }
+    $('#rawPre').innerHTML = highlight(lastDoc.documentElement, { anchor: true });
+    rawMap.build([...$('#rawPre').querySelectorAll('.ln')].map((l) => l.textContent));
+    $('#rawInfo').textContent = `${lastDoc.getElementsByTagName('*').length.toLocaleString('en-US')} elements · pretty-printed`;
+  }
+  function revealInXml(el) {
+    setView('xml');
+    const line = document.getElementById('x-r-' + anchorId.get(el));
+    if (!line) return;
+    line.scrollIntoView({ block: 'center' });
+    line.classList.add('flash');
+    setTimeout(() => line.classList.remove('flash'), 1600);
+  }
+  const xmlSection = (el) => `<details class="xmlsec"><summary>XML of this ${el.localName === 'RelOp' ? 'operator' : 'statement'}</summary>` +
+    `<div class="row"><button class="copy" data-act="reveal">Show in full XML</button></div><pre class="xml">${highlight(el, { collapse: true, root: el })}</pre></details>`;
+  function bindReveal(el) { const b = details.querySelector('[data-act="reveal"]'); if (b) b.onclick = () => revealInXml(el); }
+  $('#viewPlan').onclick = () => setView('plan');
+  $('#viewXml').onclick = () => setView('xml');
+  $('#copyXml').onclick = (e) => { ensureRaw(); navigator.clipboard.writeText($('#rawPre').textContent).then(() => { e.target.textContent = 'Copied'; setTimeout(() => (e.target.textContent = 'Copy XML'), 1200); }); };
+
+  // ---------- other formats ----------
+  function otherFormat(t) {
+    let kind = null;
+    if (/^[[{]/.test(t)) {
+      let s = '';
+      try { s = JSON.stringify(JSON.parse(t)).slice(0, 200000); } catch (e) { kind = 'JSON (but it does not parse)'; }
+      if (!kind) kind = /"Node Type"/.test(s) ? 'PostgreSQL EXPLAIN (FORMAT JSON)' : /"query_block"/.test(s) ? 'MySQL EXPLAIN FORMAT=JSON'
+        : /"(operation|OPERATION)"/.test(s) && /"(options|OPTIONS)"/.test(s) ? 'Oracle plan exported as JSON' : 'JSON';
+    } else if (/^\s*(StmtText|Rows\s+Executes)\b/.test(t) || /^\s*\|--/m.test(t)) {
+      kind = 'SQL Server text plan (SHOWPLAN_TEXT / SHOWPLAN_ALL / STATISTICS PROFILE)';
+    } else if (!t.startsWith('<')) {
+      kind = 'plain text';
+    }
+    if (!kind) return null;
+    return `<div class="notice"><h3>This looks like ${esc(kind)}.</h3>` +
+      'This viewer reads <b>SQL Server ShowPlan XML</b> only — SQL Server has no JSON plan format. To get the XML:<ul>' +
+      '<li><code>SET SHOWPLAN_XML ON;</code> then run the query → estimated plan</li>' +
+      '<li><code>SET STATISTICS XML ON;</code> then run the query → actual plan (rows, reads, time)</li>' +
+      '<li>SSMS: right-click the plan → <i>Show Execution Plan XML…</i>; DataGrip: <i>Explain Plan (Raw)</i></li>' +
+      '<li>Plan cache / Query Store: the <code>query_plan</code> column of <code>sys.dm_exec_query_plan</code>, <code>sys.dm_exec_text_query_plan</code>, <code>sys.query_store_plan</code>, sp_BlitzCache, sp_WhoIsActive <code>@get_plans = 1</code></li></ul></div>';
+  }
+
+  // ---------- theme ----------
+  const themeSel = $('#theme');
+  const darkMq = matchMedia('(prefers-color-scheme: dark)');
+  themeSel.value = localStorage.getItem('sqlplan-theme') || 'auto';
+  function applyTheme() {
+    const t = themeSel.value;
+    document.documentElement.dataset.theme = t === 'dark' || (t === 'auto' && darkMq.matches) ? 'dark' : 'light';
+  }
+  themeSel.onchange = () => { localStorage.setItem('sqlplan-theme', themeSel.value); applyTheme(); };
+  darkMq.addEventListener('change', applyTheme);
+  applyTheme();
+
+  // ---------- history (IndexedDB, this browser only) ----------
+  const req = (r) => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  let dbp = null;
+  const db = () => (dbp = dbp || new Promise((res, rej) => {
+    const r = indexedDB.open('sqlplan-viewer', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('plans', { keyPath: 'id', autoIncrement: true }).createIndex('hash', 'hash');
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  }));
+  const store = async (mode) => (await db()).transaction('plans', mode).objectStore('plans');
+  const fnv = (s) => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(16) + ':' + s.length; };
+  const History = {
+    async list() { return (await req((await store('readonly')).getAll())).sort((a, b) => b.updated - a.updated); },
+    async get(id) { return req((await store('readonly')).get(id)); },
+    async save(text, meta = {}) {
+      const hash = fnv(text);
+      const s = await store('readwrite');
+      const same = (await req(s.index('hash').getAll(hash))).find((r) => r.text === text);
+      if (same) { same.updated = Date.now(); await req(s.put(same)); return same; }
+      const rec = { name: '', text, hash, created: Date.now(), updated: Date.now(), ...meta };
+      rec.id = await req(s.add(rec));
+      return rec;
+    },
+    async rename(id, name) { const s = await store('readwrite'); const r = await req(s.get(id)); if (!r) return null; r.name = name.trim(); await req(s.put(r)); return r; },
+    async remove(id) { await req((await store('readwrite')).delete(id)); },
+    async prune(keepUnnamed = 100) {
+      const drop = (await History.list()).filter((r) => !r.name).slice(keepUnnamed);
+      if (drop.length) { const s = await store('readwrite'); await Promise.all(drop.map((r) => req(s.delete(r.id)))); }
+      return drop.length;
+    },
+    async exportPlans() {
+      return { app: 'sqlplan-viewer', version: 1, exported: new Date().toISOString(), plans: (await History.list()).map(({ id, hash, ...r }) => r) };
+    },
+    async importPlans(plans) {
+      let added = 0, merged = 0, skipped = 0;
+      for (const p of plans || []) {
+        if (!p || typeof p.text !== 'string' || !p.text.trim()) { skipped++; continue; }
+        const s = await store('readwrite');
+        const hash = fnv(p.text);
+        const same = (await req(s.index('hash').getAll(hash))).find((r) => r.text === p.text);
+        if (same) {
+          if (!same.name && p.name) { same.name = String(p.name).slice(0, 200); await req(s.put(same)); }
+          merged++;
+        } else {
+          const { id, ...rest } = p;
+          await req(s.add({ ...rest, name: String(p.name || '').slice(0, 200), text: p.text, hash, created: +p.created || Date.now(), updated: +p.updated || Date.now() }));
+          added++;
+        }
+      }
+      return { added, merged, skipped };
+    },
+    // name matches rank first; SQL text / tables only when every word is found
+    search(list, q) {
+      const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      if (!words.length) return list;
+      const score = (r) => {
+        const n = (r.name || '').toLowerCase(), s = (r.summary || '').toLowerCase();
+        return words.every((w) => n.includes(w)) ? 2 : words.every((w) => n.includes(w) || s.includes(w)) ? 1 : 0;
+      };
+      return list.map((r) => [score(r), r]).filter((x) => x[0]).sort((a, b) => b[0] - a[0] || b[1].updated - a[1].updated).map((x) => x[1]);
+    },
+  };
+  let currentId = null, historyCache = [];
+  const planName = $('#planName');
+  function planMeta() {
+    if (!lastDoc) return {};
+    const st = [...lastDoc.querySelectorAll('*')].find((e) => e.getAttribute && e.getAttribute('StatementText'));
+    const tables = [...new Set([...lastDoc.getElementsByTagNameNS('*', 'Object')].map((o) => strip(o.getAttribute('Table'))).filter(Boolean))];
+    return {
+      summary: ((st ? st.getAttribute('StatementText').trim().replace(/\s+/g, ' ') : '') + (tables.length ? ' · tables: ' + tables.join(', ') : '')).slice(0, 400),
+      ops: lastDoc.getElementsByTagNameNS('*', 'RelOp').length,
+      statements: models.length,
+      cost: models.reduce((a, m) => a + (m.root.s.depth === 0 ? m.root.sub : 0), 0),
+      actual: lastDoc.getElementsByTagNameNS('*', 'RunTimeInformation').length > 0,
+    };
+  }
+  async function openPlan(text, { save = true, id = null } = {}) {
+    const ok = render(text);
+    if (!ok) { currentId = null; planName.value = ''; planName.disabled = true; return false; }
+    planName.disabled = false;
+    if (!save && id == null) { currentId = null; planName.value = ''; planName.placeholder = 'Name this plan to keep it…'; return true; }
+    try {
+      const rec = id != null ? await History.get(id) : await History.save(text, planMeta());
+      if (id != null && rec) { rec.updated = Date.now(); await req((await store('readwrite')).put(rec)); }
+      currentId = rec ? rec.id : null;
+      planName.value = rec ? rec.name : '';
+      document.title = (rec && rec.name ? rec.name + ' · ' : '') + 'SQL Server Plan Viewer';
+      await History.prune();
+    } catch (e) { console.warn('history unavailable', e); }
+    refreshHistory();
+    return true;
+  }
+  planName.addEventListener('change', async () => {
+    const name = planName.value.trim();
+    if (currentId == null) {
+      if (!lastDoc) return;
+      const rec = await History.save(xmlBox.value, planMeta());
+      currentId = rec.id;
+    }
+    await History.rename(currentId, name);
+    document.title = (name ? name + ' · ' : '') + 'SQL Server Plan Viewer';
+    refreshHistory();
+  });
+  planName.addEventListener('keydown', (e) => { if (e.key === 'Enter') planName.blur(); });
+  const when = (t) => new Date(t).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+  async function refreshHistory() {
+    if ($('#history').hidden) return;
+    try { historyCache = await History.list(); } catch (e) { $('#histList').innerHTML = `<div class="error">History is unavailable in this browser: ${esc(e.message || e)}</div>`; return; }
+    drawHistory();
+  }
+  function drawHistory() {
+    const q = $('#histSearch').value;
+    const list = History.search(historyCache, q);
+    $('#histCount').textContent = q ? `${list.length} of ${historyCache.length}` : `${historyCache.length} saved`;
+    $('#histList').innerHTML = list.length ? list.map((r) => `<div class="h-item${r.id === currentId ? ' cur' : ''}" data-id="${r.id}">` +
+      `<div class="h-name">${r.name ? esc(r.name) : '<i class="muted">Untitled</i>'}</div>` +
+      `<div class="h-sub">${esc((r.summary || '').slice(0, 140))}</div>` +
+      `<div class="h-meta">${when(r.updated)} · ${r.ops ?? '?'} ops · cost ${fmt(r.cost, 2)} · ${r.actual ? 'actual' : 'estimated'}</div>` +
+      `<div class="h-act"><button data-a="rename">Rename</button><button data-a="del">Delete</button></div></div>`).join('')
+      : `<div class="empty" style="padding:16px 0">${q ? 'No plan matches.' : 'Plans you open are kept here.'}</div>`;
+  }
+  $('#histList').addEventListener('click', async (e) => {
+    const item = e.target.closest('.h-item');
+    if (!item) return;
+    const id = +item.dataset.id;
+    const rec = historyCache.find((r) => r.id === id);
+    const act = e.target.dataset.a;
+    if (act === 'rename') {
+      const name = prompt('Name for this plan (searchable):', rec.name || '');
+      if (name == null) return;
+      await History.rename(id, name);
+      if (id === currentId) { planName.value = name.trim(); document.title = (name.trim() ? name.trim() + ' · ' : '') + 'SQL Server Plan Viewer'; }
+      refreshHistory();
+    } else if (act === 'del') {
+      if (!confirm(`Delete "${rec.name || 'Untitled'}" from history? This cannot be undone.`)) return;
+      await History.remove(id);
+      if (id === currentId) currentId = null;
+      refreshHistory();
+    } else {
+      setInput(rec.text);
+      openPlan(rec.text, { id });
+    }
+  });
+  $('#histSearch').addEventListener('input', drawHistory);
+  function toggleHistory(show) {
+    $('#history').hidden = !show;
+    $('#historyBtn').classList.toggle('on', show);
+    localStorage.setItem('sqlplan-history-open', show ? '1' : '0');
+    if (show) refreshHistory();
+  }
+  $('#historyBtn').onclick = () => toggleHistory($('#history').hidden);
+  if (localStorage.getItem('sqlplan-history-open') === '1') toggleHistory(true);
+
+  // ---------- selection, find, keyboard navigation ----------
+  let selNode = null;
+  function select(n, scroll = false) {
+    document.querySelectorAll('.op.sel').forEach((e) => e.classList.remove('sel'));
+    selNode = n;
+    if (!n) return;
+    n.box.classList.add('sel');
+    showDetails(n);
+    if (scroll) n.box.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+  }
+  const findBox = $('#find');
+  let matches = [], matchIdx = -1;
+  const nodeText = (n) => [n.name, n.logical, n.object && n.object.full, n.object && n.object.index, n.object && n.object.alias, n.seek, n.predicate,
+    n.pseudo ? 'statement' : 'node ' + attr(n.el, 'NodeId'), ...(n.definedValues || []).map((d) => d.expr || ''), ...(n.orderBy || []),
+    ...(n.warnings || []).map(() => 'warning'), n.parallel ? 'parallel' : '', n.batch ? 'batch' : ''].filter(Boolean).join(' ').toLowerCase();
+  function runFind() {
+    const words = findBox.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    matches = []; matchIdx = -1;
+    document.querySelectorAll('.stage').forEach((s) => s.classList.toggle('dimmed', words.length > 0));
+    models.forEach((m) => m.all.forEach((n) => {
+      const hit = words.length > 0 && words.every((w) => nodeText(n).includes(w));
+      n.box.classList.toggle('match', hit);
+      if (hit) matches.push(n);
+    }));
+    $('#findCount').textContent = words.length ? `${matches.length} match${matches.length === 1 ? '' : 'es'}` : '';
+    models.forEach((m) => m.paintMap && m.paintMap());
+  }
+  function nextMatch(dir = 1) {
+    if (!matches.length) return;
+    matchIdx = (matchIdx + dir + matches.length) % matches.length;
+    select(matches[matchIdx], true);
+    $('#findCount').textContent = `${matchIdx + 1} / ${matches.length}`;
+  }
+  findBox.addEventListener('input', runFind);
+  findBox.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); nextMatch(e.shiftKey ? -1 : 1); }
+    if (e.key === 'Escape') { findBox.value = ''; runFind(); findBox.blur(); }
+  });
+  function moveSel(key) {
+    const n = selNode || (models[0] && models[0].root);
+    if (!n) return;
+    if (!selNode) return select(n, true);
+    let t = null;
+    if (key === 'ArrowLeft') t = n.parent;
+    else if (key === 'ArrowRight') t = n.children[0];
+    else if (n.parent) {
+      const sib = n.parent.children, i = sib.indexOf(n);
+      t = key === 'ArrowDown' ? sib[i + 1] : sib[i - 1];
+    }
+    if (t) select(t, true);
+  }
+
+  // ---------- zoom: buttons, ⌘/Ctrl + wheel or pinch, fit, drag to pan ----------
+  function setZoom(z, canvas, cx, cy) {
+    const old = zoom;
+    zoom = Math.min(2, Math.max(0.2, +z.toFixed(2)));
+    if (canvas) {
+      const px = (canvas.scrollLeft + cx) / old, py = (canvas.scrollTop + cy) / old;
+      applyZoom();
+      canvas.scrollLeft = px * zoom - cx; canvas.scrollTop = py * zoom - cy;
+    } else applyZoom();
+  }
+  function fitZoom() {
+    const sec = (selNode && selNode.box.closest('section')) || models[0]?.section;
+    const canvas = sec && sec.querySelector('.canvas'), stage = canvas && canvas.querySelector('.stage');
+    if (!stage) return;
+    const w = parseFloat(stage.style.width), h = parseFloat(stage.style.height);
+    setZoom(Math.min(1, (canvas.clientWidth - 40) / w, (innerHeight * 0.78 - 40) / h));
+    canvas.scrollLeft = 0; canvas.scrollTop = 0;
+  }
+  $('#zoomFitBtn').onclick = fitZoom;
+  document.addEventListener('wheel', (e) => {
+    const canvas = e.target.closest && e.target.closest('.canvas');
+    if (!canvas || !(e.ctrlKey || e.metaKey)) return;
+    e.preventDefault();
+    const r = canvas.getBoundingClientRect();
+    setZoom(zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1), canvas, e.clientX - r.left, e.clientY - r.top);
+  }, { passive: false });
+  let pan = null;
+  document.addEventListener('mousedown', (e) => {
+    const canvas = e.target.closest && e.target.closest('.canvas');
+    if (!canvas || e.button !== 0 || e.target.closest('.op') || e.target.closest('.edge')) return;
+    pan = { canvas, x: e.clientX, y: e.clientY, l: canvas.scrollLeft, t: canvas.scrollTop };
+    canvas.classList.add('panning');
+    e.preventDefault();
+  });
+  document.addEventListener('mousemove', (e) => { if (pan) { pan.canvas.scrollLeft = pan.l - (e.clientX - pan.x); pan.canvas.scrollTop = pan.t - (e.clientY - pan.y); } });
+  document.addEventListener('mouseup', () => { if (pan) { pan.canvas.classList.remove('panning'); pan = null; } });
+
+  // ---------- export ----------
+  function download(name, data, type) {
+    const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: name });
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+  const baseName = () => (planName.value.trim() || 'plan').replace(/[\\/:*?"<>|]+/g, '_').slice(0, 80);
+  function diagramSvg(m) {
+    const cs = getComputedStyle(document.documentElement), v = (k) => cs.getPropertyValue(k).trim();
+    const P = 16, font = '-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif';
+    const parts = [`<svg xmlns="http://www.w3.org/2000/svg" width="${m.width + 2 * P}" height="${m.height + 2 * P}" viewBox="0 0 ${m.width + 2 * P} ${m.height + 2 * P}" font-family="${font}">`,
+      `<rect width="100%" height="100%" fill="${v('--bg')}"/>`,
+      `<defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L8,4 L0,8 z" fill="${v('--edge')}"/></marker></defs>`,
+      `<g transform="translate(${P},${P})">`];
+    m.edges.forEach((e) => parts.push(`<path d="${e.d}" fill="none" stroke="${v('--edge')}" stroke-width="${e.sw}" marker-end="url(#a)"/>`));
+    m.all.forEach((n) => {
+      const L = n.lines, stroke = L.heat === 'hot' ? v('--hot') : L.heat === 'warmc' ? v('--warm') : v('--op-line');
+      const clip = (s, max) => (s.length > max ? s.slice(0, max - 1) + '…' : s);
+      parts.push(`<g transform="translate(${n.x},${n.y})"><rect width="170" height="88" rx="8" fill="${v('--panel')}" stroke="${stroke}" stroke-width="${L.heat ? 2 : 1}"/>`,
+        `<text x="8" y="19" font-size="12" font-weight="600" fill="${v('--text')}">${esc(clip(n.name + (L.badges ? '  ' + L.badges : ''), 26))}</text>`,
+        `<text x="8" y="36" font-size="11" fill="${v('--muted')}">${esc(clip(L.obj, 30))}</text>`,
+        `<text x="8" y="54" font-size="11" fill="${v('--text')}">Cost: ${esc(L.cost)}</text>`,
+        `<text x="8" y="71" font-size="11" fill="${v('--muted')}">${esc(clip(L.rows, 30))}</text>`,
+        `<rect y="85" width="${(Math.min(100, n.pct) * 1.7).toFixed(1)}" height="3" fill="${v('--hot')}" opacity=".7"/></g>`);
+    });
+    parts.push('</g></svg>');
+    return parts.join('');
+  }
+  function exportDiagram(m, idx, kind) {
+    const svg = diagramSvg(m), name = `${baseName()}-query${idx + 1}`;
+    if (kind === 'svg') return download(name + '.svg', svg, 'image/svg+xml');
+    const img = new Image();
+    img.onload = () => {
+      // browsers cap canvas size (~16k px a side, ~268M px area): shrink huge plans instead of failing
+      const scale = Math.min(2, 16000 / Math.max(img.width, img.height), Math.sqrt(2.5e8 / (img.width * img.height)));
+      const c = Object.assign(document.createElement('canvas'), { width: Math.floor(img.width * scale), height: Math.floor(img.height * scale) });
+      const g = c.getContext('2d'); g.scale(scale, scale); g.drawImage(img, 0, 0);
+      c.toBlob((b) => (b ? download(name + '.png', b) : alert('This plan is too large for PNG — use SVG instead.')), 'image/png');
+    };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+  $('#downloadPlan').onclick = () => { if (lastText) download(baseName() + '.sqlplan', lastText, 'application/xml'); };
+
+  // history backup / restore
+  $('#histExport').onclick = async () => {
+    const data = await History.exportPlans();
+    download(`sqlplan-history-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data, null, 1), 'application/json');
+  };
+  $('#histImportFile').onchange = async (e) => {
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    try {
+      const data = JSON.parse(await f.text());
+      const r = await History.importPlans(Array.isArray(data) ? data : data.plans);
+      alert(`Imported ${r.added} plan(s); ${r.merged} already in history${r.skipped ? `; ${r.skipped} skipped (no plan XML)` : ''}.`);
+      refreshHistory();
+    } catch (err) { alert('Not a history backup file: ' + (err.message || err)); }
+  };
+
+  // ---------- keyboard shortcuts ----------
+  document.addEventListener('keydown', (e) => {
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement && document.activeElement.tagName);
+    if (e.key === 'Escape') { hideTip(); if ($('#help').open) $('#help').close(); return; }
+    if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+    const act = {
+      '/': () => { findBox.focus(); findBox.select(); },
+      h: () => toggleHistory($('#history').hidden),
+      x: () => setView($('#raw').hidden ? 'xml' : 'plan'),
+      e: () => { setInputOpen(true); xmlBox.focus(); },
+      f: fitZoom, '+': () => setZoom(zoom + 0.1), '=': () => setZoom(zoom + 0.1), '-': () => setZoom(zoom - 0.1), 0: () => setZoom(1),
+      n: () => nextMatch(1), N: () => nextMatch(-1),
+      '?': () => $('#help').showModal(),
+      ArrowLeft: () => moveSel('ArrowLeft'), ArrowRight: () => moveSel('ArrowRight'), ArrowUp: () => moveSel('ArrowUp'), ArrowDown: () => moveSel('ArrowDown'),
+    }[e.key];
+    if (act) { e.preventDefault(); act(); }
+  });
+  $('#helpBtn').onclick = () => $('#help').showModal();
+  $('#help').addEventListener('click', (e) => { if (e.target.id === 'help' || e.target.dataset.close != null) $('#help').close(); });
+
+  // ---------- colouring inside the paste box (keeps every character, so the caret lines up) ----------
+  const xmlHl = $('#xmlHl');
+  const HL_LIMIT = 600000; // above this, colouring on every keystroke gets sluggish: show plain text
+  function hlTag(t) {
+    if (t.startsWith('<!--')) return `<span class="x-com">${esc(t)}</span>`;
+    if (t.startsWith('<?') || t.startsWith('<!')) return `<span class="x-p">${esc(t)}</span>`;
+    const m = /^(<\/?)([^\s/>]*)([\s\S]*?)(\/?>)?$/.exec(t);
+    let html = `<span class="x-p">${esc(m[1])}</span><span class="x-tag">${esc(m[2])}</span>`;
+    const re = /(\s+)|([^\s=/>"']+)(\s*=\s*)?("[^"]*"?|'[^']*'?)?|([\s\S])/g;
+    let a;
+    while ((a = re.exec(m[3]))) {
+      if (a[1]) html += esc(a[1]);
+      else if (a[2] != null) html += `<span class="x-an">${esc(a[2])}</span>` + (a[3] ? `<span class="x-p">${esc(a[3])}</span>` : '') + (a[4] ? `<span class="x-av">${esc(a[4])}</span>` : '');
+      else html += `<span class="x-av">${esc(a[5])}</span>`;
+    }
+    return html + (m[4] ? `<span class="x-p">${esc(m[4])}</span>` : '');
+  }
+  function hlRaw(src) {
+    const re = /<!--[\s\S]*?(?:-->|$)|<\?[\s\S]*?(?:\?>|$)|<![^>]*>?|<\/?[^<>]*>?/g;
+    let out = '', last = 0, m;
+    while ((m = re.exec(src))) {
+      if (!m[0]) { re.lastIndex++; continue; }
+      if (m.index > last) out += `<span class="x-text">${esc(src.slice(last, m.index))}</span>`;
+      out += hlTag(m[0]);
+      last = re.lastIndex;
+    }
+    if (last < src.length) out += `<span class="x-text">${esc(src.slice(last))}</span>`;
+    return out;
+  }
+  let hlFrame = 0;
+  function updateHl() {
+    cancelAnimationFrame(hlFrame);
+    hlFrame = requestAnimationFrame(() => {
+      const v = xmlBox.value, plain = v.length > HL_LIMIT;
+      $('#editor').classList.toggle('plain', plain);
+      xmlHl.innerHTML = plain ? '' : hlRaw(v) + '\n ';
+      const lines = v.split('\n');
+      if (lines.length !== gutN) { gutN = lines.length; xmlGut.textContent = Array.from({ length: gutN }, (_, i) => i + 1).join('\n') + '\n'; }
+      xmlMap.build(v ? lines : []);
+      syncHl();
+    });
+  }
+  const xmlGut = $('#xmlGut');
+  let gutN = -1;
+  const xmlMap = textMinimap($('#xmlMap'), xmlBox);
+  function syncHl() { xmlHl.scrollTop = xmlBox.scrollTop; xmlHl.scrollLeft = xmlBox.scrollLeft; xmlGut.scrollTop = xmlBox.scrollTop; }
+  function setInput(v) { xmlBox.value = v; updateHl(); }
+  xmlBox.addEventListener('input', updateHl);
+  xmlBox.addEventListener('scroll', syncHl);
 
   // ---------- input ----------
-  const go = () => render(xmlBox.value);
+  const go = () => openPlan(xmlBox.value);
   $('#renderBtn').onclick = go;
   xmlBox.addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') go(); });
-  $('#toggleInput').onclick = () => $('#inputBox').classList.toggle('collapsed');
-  $('#sampleBtn').onclick = () => { xmlBox.value = $('#sample').textContent.trim(); go(); };
+  // the XML box stays open after Render; only the button hides it, and the choice is remembered
+  function setInputOpen(open) {
+    $('#inputBox').classList.toggle('collapsed', !open);
+    $('#toggleInput').textContent = open ? 'Hide XML' : 'Show XML';
+    try { localStorage.setItem('sqlplan-input-open', open ? '1' : '0'); } catch (e) { /* storage blocked */ }
+    if (open) updateHl();
+  }
+  $('#toggleInput').onclick = () => setInputOpen($('#inputBox').classList.contains('collapsed'));
+  setInputOpen(localStorage.getItem('sqlplan-input-open') !== '0');
+  $('#sampleBtn').onclick = () => { setInput($('#sample').textContent.trim()); openPlan(xmlBox.value, { save: false }); };
   // .sqlplan files are often UTF-16 (SSMS); honour the BOM instead of assuming UTF-8
   function decode(buf) {
     const b = new Uint8Array(buf);
@@ -806,17 +1541,17 @@
     if (b.length > 1 && b[0] === 0x3c && b[1] === 0x00) return new TextDecoder('utf-16le').decode(buf);
     return new TextDecoder('utf-8').decode(buf);
   }
-  const readFile = (f) => f.arrayBuffer().then((buf) => { xmlBox.value = decode(buf); go(); });
+  const readFile = (f) => f.arrayBuffer().then((buf) => { setInput(decode(buf)); go(); });
   $('#file').onchange = (e) => e.target.files[0] && readFile(e.target.files[0]);
   document.addEventListener('dragover', (e) => { e.preventDefault(); document.body.classList.add('dragging'); });
   document.addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.classList.remove('dragging'); });
   document.addEventListener('drop', (e) => {
     e.preventDefault(); document.body.classList.remove('dragging');
     const f = e.dataTransfer.files[0];
-    if (f) readFile(f); else { const t = e.dataTransfer.getData('text'); if (t) { xmlBox.value = t; go(); } }
+    if (f) readFile(f); else { const t = e.dataTransfer.getData('text'); if (t) { setInput(t); go(); } }
   });
 
-  window.SqlPlanViewer = { render, decode, models, showDetails, nodeTip, edgeTip, label };
+  window.SqlPlanViewer = { render, decode, models, showDetails, nodeTip, edgeTip, label, highlight, otherFormat, History, openPlan, setView, select, runFind, diagramSvg, fitZoom, hlRaw, setInput, get zoom() { return zoom; } };
   if (location.hash === '#sample') $('#sampleBtn').click();
 })();
 </script>
