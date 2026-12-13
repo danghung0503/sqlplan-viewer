@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-16"?>
+<ShowPlanXML xmlns="http://schemas.microsoft.com/sqlserver/2004/07/showplan" Version="1.564" Build="16.0.4135.4">
+ <BatchSequence><Batch><Statements>
+  <StmtSimple StatementCompId="1" StatementEstRows="42.5" StatementId="1" StatementOptmLevel="FULL" StatementSubTreeCost="0.1342" StatementText="SELECT id, config_id, amount, created_datetime FROM [transaction] WHERE config_id = @cfg AND created_datetime &gt;= @from AND created_datetime &lt; @to" StatementType="SELECT" QueryHash="0x1A2B3C4D5E6F7081" QueryPlanHash="0x99AABBCCDDEEFF00" CardinalityEstimationModelVersion="160">
+   <QueryPlan DegreeOfParallelism="1" CachedPlanSize="40" CompileTime="3" CompileCPU="3" CompileMemory="320">
+    <MissingIndexes>
+     <MissingIndexGroup Impact="91.37">
+      <MissingIndex Database="[recon]" Schema="[dbo]" Table="[transaction]">
+       <ColumnGroup Usage="EQUALITY"><Column Name="[config_id]" ColumnId="2"/></ColumnGroup>
+       <ColumnGroup Usage="INEQUALITY"><Column Name="[created_datetime]" ColumnId="5"/></ColumnGroup>
+       <ColumnGroup Usage="INCLUDE"><Column Name="[amount]" ColumnId="3"/></ColumnGroup>
+      </MissingIndex>
+     </MissingIndexGroup>
+    </MissingIndexes>
+    <MemoryGrantInfo SerialRequiredMemory="0" SerialDesiredMemory="0" GrantedMemory="0" MaxUsedMemory="0"/>
+    <RelOp NodeId="0" PhysicalOp="Nested Loops" LogicalOp="Inner Join" EstimateRows="42.5" EstimateIO="0" EstimateCPU="0.0141" AvgRowSize="31" EstimatedTotalSubtreeCost="0.1342" Parallel="0" EstimateRebinds="0" EstimateRewinds="0" EstimatedExecutionMode="Row">
+     <OutputList>
+      <ColumnReference Database="[recon]" Schema="[dbo]" Table="[transaction]" Column="id"/>
+      <ColumnReference Database="[recon]" Schema="[dbo]" Table="[transaction]" Column="config_id"/>
+      <ColumnReference Database="[recon]" Schema="[dbo]" Table="[transaction]" Column="amount"/>
+      <ColumnReference Database="[recon]" Schema="[dbo]" Table="[transaction]" Column="created_datetime"/>
+     </OutputList>
+     <RunTimeInformation><RunTimeCountersPerThread Thread="0" ActualRows="37" ActualExecutions="1" ActualElapsedms="4" ActualCPUms="2"/></RunTimeInformation>
+     <NestedLoops Optimized="0">
+      <OuterReferences><ColumnReference Database="[recon]" Schema="[dbo]" Table="[transaction]" Column="id"/></OuterReferences>
+      <RelOp NodeId="1" PhysicalOp="Index Seek" LogicalOp="Index Seek" EstimateRows="3400" EstimateIO="0.0098" EstimateCPU="0.0039" AvgRowSize="15" EstimatedTotalSubtreeCost="0.0137" TableCardinality="1250000" Parallel="0" EstimateRebinds="0" EstimateRewinds="0" EstimatedExecutionMode="Row">
+       <OutputList>
+        <ColumnReference Database="[recon]" Schema="[dbo]" Table="[transaction]" Column="id"/>
+        <ColumnReference Database="[recon]" Schema="[dbo]" Table="[transaction]" Column="config_id"/>
+       </OutputList>
+       <RunTimeInformation><RunTimeCountersPerThread Thread="0" ActualRows="3412" ActualExecutions="1" ActualLogicalReads="12" ActualPhysicalReads="0" ActualElapsedms="1" ActualCPUms="1"/></RunTimeInformation>
+       <IndexScan Ordered="1" ScanDirection="FORWARD" ForcedIndex="0" ForceSeek="0" ForceScan="0" NoExpandHint="0" Storage="RowStore">
+        <DefinedValues>
+         <DefinedValue><ColumnReference Database="[recon]" Schema="[dbo]" Table="[transaction]" Column="id"/></DefinedValue>
+         <DefinedValue><ColumnReference Database="[recon]" Schema="[dbo]" Table="[transaction]" Column="config_id"/></DefinedValue>
+        </DefinedValues>
+        <Object Database="[recon]" Schema="[dbo]" Table="[transaction]" Index="[IX_config]" IndexKind="NonClustered" Storage="RowStore"/>
+        <SeekPredicates><SeekPredicateNew><SeekKeys><Prefix ScanType="EQ">
+         <RangeColumns><ColumnReference Database="[recon]" Schema="[dbo]" Table="[transaction]" Column="config_id"/></RangeColumns>
+         <RangeExpressions><ScalarOperator ScalarString="[@cfg]"><Identifier><ColumnReference Column="@cfg"/></Identifier></ScalarOperator></RangeExpressions>
+        </Prefix></SeekKeys></SeekPredicateNew></SeekPredicates>
+       </IndexScan>
+      </RelOp>
+      <RelOp NodeId="3" PhysicalOp="Clustered Index Seek" LogicalOp="Clustered Index Seek" EstimateRows="0.0125" EstimateIO="0.003125" EstimateCPU="0.0001581" AvgRowSize="23" EstimatedTotalSubtreeCost="0.1064" TableCardinality="1250000" Parallel="0" EstimateRebinds="3399" EstimateRewinds="0" EstimatedExecutionMode="Row">
+       <OutputList>
+        <ColumnReference Database="[recon]" Schema="[dbo]" Table="[transaction]" Column="amount"/>
+        <ColumnReference Database="[recon]" Schema="[dbo]" Table="[transaction]" Column="created_datetime"/>
+       </OutputList>
+       <RunTimeInformation><RunTimeCountersPerThread Thread="0" ActualRows="37" ActualExecutions="3412" ActualLogicalReads="10236" ActualPhysicalReads="0" ActualElapsedms="3" ActualCPUms="1"/></RunTimeInformation>
+       <IndexScan Lookup="1" Ordered="1" ScanDirection="FORWARD" ForcedIndex="0" ForceSeek="0" ForceScan="0" NoExpandHint="0" Storage="RowStore">
+        <DefinedValues>
+         <DefinedValue><ColumnReference Database="[recon]" Schema="[dbo]" Table="[transaction]" Column="amount"/></DefinedValue>
+         <DefinedValue><ColumnReference Database="[recon]" Schema="[dbo]" Table="[transaction]" Column="created_datetime"/></DefinedValue>
+        </DefinedValues>
+        <Object Database="[recon]" Schema="[dbo]" Table="[transaction]" Index="[PK_transaction]" TableReferenceId="-1" IndexKind="Clustered" Storage="RowStore"/>
+        <SeekPredicates><SeekPredicateNew><SeekKeys><Prefix ScanType="EQ">
+         <RangeColumns><ColumnReference Database="[recon]" Schema="[dbo]" Table="[transaction]" Column="id"/></RangeColumns>
+         <RangeExpressions><ScalarOperator ScalarString="[recon].[dbo].[transaction].[id]"><Identifier><ColumnReference Database="[recon]" Schema="[dbo]" Table="[transaction]" Column="id"/></Identifier></ScalarOperator></RangeExpressions>
+        </Prefix></SeekKeys></SeekPredicateNew></SeekPredicates>
+        <Predicate><ScalarOperator ScalarString="[recon].[dbo].[transaction].[created_datetime]&gt;=[@from] AND [recon].[dbo].[transaction].[created_datetime]&lt;[@to]"/></Predicate>
+       </IndexScan>
+      </RelOp>
+     </NestedLoops>
+    </RelOp>
+    <ParameterList>
+     <ColumnReference Column="@to" ParameterDataType="datetime2(7)" ParameterCompiledValue="'2026-12-13 00:00:00.0000000'" ParameterRuntimeValue="'2026-12-13 00:00:00.0000000'"/>
+     <ColumnReference Column="@from" ParameterDataType="datetime2(7)" ParameterCompiledValue="'2026-12-01 00:00:00.0000000'" ParameterRuntimeValue="'2026-12-01 00:00:00.0000000'"/>
+     <ColumnReference Column="@cfg" ParameterDataType="int" ParameterCompiledValue="(5)" ParameterRuntimeValue="(5)"/>
+    </ParameterList>
+   </QueryPlan>
+  </StmtSimple>
+ </Statements></Batch></BatchSequence>
+</ShowPlanXML>

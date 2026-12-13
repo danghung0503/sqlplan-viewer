@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SQL Server Plan Viewer (offline)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --line: #d9dde3; --text: #1f2328; --muted: #656d76;
+    --accent: #2563eb; --hot: #d1242f; --warm: #d97706; --ok: #1a7f37; --code: #f3f4f6;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { font: 13px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--text); background: var(--bg); display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 8px; padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  header h1 { font-size: 14px; margin: 0 12px 0 0; font-weight: 600; }
+  header .sp { flex: 1; }
+  button, .btn { font: inherit; padding: 4px 10px; border: 1px solid var(--line); background: #fff; border-radius: 6px; cursor: pointer; color: var(--text); }
+  button:hover, .btn:hover { border-color: #b6bcc5; background: #f9fafb; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  #zoomLabel { min-width: 44px; text-align: center; color: var(--muted); }
+  #inputBox { padding: 10px 14px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  #inputBox.collapsed { display: none; }
+  #xml { width: 100%; height: 150px; font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; border: 1px solid var(--line); border-radius: 6px; padding: 8px; resize: vertical; }
+  #inputBox .row { display: flex; gap: 8px; margin-top: 6px; align-items: center; color: var(--muted); }
+  #wrap { flex: 1; display: flex; min-height: 0; }
+  #out { flex: 1; overflow: auto; padding: 14px; }
+  #details { width: 400px; border-left: 1px solid var(--line); background: var(--panel); overflow: auto; padding: 12px 14px; }
+  #details h3 { margin: 0 0 8px; font-size: 14px; }
+  #details table { width: 100%; border-collapse: collapse; }
+  #details td { border-top: 1px solid #eef0f3; padding: 4px 4px; vertical-align: top; word-break: break-word; }
+  #details td:first-child { color: var(--muted); width: 38%; }
+  #details .sec td { background: #f6f8fa; font-weight: 600; color: var(--text); }
+  code, pre { font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  code { background: var(--code); padding: 1px 4px; border-radius: 4px; }
+  .empty { color: var(--muted); padding: 40px; text-align: center; }
+  .error { color: var(--hot); background: #fff1f0; border: 1px solid #ffc9c4; padding: 10px 12px; border-radius: 6px; }
+  .stmt { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 16px; }
+  .stmt > .head { padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  .stmt h2 { font-size: 13px; margin: 0 0 6px; font-weight: 600; }
+  .stmt pre.sql { margin: 0; white-space: pre-wrap; max-height: 120px; overflow: auto; background: var(--code); padding: 6px 8px; border-radius: 6px; }
+  .mi { margin-top: 8px; color: var(--ok); }
+  .mi pre { margin: 4px 0 0; white-space: pre-wrap; background: #f0faf2; border: 1px solid #cdebd3; padding: 6px 8px; border-radius: 6px; color: #0f5323; }
+  .insights { margin: 8px 0 0; padding-left: 18px; }
+  .insights li { margin: 2px 0; }
+  .insights li.warn { color: var(--warm); }
+  .insights li.bad { color: var(--hot); }
+  .insights summary { cursor: pointer; }
+  .insights details ul { margin: 2px 0; padding-left: 18px; color: var(--text); }
+  .canvas { position: relative; overflow: auto; padding: 16px; }
+  .stage { position: relative; }
+  .stage svg { position: absolute; left: 0; top: 0; overflow: visible; }
+  .edge { fill: none; stroke: #9aa4b2; }
+  .edge:hover { stroke: var(--accent); }
+  .op { position: absolute; width: 170px; height: 88px; background: #fff; border: 1px solid #c9cfd6; border-radius: 8px; padding: 6px 8px; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.05); overflow: hidden; }
+  .op:hover { border-color: var(--accent); }
+  .op.sel { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .op.hot { border-color: var(--hot); border-width: 2px; }
+  .op.warmc { border-color: var(--warm); border-width: 2px; }
+  .op .name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 16px; }
+  .op .obj { color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .op .cost { font-size: 11px; }
+  .op .cost b.hot { color: var(--hot); }
+  .op .cost b.warmc { color: var(--warm); }
+  .op .rows { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .op .bar { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--hot); opacity: .7; }
+  .pred { background: #fff8e6; }
+  .seek { background: #eaf2ff; }
+  .copy { font-size: 11px; padding: 1px 6px; margin-left: 6px; }
+  #out { min-width: 0; }
+  .insights code, .mi pre { word-break: break-word; }
+  @media (max-width: 900px) {
+    #wrap { flex-direction: column; }
+    #details { width: auto; border-left: 0; border-top: 1px solid var(--line); max-height: 45%; }
+  }
+  .muted { color: var(--muted); font-weight: 400; }
+  .op .badges { position: absolute; right: 6px; top: 5px; font-size: 11px; display: flex; gap: 3px; }
+  .b-par { color: #b45309; font-weight: 700; }
+  .b-batch { background: #7c3aed; color: #fff; border-radius: 3px; padding: 0 3px; font-weight: 700; font-size: 10px; }
+  #tt { position: fixed; display: none; z-index: 50; max-width: 460px; max-height: 80vh; overflow: hidden; background: #fff; border: 1px solid #b6bcc5; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.15); padding: 8px 10px; pointer-events: none; font-size: 12px; }
+  #tt table { border-collapse: collapse; width: 100%; }
+  #tt td { padding: 2px 4px; vertical-align: top; border-top: 1px solid #eef0f3; word-break: break-word; }
+  #tt td:first-child { color: var(--muted); white-space: nowrap; }
+  #tt .sec td { background: #f6f8fa; font-weight: 600; color: var(--text); }
+  .tt-h { font-weight: 700; font-size: 13px; margin-bottom: 2px; }
+  .tt-d { color: var(--muted); margin-bottom: 6px; }
+  table.threads { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.threads th { text-align: left; color: var(--muted); font-weight: 500; }
+  body.dragging #out { outline: 3px dashed var(--accent); outline-offset: -8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>SQL Server Plan Viewer <span style="color:var(--muted);font-weight:400">· offline</span></h1>
+  <label class="btn">Open .sqlplan / .xml<input type="file" id="file" accept=".sqlplan,.xml,.txt" hidden></label>
+  <button id="toggleInput">Edit XML</button>
+  <button id="sampleBtn">Load sample</button>
+  <span class="sp"></span>
+  <button id="zoomOut" title="Zoom out">−</button><span id="zoomLabel">100%</span><button id="zoomIn" title="Zoom in">+</button>
+  <button id="zoomFit">100%</button>
+</header>
+<div id="inputBox">
+  <textarea id="xml" spellcheck="false" placeholder="Paste ShowPlan XML here (SSMS, DataGrip Explain Plan (Raw), sp_BlitzCache / sp_WhoIsActive query_plan, sys.dm_exec_query_plan, Query Store)…"></textarea>
+  <div class="row"><button class="primary" id="renderBtn">Render (⌘/Ctrl+Enter)</button>
+    <span>Everything runs in this page — the XML never leaves your machine. You can also drop a file anywhere.</span></div>
+</div>
+<div id="tt"></div>
+<div id="wrap">
+  <main id="out"><div class="empty">Paste a plan XML above, open a .sqlplan file, or drop one here.</div></main>
+  <aside id="details"><div class="empty" style="padding:20px 0">Click an operator to see its properties.</div></aside>
+</div>
+
+<script type="text/plain" id="sample"><?xml version="1.0" encoding="utf-16"?>
+<ShowPlanXML xmlns="http://schemas.microsoft.com/sqlserver/2004/07/showplan" Version="1.564" Build="16.0.4135.4">
+ <BatchSequence><Batch><Statements>
+  <StmtSimple StatementCompId="1" StatementEstRows="42.5" StatementId="1" StatementOptmLevel="FULL" StatementSubTreeCost="0.1342" StatementText="SELECT id, config_id, amount, created_datetime FROM [transaction] WHERE config_id = @cfg AND created_datetime &gt;= @from AND created_datetime &lt; @to" StatementType="SELECT" QueryHash="0x1A2B3C4D5E6F7081" QueryPlanHash="0x99AABBCCDDEEFF00" CardinalityEstimationModelVersion="160">
+   <QueryPlan DegreeOfParallelism="1" CachedPlanSize="40" CompileTime="3" CompileCPU="3" CompileMemory="320">
+    <MissingIndexes>
+     <MissingIndexGroup Impact="91.37">
+      <MissingIndex Database="[recon]" Schema="[dbo]" Table="[transaction]">
+       <ColumnGroup Usage="EQUALITY"><Column Name="[config_id]" ColumnId="2"/></ColumnGroup>
+       <ColumnGroup Usage="INEQUALITY"><Column Name="[created_datetime]" ColumnId="5"/></ColumnGroup>
+       <ColumnGroup Usage="INCLUDE"><Column Name="[amount]" ColumnId="3"/></ColumnGroup>
+      </MissingIndex>
+     </MissingIndexGroup>
+    </MissingIndexes>
+    <MemoryGrantInfo SerialRequiredMemory="0" SerialDesiredMemory="0" GrantedMemory="0" MaxUsedMemory="0"/>
+    <RelOp NodeId="0" PhysicalOp="Nested Loops" LogicalOp="Inner Join" EstimateRows="42.5" EstimateIO="0" EstimateCPU="0.0141" AvgRowSize="31" EstimatedTotalSubtreeCost="0.1342" Parallel="0" EstimateRebinds="0" EstimateRewinds="0" EstimatedExecutionMode="Row">
+     <OutputList>
+      <ColumnReference Database="[recon]" Schema="[dbo]" Table="[transaction]" Column="id"/>
+      <ColumnReference Database="[recon]" Schema="[dbo]" Table="[transaction]" Column="config_id"/>
+      <ColumnReference Database="[recon]" Schema="[dbo]" Table="[transaction]" Column="amount"/>
+      <ColumnReference Database="[recon]" Schema="[dbo]" Table="[transaction]" Column="created_datetime"/>
+     </OutputList>
+     <RunTimeInformation><RunTimeCountersPerThread Thread="0" ActualRows="37" ActualExecutions="1" ActualElapsedms="4" ActualCPUms="2"/></RunTimeInformation>
+     <NestedLoops Optimized="0">
+      <OuterReferences><ColumnReference Database="[recon]" Schema="[dbo]" Table="[transaction]" Column="id"/></OuterReferences>
+      <RelOp NodeId="1" PhysicalOp="Index Seek" LogicalOp="Index Seek" EstimateRows="3400" EstimateIO="0.0098" EstimateCPU="0.0039" AvgRowSize="15" EstimatedTotalSubtreeCost="0.0137" TableCardinality="1250000" Parallel="0" EstimateRebinds="0" EstimateRewinds="0" EstimatedExecutionMode="Row">
+       <OutputList>
+        <ColumnReference Database="[recon]" Schema="[dbo]" Table="[transaction]" Column="id"/>
+        <ColumnReference Database="[recon]" Schema="[dbo]" Table="[transaction]" Column="config_id"/>
+       </OutputList>
+       <RunTimeInformation><RunTimeCountersPerThread Thread="0" ActualRows="3412" ActualExecutions="1" ActualLogicalReads="12" ActualPhysicalReads="0" ActualElapsedms="1" ActualCPUms="1"/></RunTimeInformation>
+       <IndexScan Ordered="1" ScanDirection="FORWARD" ForcedIndex="0" ForceSeek="0" ForceScan="0" NoExpandHint="0" Storage="RowStore">
+        <DefinedValues>
+         <DefinedValue><ColumnReference Database="[recon]" Schema="[dbo]" Table="[transaction]" Column="id"/></DefinedValue>
+         <DefinedValue><ColumnReference Database="[recon]" Schema="[dbo]" Table="[transaction]" Column="config_id"/></DefinedValue>
+        </DefinedValues>
+        <Object Database="[recon]" Schema="[dbo]" Table="[transaction]" Index="[IX_config]" IndexKind="NonClustered" Storage="RowStore"/>
+        <SeekPredicates><SeekPredicateNew><SeekKeys><Prefix ScanType="EQ">
+         <RangeColumns><ColumnReference Database="[recon]" Schema="[dbo]" Table="[transaction]" Column="config_id"/></RangeColumns>
+         <RangeExpressions><ScalarOperator ScalarString="[@cfg]"><Identifier><ColumnReference Column="@cfg"/></Identifier></ScalarOperator></RangeExpressions>
+        </Prefix></SeekKeys></SeekPredicateNew></SeekPredicates>
+       </IndexScan>
+      </RelOp>
+      <RelOp NodeId="3" PhysicalOp="Clustered Index Seek" LogicalOp="Clustered Index Seek" EstimateRows="0.0125" EstimateIO="0.003125" EstimateCPU="0.0001581" AvgRowSize="23" EstimatedTotalSubtreeCost="0.1064" TableCardinality="1250000" Parallel="0" EstimateRebinds="3399" EstimateRewinds="0" EstimatedExecutionMode="Row">
+       <OutputList>
+        <ColumnReference Database="[recon]" Schema="[dbo]" Table="[transaction]" Column="amount"/>
+        <ColumnReference Database="[recon]" Schema="[dbo]" Table="[transaction]" Column="created_datetime"/>
+       </OutputList>
+       <RunTimeInformation><RunTimeCountersPerThread Thread="0" ActualRows="37" ActualExecutions="3412" ActualLogicalReads="10236" ActualPhysicalReads="0" ActualElapsedms="3" ActualCPUms="1"/></RunTimeInformation>
+       <IndexScan Lookup="1" Ordered="1" ScanDirection="FORWARD" ForcedIndex="0" ForceSeek="0" ForceScan="0" NoExpandHint="0" Storage="RowStore">
+        <DefinedValues>
+         <DefinedValue><ColumnReference Database="[recon]" Schema="[dbo]" Table="[transaction]" Column="amount"/></DefinedValue>
+         <DefinedValue><ColumnReference Database="[recon]" Schema="[dbo]" Table="[transaction]" Column="created_datetime"/></DefinedValue>
+        </DefinedValues>
+        <Object Database="[recon]" Schema="[dbo]" Table="[transaction]" Index="[PK_transaction]" TableReferenceId="-1" IndexKind="Clustered" Storage="RowStore"/>
+        <SeekPredicates><SeekPredicateNew><SeekKeys><Prefix ScanType="EQ">
+         <RangeColumns><ColumnReference Database="[recon]" Schema="[dbo]" Table="[transaction]" Column="id"/></RangeColumns>
+         <RangeExpressions><ScalarOperator ScalarString="[recon].[dbo].[transaction].[id]"><Identifier><ColumnReference Database="[recon]" Schema="[dbo]" Table="[transaction]" Column="id"/></Identifier></ScalarOperator></RangeExpressions>
+        </Prefix></SeekKeys></SeekPredicateNew></SeekPredicates>
+        <Predicate><ScalarOperator ScalarString="[recon].[dbo].[transaction].[created_datetime]&gt;=[@from] AND [recon].[dbo].[transaction].[created_datetime]&lt;[@to]"/></Predicate>
+       </IndexScan>
+      </RelOp>
+     </NestedLoops>
+    </RelOp>
+    <ParameterList>
+     <ColumnReference Column="@to" ParameterDataType="datetime2(7)" ParameterCompiledValue="'2026-12-13 00:00:00.0000000'" ParameterRuntimeValue="'2026-12-13 00:00:00.0000000'"/>
+     <ColumnReference Column="@from" ParameterDataType="datetime2(7)" ParameterCompiledValue="'2026-12-01 00:00:00.0000000'" ParameterRuntimeValue="'2026-12-01 00:00:00.0000000'"/>
+     <ColumnReference Column="@cfg" ParameterDataType="int" ParameterCompiledValue="(5)" ParameterRuntimeValue="(5)"/>
+    </ParameterList>
+   </QueryPlan>
+  </StmtSimple>
+ </Statements></Batch></BatchSequence>
+</ShowPlanXML></script>
+
+<script>
+(() => {
+  const W = 176, H = 92, GX = 64, GY = 22;
+  const $ = (s) => document.querySelector(s);
+  const out = $('#out'), details = $('#details'), xmlBox = $('#xml'), tip = $('#tt');
+  let zoom = 1;
+  const models = [];
+
+  // ---------- helpers ----------
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const kids = (el, name) => (el ? [...el.children].filter((c) => !name || c.localName === name) : []);
+  const kid = (el, name) => kids(el, name)[0] || null;
+  const attr = (el, n) => (el ? el.getAttribute(n) : null);
+  const num = (v) => (v == null || v === '' || isNaN(+v) ? null : +v);
+  const isTrue = (v) => v === '1' || v === 'true';
+  const strip = (s) => (s ? s.replace(/^\[/, '').replace(/\]$/, '') : s);
+  const fmt = (v, digits = 4) => {
+    if (v == null || isNaN(v)) return '–';
+    if (Math.abs(v) >= 1000) return Math.round(v).toLocaleString('en-US');
+    return (+v.toFixed(digits)).toLocaleString('en-US', { maximumFractionDigits: digits });
+  };
+  const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
+  const short = (v) => (v == null ? '–' : Math.abs(v) >= 10000 ? compact.format(v) : fmt(v, 2));
+  const pct = (v) => (v >= 10 ? Math.round(v) : +(+v).toFixed(1)) + ' %';
+  const size = (b) => (b == null ? '–' : b >= 10240 * 1024 ? Math.round(b / 1048576) + ' MB' : b >= 10240 ? Math.round(b / 1024) + ' KB' : Math.round(b) + ' B');
+  // [db].[schema].[table].[col] -> [table].[col]
+  const shortExpr = (s) => (s || '').replace(/\[[^\]]+\]\.\[[^\]]+\]\.(\[[^\]]+\]\.\[[^\]]+\])/g, '$1');
+  const colName = (cr) => {
+    const t = strip(attr(cr, 'Alias')) || strip(attr(cr, 'Table'));
+    const c = strip(attr(cr, 'Column'));
+    return t ? `${t}.${c}` : c;
+  };
+  const scalarOf = (el) => {
+    const so = el && (el.localName === 'ScalarOperator' ? el : kid(el, 'ScalarOperator'));
+    return so ? shortExpr(attr(so, 'ScalarString')) || null : null;
+  };
+  // collects expressions and column references below `el`, never descending into child operators
+  function describe(el) {
+    const exprs = [], cols = [];
+    (function walk(e, inScalar) {
+      for (const c of e.children) {
+        if (c.localName === 'RelOp') continue;
+        if (c.localName === 'ScalarOperator') {
+          const s = attr(c, 'ScalarString');
+          if (s) { exprs.push(shortExpr(s)); continue; }
+          walk(c, true); continue;
+        }
+        if (c.localName === 'ColumnReference') { if (!inScalar) cols.push(colName(c)); continue; }
+        walk(c, inScalar);
+      }
+    })(el, false);
+    return { exprs, cols };
+  }
+  const code = (s) => `<code>${esc(s)}</code>`;
+  const LABEL = {
+    OuterReferences: 'Outer references', PassThru: 'Pass through', ProbeColumn: 'Probe column', HashKeysBuild: 'Hash keys (build)',
+    HashKeysProbe: 'Hash keys (probe)', ProbeResidual: 'Probe residual', BuildResidual: 'Build residual', HashKeys: 'Hash keys',
+    InnerSideJoinColumns: 'Inner side join columns', OuterSideJoinColumns: 'Outer side join columns', Residual: 'Residual',
+    PartitionColumns: 'Partition columns', HashKeysFlag: 'Hash keys', TopExpression: 'Top expression', OffsetExpression: 'Offset expression',
+    GroupBy: 'Group by', SegmentColumn: 'Segment column', ActionColumn: 'Action column', OriginalActionColumn: 'Original action column',
+    Values: 'Values', ParameterList: 'Parameters', StartupExpression: 'Startup expression', UsedUDXColumns: 'Used UDX columns',
+    PartitionId: 'Partition id', SetPredicate: 'Set predicate', ProbeResidualColumn: 'Probe residual',
+  };
+  const label = (n) => LABEL[n] || n.replace(/([a-z])([A-Z])/g, '$1 $2');
+
+  const DESC = {
+    'Index Seek': 'Scan a particular range of rows from a nonclustered index.',
+    'Clustered Index Seek': 'Scan a particular range of rows from a clustered index.',
+    'Index Scan': 'Scan a nonclustered index, entirely or only a range.',
+    'Clustered Index Scan': 'Scan a clustered index, entirely or only a range.',
+    'Table Scan': 'Scan rows from a table (heap).',
+    'Key Lookup': 'Use a clustering key to look up rows in a table that has a clustered index.',
+    'RID Lookup': 'Use a row id (RID) to look up rows in a heap.',
+    'Nested Loops': 'For each row in the top (outer) input, scan the bottom (inner) input and output matching rows.',
+    'Hash Match': 'Build a hash table from the top input, then probe it with each row of the bottom input.',
+    'Merge Join': 'Match rows from two inputs that are both sorted on the join columns.',
+    'Adaptive Join': 'Choose between hash join and nested loops at run time, based on a row threshold.',
+    'Sort': 'Sort the input.',
+    'Compute Scalar': 'Compute new values from existing values in a row.',
+    'Stream Aggregate': 'Compute summary values for groups of rows in a suitably sorted stream.',
+    'Filter': 'Keep only the rows that satisfy the predicate.',
+    'Top': 'Return only the first rows of the input.',
+    'Parallelism': 'Distribute, repartition or gather rows between parallel threads.',
+    'Index Spool': 'Build a temporary index from the input, then seek into it.',
+    'Table Spool': 'Store the input in a worktable and replay it.',
+    'Row Count Spool': 'Count input rows and replay empty rows.',
+    'Window Spool': 'Store a window of rows for window aggregates.',
+    'Concatenation': 'Append the rows of several inputs.',
+    'Constant Scan': 'Produce one or more constant rows.',
+    'Segment': 'Divide the input into segments by the given columns.',
+    'Sequence Project': 'Compute ranking or window values over each segment.',
+    'Assert': 'Raise an error when a condition fails (constraints, single-row subqueries).',
+    'Bitmap': 'Build a bitmap filter that removes rows early on the probe side.',
+    'Columnstore Index Scan': 'Scan a columnstore index.',
+    'Table-valued function': 'Read rows produced by a table-valued function.',
+    'Clustered Index Insert': 'Insert rows into a clustered index.',
+    'Clustered Index Update': 'Update rows in a clustered index.',
+    'Clustered Index Delete': 'Delete rows from a clustered index.',
+    'Clustered Index Merge': 'Insert, update or delete rows of a clustered index (MERGE).',
+    'Table Insert': 'Insert rows into a heap.',
+    'Index Insert': 'Insert rows into a nonclustered index.',
+    'Index Update': 'Update rows in a nonclustered index.',
+    'Index Delete': 'Delete rows from a nonclustered index.',
+    'Deleted Scan': 'Scan the deleted pseudo-table inside a trigger.',
+    'Inserted Scan': 'Scan the inserted pseudo-table inside a trigger.',
+  };
+
+  // ---------- parsing ----------
+  function normalize(text) {
+    let t = text.replace(/^﻿/, '').trim();
+    if (/^["']/.test(t) && /["']$/.test(t)) t = t.slice(1, -1).replace(/""/g, '"');
+    if (t.startsWith('&lt;')) { const ta = document.createElement('textarea'); ta.innerHTML = t; t = ta.value; }
+    return t.replace(/^<\?xml[^>]*\?>/, '').trim();
+  }
+
+  const NON_OP = new Set(['OutputList', 'RunTimeInformation', 'Warnings', 'MemoryFractions', 'RunTimePartitionSummary', 'InternalInfo']);
+
+  function childRelOps(op) {
+    const res = [];
+    (function walk(e) { for (const c of e.children) { if (c.localName === 'RelOp') res.push(c); else walk(c); } })(op);
+    return res;
+  }
+
+  function seekText(sp) {
+    if (!sp) return null;
+    const OP = { EQ: '=', GE: '>=', GT: '>', LE: '<=', LT: '<', NE: '<>', IS: 'IS', ISNOT: 'IS NOT', IsNotNull: 'IS NOT NULL', IsNull: 'IS NULL' };
+    let groups = [...sp.getElementsByTagNameNS('*', 'SeekKeys')];
+    if (!groups.length) groups = [...sp.getElementsByTagNameNS('*', 'SeekPredicate')];
+    const parts = groups.map((g) => kids(g).map((r) => {
+      const type = attr(r, 'ScanType') || r.localName;
+      const rc = kid(r, 'RangeColumns');
+      const cols = (rc ? kids(rc, 'ColumnReference') : kids(r, 'ColumnReference')).map(colName);
+      const vals = kids(kid(r, 'RangeExpressions'), 'ScalarOperator').map((s) => shortExpr(attr(s, 'ScalarString')) || '?');
+      return cols.map((c, i) => `${c} ${OP[type] || type}${vals[i] != null ? ' ' + vals[i] : ''}`).join(' AND ');
+    }).filter(Boolean).join(' AND '));
+    return parts.filter(Boolean).join('  OR  ') || null;
+  }
+
+  function warningTexts(w, relop) {
+    if (!w) return [];
+    const list = [];
+    if (isTrue(attr(w, 'NoJoinPredicate'))) list.push('No join predicate');
+    if (isTrue(attr(w, 'SpatialGuess'))) list.push('Spatial guess');
+    if (isTrue(attr(w, 'UnmatchedIndexes'))) list.push('Unmatched indexes (filtered index not used because of parameterization)');
+    if (isTrue(attr(w, 'FullUpdateForOnlineIndexBuild'))) list.push('Full update for online index build');
+    for (const c of w.children) {
+      const a = (n) => attr(c, n);
+      switch (c.localName) {
+        case 'SpillToTempDb': list.push(`Spilled to tempdb (spill level ${a('SpillLevel') ?? '?'}${a('SpilledThreadCount') ? `, ${a('SpilledThreadCount')} thread(s)` : ''})`); break;
+        case 'SortSpillDetails': list.push(`${attr(relop, 'LogicalOp') || 'Sort'} wrote ${a('WritesToTempDb')} pages to and read ${a('ReadsFromTempDb')} pages from tempdb (granted ${a('GrantedMemoryKb')} KB, used ${a('UsedMemoryKb')} KB)`); break;
+        case 'HashSpillDetails': list.push(`Hash wrote ${a('WritesToTempDb')} pages to and read ${a('ReadsFromTempDb')} pages from tempdb (granted ${a('GrantedMemoryKb')} KB, used ${a('UsedMemoryKb')} KB)`); break;
+        case 'ExchangeSpillDetails': list.push(`Exchange spilled ${a('WritesToTempDb')} pages to tempdb`); break;
+        case 'ColumnsWithNoStatistics': list.push('Columns with no statistics: ' + kids(c, 'ColumnReference').map(colName).join(', ')); break;
+        case 'PlanAffectingConvert': list.push(`Type conversion in expression (${shortExpr(a('Expression'))}) may affect "${a('ConvertIssue')}" in query plan choice`); break;
+        case 'Wait': list.push(`Waited ${a('WaitTime')} s for ${a('WaitType')}`); break;
+        case 'MemoryGrantWarning': list.push(`Memory grant warning "${a('GrantWarningKind')}": requested ${a('RequestedMemory')} KB, granted ${a('GrantedMemory')} KB, used ${a('MaxUsedMemory')} KB`); break;
+        default: {
+          const extra = [...c.attributes].map((x) => `${x.name}=${x.value}`).join(', ');
+          const cols = describe(c).cols;
+          list.push(c.localName + (extra ? ` (${extra})` : '') + (cols.length ? ': ' + cols.join(', ') : ''));
+        }
+      }
+    }
+    return list;
+  }
+
+  function opLabel(op, opEl) {
+    const phys = attr(op, 'PhysicalOp') || attr(op, 'LogicalOp') || '?';
+    if (!opEl) return phys;
+    const obj = kid(opEl, 'Object');
+    if (opEl.localName === 'ScalarInsert' && attr(obj, 'Storage') === 'ColumnStore') return 'Columnstore Index Insert';
+    if (opEl.localName === 'Update' && attr(obj, 'Storage') === 'ColumnStore') return 'Columnstore Index ' + attr(op, 'LogicalOp');
+    if (opEl.localName === 'IndexScan') {
+      if (isTrue(attr(opEl, 'Lookup'))) return attr(obj, 'IndexKind') === 'Heap' ? 'RID Lookup' : 'Key Lookup';
+      if (attr(opEl, 'Storage') === 'ColumnStore') return 'Columnstore Index Scan';
+    }
+    return phys;
+  }
+
+  const SUM_COUNTERS = ['ActualRows', 'ActualRowsRead', 'ActualExecutions', 'ActualRebinds', 'ActualRewinds', 'ActualEndOfScans', 'Batches',
+    'ActualLogicalReads', 'ActualPhysicalReads', 'ActualReadAheads', 'ActualScans', 'ActualLobLogicalReads', 'ActualLobPhysicalReads', 'ActualCPUms',
+    'ActualPageServerReads', 'SegmentReads', 'SegmentSkips', 'ActualLobReadAheads', 'InputMemoryGrant', 'OutputMemoryGrant', 'UsedMemoryGrant'];
+
+  function build(op) {
+    const children = childRelOps(op).map(build);
+    const opEl = kids(op).find((c) => !NON_OP.has(c.localName)) || null;
+    const sub = num(attr(op, 'EstimatedTotalSubtreeCost')) || 0;
+    const own = Math.max(0, sub - children.reduce((a, c) => a + c.sub, 0));
+    const name = opLabel(op, opEl);
+    const obj = opEl ? kid(opEl, 'Object') : null;
+    const counters = kids(kid(op, 'RunTimeInformation'), 'RunTimeCountersPerThread');
+    const act = {};
+    if (counters.length) {
+      for (const k of SUM_COUNTERS) {
+        if (counters.some((c) => c.hasAttribute(k))) act[k] = counters.reduce((a, c) => a + (num(attr(c, k)) || 0), 0);
+      }
+      const el = counters.map((c) => num(attr(c, 'ActualElapsedms'))).filter((v) => v != null);
+      if (el.length) act.ActualElapsedms = Math.max(...el);
+      act.ActualExecutionMode = attr(counters[0], 'ActualExecutionMode');
+      act.ActualJoinType = attr(counters[0], 'ActualJoinType');
+    }
+    const execEst = num(attr(op, 'EstimateExecutions')) ?? (1 + (num(attr(op, 'EstimateRebinds')) || 0) + (num(attr(op, 'EstimateRewinds')) || 0));
+    const estRows = num(attr(op, 'EstimateRows'));
+    const dv = opEl ? kids(kid(opEl, 'DefinedValues'), 'DefinedValue').map((d) => ({
+      target: kids(d, 'ColumnReference').map(colName).join(', '),
+      expr: kid(d, 'ScalarOperator') ? (scalarOf(d) || '(expression)') : null,
+    })) : [];
+    const orderBy = opEl ? kids(kid(opEl, 'OrderBy'), 'OrderByColumn').map((o) => {
+      const cr = kid(o, 'ColumnReference');
+      return `${cr ? colName(cr) : '?'} ${isTrue(attr(o, 'Ascending')) ? 'ASC' : 'DESC'}`;
+    }) : [];
+    return {
+      el: op, opEl, children, sub, own, name, counters, act,
+      isLookup: name === 'Key Lookup' || name === 'RID Lookup',
+      logical: attr(op, 'LogicalOp'),
+      parallel: isTrue(attr(op, 'Parallel')),
+      batch: (act.ActualExecutionMode || attr(op, 'EstimatedExecutionMode')) === 'Batch',
+      object: obj ? {
+        full: [strip(attr(obj, 'Server')), strip(attr(obj, 'Database')), strip(attr(obj, 'Schema')), strip(attr(obj, 'Table'))].filter(Boolean).join('.'),
+        table: strip(attr(obj, 'Table')), index: strip(attr(obj, 'Index')), kind: attr(obj, 'IndexKind'), alias: strip(attr(obj, 'Alias')),
+        storage: attr(obj, 'Storage') || attr(opEl, 'Storage'),
+      } : null,
+      seek: opEl ? seekText(kid(opEl, 'SeekPredicates') || kid(opEl, 'SeekPredicateNew') || kid(opEl, 'SeekPredicate')) : null,
+      predicate: opEl ? (scalarOf(kid(opEl, 'Predicate')) || scalarOf(kid(opEl, 'SetPredicate'))) : null,
+      estRows, execEst, estRowsAll: estRows != null ? estRows * execEst : null,
+      estRowsRead: num(attr(op, 'EstimatedRowsRead')),
+      tableCard: num(attr(op, 'TableCardinality')),
+      rowSize: num(attr(op, 'AvgRowSize')),
+      actRows: act.ActualRows ?? null, actExec: act.ActualExecutions ?? null, reads: act.ActualLogicalReads ?? null,
+      rowsRead: act.ActualRowsRead ?? null, elapsed: act.ActualElapsedms ?? null,
+      warnings: warningTexts(kid(op, 'Warnings'), op),
+      output: describe(kid(op, 'OutputList') || document.createElement('x')).cols,
+      definedValues: dv, orderBy,
+    };
+  }
+
+  function collectStatements(doc) {
+    const list = [];
+    const opName = { FetchQuery: 'Fetch Query', PopulateQuery: 'Population Query', RefreshQuery: 'Refresh Query' };
+    function walk(stmts, depth, label) {
+      for (const st of kids(stmts)) {
+        if (st.localName === 'StmtCond') {
+          list.push({ el: st, qp: kid(kid(st, 'Condition'), 'QueryPlan'), depth, label: [label, 'IF condition'].filter(Boolean).join(' · ') });
+          kids(kid(st, 'Then'), 'Statements').forEach((s) => walk(s, depth + 1, 'THEN'));
+          kids(kid(st, 'Else'), 'Statements').forEach((s) => walk(s, depth + 1, 'ELSE'));
+        } else if (st.localName === 'StmtCursor') {
+          const cp = kid(st, 'CursorPlan');
+          list.push({ el: st, qp: null, depth, label: [label, `Cursor ${attr(cp, 'CursorName') || ''} (${attr(cp, 'CursorActualType') || attr(cp, 'CursorRequestedType') || '?'})`].filter(Boolean).join(' · ') });
+          kids(cp, 'Operation').forEach((o) => list.push({ el: st, op: o, qp: kid(o, 'QueryPlan'), depth: depth + 1, label: opName[attr(o, 'OperationType')] || attr(o, 'OperationType') }));
+        } else {
+          list.push({ el: st, qp: kid(st, 'QueryPlan'), depth, label });
+          for (const c of kids(st)) {
+            if (c.localName === 'UDF' || c.localName === 'StoredProc') {
+              kids(c, 'Statements').forEach((s) => walk(s, depth + 1, `${c.localName === 'UDF' ? 'Function' : 'Procedure'} ${attr(c, 'ProcName') || ''}`.trim()));
+            }
+          }
+        }
+      }
+    }
+    [...doc.getElementsByTagNameNS('*', 'Batch')].forEach((b) => kids(b, 'Statements').forEach((s) => walk(s, 0, '')));
+    if (!list.length) [...doc.getElementsByTagNameNS('*', 'QueryPlan')].forEach((qp) => list.push({ el: qp.parentElement, qp, depth: 0, label: '' }));
+    return list;
+  }
+
+  // ---------- render ----------
+  function render(text) {
+    out.innerHTML = '';
+    models.length = 0;
+    hideTip();
+    details.innerHTML = '<div class="empty" style="padding:20px 0">Click an operator to see all its properties. Hover for a summary.</div>';
+    if (!text.trim()) { out.innerHTML = '<div class="empty">Paste a plan XML above.</div>'; return; }
+    const doc = new DOMParser().parseFromString(normalize(text), 'application/xml');
+    const perr = doc.getElementsByTagName('parsererror')[0];
+    if (perr) { out.innerHTML = `<div class="error"><b>Not valid XML.</b> ${esc(perr.textContent.slice(0, 400))}</div>`; return; }
+    const stmts = collectStatements(doc);
+    if (!stmts.length) { out.innerHTML = '<div class="error">No statements or <code>QueryPlan</code> found. Is this a ShowPlan XML?</div>'; return; }
+    const total = stmts.filter((s) => s.depth === 0).reduce((a, s) => a + (num(attr(s.el, 'StatementSubTreeCost')) || 0), 0);
+    stmts.forEach((s, i) => out.appendChild(renderStmt(s, i, total)));
+    $('#inputBox').classList.add('collapsed');
+    applyZoom();
+  }
+
+  function renderStmt(s, idx, total) {
+    const stmt = s.el, qp = s.qp;
+    const relop = qp ? kid(qp, 'RelOp') : null;
+    const stmtCost = num(attr(stmt, 'StatementSubTreeCost'));
+    const sec = document.createElement('section');
+    sec.className = 'stmt';
+    sec.style.marginLeft = s.depth * 24 + 'px';
+    const head = document.createElement('div');
+    head.className = 'head';
+    const title = [`Query ${idx + 1}`, s.label].filter(Boolean).join(' · ');
+    const costTxt = stmtCost != null && s.depth === 0 && total ? `query cost (relative to the batch): ${pct((stmtCost / total) * 100)} · subtree cost ${fmt(stmtCost)}` :
+      stmtCost != null ? `subtree cost ${fmt(stmtCost)}` : '';
+    const text = s.op ? null : attr(stmt, 'StatementText');
+    head.innerHTML = `<h2>${esc(title)}${costTxt ? ': ' + costTxt : ''}</h2>` +
+      (text ? `<pre class="sql">${esc(text.trim())}</pre>` : '');
+    sec.appendChild(head);
+    if (!relop) {
+      if (!s.op && attr(stmt, 'StatementType')) head.insertAdjacentHTML('beforeend', `<div class="muted">${esc(attr(stmt, 'StatementType'))} — no operators in this statement.</div>`);
+      return sec;
+    }
+
+    const cost = num(attr(relop, 'EstimatedTotalSubtreeCost')) || stmtCost || 0;
+    const rootName = s.op ? (s.label || 'Operation') : (attr(stmt, 'StatementType') || stmt.localName);
+    const root = { pseudo: true, el: stmt, qp, s, name: rootName, sub: cost, own: 0, children: [build(relop)], warnings: [] };
+    const all = [];
+    (function walk(n) { all.push(n); n.pct = cost ? (n.own / cost) * 100 : 0; n.children.forEach(walk); })(root);
+    root.warnings = statementWarnings(qp);
+    models.push({ root, all, section: sec });
+
+    head.insertAdjacentHTML('beforeend', missingIndexHtml(qp) + insightsHtml(all, qp));
+    head.querySelectorAll('button.copy').forEach((b) => b.addEventListener('click', () => {
+      navigator.clipboard.writeText(b.dataset.sql).then(() => { b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy'), 1200); });
+    }));
+
+    // layout: root on the left, children to the right; a parent sits on its first child's row (like SSMS)
+    let row = 0, maxX = 0;
+    (function lay(n, d) {
+      n.x = d * (W + GX); maxX = Math.max(maxX, n.x);
+      if (!n.children.length) n.y = row++ * (H + GY);
+      else { n.children.forEach((c) => lay(c, d + 1)); n.y = n.children[0].y; }
+    })(root, 0);
+    const width = maxX + W + 4, height = row * (H + GY);
+
+    const canvas = document.createElement('div');
+    canvas.className = 'canvas';
+    const stage = document.createElement('div');
+    stage.className = 'stage zoomable';
+    stage.style.width = width + 'px';
+    stage.style.height = height + 'px';
+    canvas.appendChild(stage);
+
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('width', width); svg.setAttribute('height', height);
+    const mid = `arr${idx}`;
+    svg.innerHTML = `<defs><marker id="${mid}" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L8,4 L0,8 z" fill="#9aa4b2"/></marker></defs>`;
+    all.forEach((p) => p.children.forEach((c) => {
+      const rows = c.actRows != null ? c.actRows : (c.estRowsAll ?? 0);
+      const sw = Math.min(12, 1 + Math.log10(rows + 1) * 1.6);
+      const xm = c.x - GX / 2, cy = c.y + H / 2, py = p.y + H / 2;
+      const path = document.createElementNS(svgNS, 'path');
+      path.setAttribute('d', `M${c.x},${cy} H${xm} V${py} H${p.x + W + 2}`);
+      path.setAttribute('class', 'edge');
+      path.setAttribute('stroke-width', sw.toFixed(1));
+      path.setAttribute('marker-end', `url(#${mid})`);
+      attachTip(path, () => edgeTip(c));
+      svg.appendChild(path);
+    }));
+    stage.appendChild(svg);
+
+    all.forEach((n) => {
+      const d = document.createElement('div');
+      const heat = n.pct >= 50 ? 'hot' : n.pct >= 20 ? 'warmc' : '';
+      d.className = 'op ' + heat;
+      d.dataset.node = n.pseudo ? 'stmt' : attr(n.el, 'NodeId');
+      d.style.left = n.x + 'px'; d.style.top = n.y + 'px';
+      const objLine = n.object ? `${n.object.table}${n.object.index ? '.' + n.object.index : ''}` :
+        (!n.pseudo && n.logical && n.logical !== n.name ? `(${n.logical})` : '');
+      let rows = '';
+      if (!n.pseudo) {
+        if (n.actRows != null) {
+          const ratio = n.estRowsAll ? (n.actRows / n.estRowsAll) * 100 : null;
+          rows = `${short(n.actRows)} of ${short(n.estRowsAll)}${ratio != null ? ` (${Math.round(ratio)}%)` : ''}`;
+        } else rows = `Est. rows ${short(n.estRowsAll)}`;
+      }
+      const badges = [
+        n.warnings.length ? '<span title="Warnings">⚠️</span>' : '',
+        n.parallel ? '<span class="b-par" title="Parallel">⇉</span>' : '',
+        n.batch ? '<span class="b-batch" title="Batch mode">B</span>' : '',
+      ].join('');
+      const nb = (n.warnings.length ? 1 : 0) + (n.parallel ? 1 : 0) + (n.batch ? 1 : 0);
+      d.innerHTML = `<div class="name" style="padding-right:${nb * 16}px" title="${esc(n.name)}">${esc(n.name)}</div>` +
+        `<div class="obj">${esc(objLine) || '&nbsp;'}</div>` +
+        `<div class="cost">Cost: <b class="${heat}">${pct(n.pct)}</b>${n.elapsed != null ? ` · ${fmt(n.elapsed)} ms` : ''}</div>` +
+        `<div class="rows">${rows || '&nbsp;'}</div>` +
+        (badges ? `<span class="badges">${badges}</span>` : '') +
+        `<div class="bar" style="width:${Math.min(100, n.pct)}%"></div>`;
+      d.addEventListener('click', () => {
+        document.querySelectorAll('.op.sel').forEach((e) => e.classList.remove('sel'));
+        d.classList.add('sel');
+        showDetails(n);
+      });
+      attachTip(d, () => nodeTip(n));
+      stage.appendChild(d);
+    });
+    sec.appendChild(canvas);
+    return sec;
+  }
+
+  function statementWarnings(qp) {
+    const list = warningTexts(kid(qp, 'Warnings'), null);
+    kids(kid(qp, 'UnmatchedIndexes'), 'Parameterization').forEach((p) => kids(p, 'Object').forEach((o) =>
+      list.push(`Unmatched index: ${[attr(o, 'Database'), attr(o, 'Schema'), attr(o, 'Table'), attr(o, 'Index')].filter(Boolean).map(strip).join('.')}`)));
+    return list;
+  }
+
+  function missingIndexHtml(qp) {
+    return kids(kid(qp, 'MissingIndexes'), 'MissingIndexGroup').map((g) => {
+      const impact = num(attr(g, 'Impact'));
+      return kids(g, 'MissingIndex').map((mi) => {
+        const cols = (u) => kids(mi, 'ColumnGroup').filter((cg) => attr(cg, 'Usage') === u).flatMap((cg) => kids(cg, 'Column').map((c) => attr(c, 'Name')));
+        const eq = cols('EQUALITY'), ineq = cols('INEQUALITY'), inc = cols('INCLUDE');
+        const table = strip(attr(mi, 'Table'));
+        const keyCols = [...eq, ...ineq];
+        const nm = `IX_${table}_${keyCols.map(strip).join('_')}`.slice(0, 120);
+        const sql = `CREATE NONCLUSTERED INDEX [${nm}]\nON ${attr(mi, 'Schema')}.${attr(mi, 'Table')} (${keyCols.join(', ')})` + (inc.length ? `\nINCLUDE (${inc.join(', ')})` : '') + ';';
+        return `<div class="mi"><b>Missing index</b> (impact ${impact != null ? fmt(impact, 2) + ' %' : '?'}) — equality columns first, then inequality:` +
+          `<button class="copy" data-sql="${esc(sql)}">Copy</button><pre>${esc(sql)}</pre></div>`;
+      }).join('');
+    }).join('');
+  }
+
+  function insightsHtml(all, qp) {
+    const li = [], misest = [];
+    all[0].warnings.forEach((w) => li.push(['bad', `Plan warning: ${esc(w)}`]));
+    all.forEach((n) => {
+      if (n.pseudo) return;
+      const label = `<b>${esc(n.name)}</b>${n.object ? ' on ' + code(n.object.table + (n.object.index ? '.' + n.object.index : '')) : ''} <span class="muted">(node ${esc(attr(n.el, 'NodeId'))})</span>`;
+      if (n.isLookup) {
+        const ex = n.actExec ?? n.execEst;
+        li.push([ex > 1000 ? 'bad' : 'warn', `${label} runs ${fmt(ex)} time(s)${n.reads != null ? `, ${fmt(n.reads)} logical reads` : ''} — a covering index (key columns + INCLUDE) would remove it.`]);
+        if (n.predicate) li.push(['warn', `${label} filters rows <i>after</i> the lookup (residual predicate): ${code(n.predicate)}`]);
+      } else if (/Scan/.test(n.name) && n.predicate) {
+        li.push(['warn', `${label} reads the whole range and filters with a residual predicate: ${code(n.predicate)}`]);
+      } else if (/Seek/.test(n.name) && n.predicate && n.seek) {
+        li.push(['warn', `${label} seeks on ${code(n.seek)} but still filters ${code(n.predicate)} row by row.`]);
+      }
+      if (n.rowsRead != null && n.actRows != null && n.rowsRead >= 1000 && n.rowsRead > 10 * Math.max(n.actRows, 1)) {
+        li.push(['warn', `${label} read ${fmt(n.rowsRead)} rows to return ${fmt(n.actRows)} — most rows are filtered after being read.`]);
+      }
+      if (n.actRows != null && n.estRowsAll != null) {
+        const a = Math.max(n.actRows, 1), e = Math.max(n.estRowsAll, 1);
+        if ((a / e >= 10 || e / a >= 10) && Math.max(a, e) >= 1000) misest.push(`${label}: estimated ${fmt(n.estRowsAll)}, actual ${fmt(n.actRows)}`);
+      }
+      n.warnings.forEach((w) => li.push(['bad', `${label}: ${esc(w)}`]));
+    });
+    if (misest.length) li.push(['warn', `<details><summary>Row estimates are off by 10× or more on ${misest.length} operator(s) — statistics may be stale or the predicates are hard to estimate.</summary><ul>${misest.map((x) => `<li>${x}</li>`).join('')}</ul></details>`]);
+    return li.length ? `<ul class="insights">${li.map(([c, t]) => `<li class="${c}">${t}</li>`).join('')}</ul>` : '';
+  }
+
+  // ---------- property lists (shared by tooltip and details) ----------
+  function row(k, v, cls = '') { return v == null || v === '' || v === '–' ? '' : `<tr class="${cls}"><td>${esc(k)}</td><td>${v}</td></tr>`; }
+  const secRow = (t) => `<tr class="sec"><td colspan="2">${esc(t)}</td></tr>`;
+  const a = (n, k) => attr(n.el, k);
+
+  function coreRows(n, brief = false) {
+    const full = (html) => (brief ? '' : html);
+    const o = n.object;
+    let h = row('Physical operation', esc(n.name === a(n, 'PhysicalOp') ? n.name : `${n.name} (${a(n, 'PhysicalOp')})`)) +
+      row('Logical operation', esc(n.logical)) +
+      row('Actual execution mode', esc(n.act.ActualExecutionMode)) + row('Estimated execution mode', esc(a(n, 'EstimatedExecutionMode'))) +
+      row('Storage', esc(o && o.storage)) +
+      row('Actual join type', esc(n.act.ActualJoinType)) + row('Estimated join type', esc(a(n, 'EstimatedJoinType'))) +
+      row('Is adaptive', esc(a(n, 'IsAdaptive'))) + row('Adaptive threshold rows', fmt(num(a(n, 'AdaptiveThresholdRows')))) +
+      row('Partitioning type', esc(attr(n.opEl, 'PartitioningType')));
+    if (n.actRows != null) {
+      h += row('Actual number of rows', fmt(n.actRows)) + row('Number of rows read', fmt(n.rowsRead)) +
+        full(row('Actual number of batches', fmt(n.act.Batches))) + row('Number of executions', fmt(n.actExec)) +
+        full(row('Actual rebinds', fmt(n.act.ActualRebinds)) + row('Actual rewinds', fmt(n.act.ActualRewinds))) +
+        row('Logical reads', fmt(n.reads)) + row('Physical reads', fmt(n.act.ActualPhysicalReads)) +
+        full(row('Read-aheads', fmt(n.act.ActualReadAheads)) + row('Scans', fmt(n.act.ActualScans)) +
+        row('LOB logical reads', fmt(n.act.ActualLobLogicalReads)) + row('LOB physical reads', fmt(n.act.ActualLobPhysicalReads)) +
+        row('LOB read-aheads', fmt(n.act.ActualLobReadAheads)) + row('Segment reads / skips', n.act.SegmentReads != null ? `${fmt(n.act.SegmentReads)} / ${fmt(n.act.SegmentSkips)}` : null)) +
+        row('Memory grant used (KB)', fmt(n.act.UsedMemoryGrant)) + full(row('Memory grant input / output (KB)', n.act.InputMemoryGrant != null ? `${fmt(n.act.InputMemoryGrant)} / ${fmt(n.act.OutputMemoryGrant)}` : null)) +
+        row('Elapsed (ms)', fmt(n.elapsed)) + row('CPU (ms)', fmt(n.act.ActualCPUms));
+    }
+    h += row('Estimated operator cost', `${fmt(n.own)} (${pct(n.pct)})`) + full(row('Estimated I/O cost', fmt(num(a(n, 'EstimateIO')))) +
+      row('Estimated CPU cost', fmt(num(a(n, 'EstimateCPU'))))) + row('Estimated subtree cost', fmt(n.sub)) +
+      row('Estimated number of executions', fmt(n.execEst)) + row('Estimated rows per execution', fmt(n.estRows)) +
+      row('Estimated rows for all executions', fmt(n.estRowsAll)) + row('Estimated rows to be read', fmt(n.estRowsRead)) +
+      full(row('Table cardinality', fmt(n.tableCard))) + row('Estimated row size', size(n.rowSize)) +
+      full(row('Ordered', esc(attr(n.opEl, 'Ordered')))) + row('Node ID', esc(a(n, 'NodeId')));
+    return h;
+  }
+
+  function detailSections(n, compact) {
+    const o = n.object, lim = (arr) => (compact && arr.length > 8 ? [...arr.slice(0, 8), `… +${arr.length - 8} more`] : arr);
+    let h = '';
+    if (o) h += secRow('Object') + row(o.kind ? `${o.kind} index` : 'Object', code(o.full + (o.index ? '.' + o.index : ''))) + row('Alias', esc(o.alias));
+    if (n.seek) h += secRow('Seek predicates') + row('Seek', code(n.seek), 'seek');
+    if (n.predicate) h += secRow('Predicate (residual filter)') + row('Predicate', code(n.predicate), 'pred');
+    if (n.orderBy.length) h += secRow('Order by') + n.orderBy.map((x, i) => row(String(i + 1), code(x))).join('');
+    const dv = n.definedValues.filter((d) => d.expr);
+    if (dv.length) h += secRow('Defined values') + lim(dv.map((d) => (typeof d === 'string' ? d : `${d.target} = ${d.expr}`))).map((x) => row('', code(x))).join('');
+    if (n.opEl) {
+      const SKIP = new Set(['Object', 'SeekPredicates', 'SeekPredicateNew', 'SeekPredicate', 'Predicate', 'SetPredicate', 'DefinedValues', 'OrderBy', 'RelOp']);
+      let extra = '';
+      for (const c of n.opEl.children) {
+        if (SKIP.has(c.localName)) continue;
+        const { exprs, cols } = describe(c);
+        const own = scalarOf(c);
+        if (own) extra += row(label(c.localName), code(own));
+        else if (exprs.length) extra += row(label(c.localName), lim(exprs).map(code).join('<br>'));
+        else if (cols.length) extra += row(label(c.localName), lim(cols).map(code).join(' '));
+        else if (c.attributes.length && !compact) extra += row(label(c.localName), esc([...c.attributes].map((x) => `${x.name}=${x.value}`).join(', ')));
+      }
+      if (extra) h += secRow(label(n.opEl.localName)) + extra;
+    }
+    if (n.warnings.length) h += secRow('Warnings') + n.warnings.map((w) => row('⚠️', esc(w))).join('');
+    if (n.output.length) h += secRow('Output list') + row('Columns', lim(n.output).map(code).join(' '));
+    return h;
+  }
+
+  function nodeTip(n) {
+    if (n.pseudo) return `<div class="tt-h">${esc(n.name)}</div><table>${stmtRows(n, true)}</table>`;
+    return `<div class="tt-h">${esc(n.name)}</div>${DESC[n.name] ? `<div class="tt-d">${esc(DESC[n.name])}</div>` : ''}` +
+      `<table>${coreRows(n, true)}${detailSections(n, true)}</table>`;
+  }
+
+  function edgeTip(c) {
+    return `<table>${row('Actual number of rows', fmt(c.actRows))}${row('Number of rows read', fmt(c.rowsRead))}` +
+      `${row('Estimated rows per execution', fmt(c.estRows))}${row('Estimated rows for all executions', fmt(c.estRowsAll))}${row('Estimated row size', size(c.rowSize))}` +
+      `${row('Estimated data size', size(c.rowSize != null && c.estRowsAll != null ? c.rowSize * c.estRowsAll : null))}</table>`;
+  }
+
+  function showDetails(n) {
+    if (n.pseudo) { details.innerHTML = `<h3>${esc(n.name)}</h3><table>${stmtRows(n, false)}</table>`; return; }
+    let h = `<h3>${esc(n.name)}</h3>${DESC[n.name] ? `<div class="tt-d">${esc(DESC[n.name])}</div>` : ''}<table>`;
+    h += coreRows(n) + detailSections(n, false);
+    if (n.counters.length > 1) {
+      h += secRow(`Per thread (${n.counters.length})`);
+      h += `<tr><td colspan="2"><table class="threads"><tr><th>Thread</th><th>Rows</th><th>Exec</th><th>Reads</th><th>ms</th></tr>` +
+        n.counters.map((c) => `<tr><td>${esc(attr(c, 'Thread'))}</td><td>${fmt(num(attr(c, 'ActualRows')))}</td><td>${fmt(num(attr(c, 'ActualExecutions')))}</td>` +
+          `<td>${fmt(num(attr(c, 'ActualLogicalReads')))}</td><td>${fmt(num(attr(c, 'ActualElapsedms')))}</td></tr>`).join('') + '</table></td></tr>';
+    }
+    const other = [...n.el.attributes].filter((x) => !/^(NodeId|PhysicalOp|LogicalOp|EstimateRows|EstimateIO|EstimateCPU|AvgRowSize|EstimatedTotalSubtreeCost|TableCardinality|Parallel|EstimatedExecutionMode|EstimateRebinds|EstimateRewinds|EstimateExecutions|EstimatedRowsRead|EstimatedJoinType|IsAdaptive|AdaptiveThresholdRows)$/.test(x.name));
+    if (other.length || (n.opEl && n.opEl.attributes.length)) {
+      h += secRow('Other attributes') + other.map((x) => row(x.name, esc(x.value))).join('') +
+        (n.opEl ? [...n.opEl.attributes].map((x) => row(`${n.opEl.localName}.${x.name}`, esc(x.value))).join('') : '');
+    }
+    details.innerHTML = h + '</table>';
+  }
+
+  function stmtRows(n, compact) {
+    const s = n.el, qp = n.qp, op = n.s.op;
+    let h = row('Statement type', esc(attr(s, 'StatementType'))) + row('Operation', esc(op && attr(op, 'OperationType'))) +
+      row('Subtree cost', fmt(num(attr(s, 'StatementSubTreeCost')) ?? n.sub)) + row('Estimated rows', fmt(num(attr(s, 'StatementEstRows')))) +
+      row('Optimization level', esc(attr(s, 'StatementOptmLevel'))) + row('Early abort reason', esc(attr(s, 'StatementOptmEarlyAbortReason'))) +
+      row('CE model version', esc(attr(s, 'CardinalityEstimationModelVersion'))) + row('Degree of parallelism', esc(attr(qp, 'DegreeOfParallelism'))) +
+      row('Non-parallel reason', esc(attr(qp, 'NonParallelPlanReason'))) + row('Cached plan size', attr(qp, 'CachedPlanSize') ? esc(attr(qp, 'CachedPlanSize')) + ' KB' : null) +
+      row('Compile time (ms)', esc(attr(qp, 'CompileTime'))) + row('Compile CPU (ms)', esc(attr(qp, 'CompileCPU'))) +
+      row('Compile memory (KB)', esc(attr(qp, 'CompileMemory'))) + row('Retrieved from cache', esc(attr(s, 'RetrievedFromCache')));
+    const qts = kid(qp, 'QueryTimeStats');
+    if (qts) h += row('CPU time (ms)', esc(attr(qts, 'CpuTime'))) + row('Elapsed time (ms)', esc(attr(qts, 'ElapsedTime'))) + row('UDF CPU time (ms)', esc(attr(qts, 'UdfCpuTime')));
+    const mg = kid(qp, 'MemoryGrantInfo');
+    if (mg) h += row('Memory grant (KB)', esc(attr(mg, 'GrantedMemory'))) + row('Max used memory (KB)', esc(attr(mg, 'MaxUsedMemory')));
+    if (n.warnings.length) h += secRow('Warnings') + n.warnings.map((w) => row('⚠️', esc(w))).join('');
+    if (compact) return h;
+    h += row('Query hash', esc(attr(s, 'QueryHash'))) + row('Query plan hash', esc(attr(s, 'QueryPlanHash')));
+    if (mg) { h += secRow('Memory grant info (KB)'); for (const x of mg.attributes) h += row(x.name, esc(x.value)); }
+    const ts = kid(qp, 'ThreadStat');
+    if (ts) { h += secRow('Threads') + row('Branches', esc(attr(ts, 'Branches'))) + row('Used threads', esc(attr(ts, 'UsedThreads'))); }
+    const pl = kid(qp, 'ParameterList');
+    if (pl) {
+      h += secRow('Parameters (compiled → runtime)');
+      kids(pl, 'ColumnReference').forEach((p) => {
+        const c = attr(p, 'ParameterCompiledValue'), r = attr(p, 'ParameterRuntimeValue');
+        h += row(`${attr(p, 'Column')} ${attr(p, 'ParameterDataType') || ''}`, `${code(c ?? '?')}${r != null && r !== c ? ` → ${code(r)}` : ''}`);
+      });
+    }
+    const waits = kids(kid(qp, 'WaitStats'), 'Wait');
+    if (waits.length) h += secRow('Wait stats') + waits.map((w) => row(attr(w, 'WaitType'), `${esc(attr(w, 'WaitTimeMs'))} ms (${esc(attr(w, 'WaitCount'))}×)`)).join('');
+    const stats = kids(kid(qp, 'OptimizerStatsUsage'), 'StatisticsInfo');
+    if (stats.length) h += secRow('Statistics used') + stats.map((x) => row(`${strip(attr(x, 'Table'))}.${strip(attr(x, 'Statistics'))}`,
+      `updated ${esc(attr(x, 'LastUpdate') || '?')}, ${esc(attr(x, 'ModificationCount') ?? '?')} modifications, sampled ${esc(attr(x, 'SamplingPercent') ?? '?')} %`)).join('');
+    const so = kid(s, 'StatementSetOptions');
+    if (so) h += secRow('SET options') + [...so.attributes].map((x) => row(x.name, esc(x.value))).join('');
+    const hw = kid(qp, 'OptimizerHardwareDependentProperties');
+    if (hw) h += secRow('Optimizer hardware properties') + [...hw.attributes].map((x) => row(x.name, esc(x.value))).join('');
+    const tf = qp ? [...qp.getElementsByTagNameNS('*', 'TraceFlag')] : [];
+    if (tf.length) h += secRow('Trace flags') + row('Flags', tf.map((t) => esc(attr(t, 'Value')) + ' ' + esc(attr(t, 'Scope') || '')).join(', '));
+    const text = attr(s, 'StatementText');
+    if (text) h += secRow('Statement') + `<tr><td colspan="2"><pre class="sql">${esc(text.trim())}</pre></td></tr>`;
+    return h;
+  }
+
+  // ---------- tooltip ----------
+  let tipTimer = null, mouse = { x: 0, y: 0 };
+  document.addEventListener('mousemove', (e) => { mouse = { x: e.clientX, y: e.clientY }; });
+  function attachTip(el, make) {
+    el.addEventListener('mouseenter', () => {
+      clearTimeout(tipTimer);
+      tipTimer = setTimeout(() => showTip(make()), 350);
+    });
+    el.addEventListener('mouseleave', () => { clearTimeout(tipTimer); hideTip(); });
+  }
+  function showTip(html) {
+    tip.innerHTML = html;
+    tip.style.display = 'block';
+    const r = tip.getBoundingClientRect();
+    let x = mouse.x + 16, y = mouse.y + 12;
+    if (x + r.width > innerWidth - 8) x = Math.max(8, mouse.x - r.width - 16);
+    if (y + r.height > innerHeight - 8) y = Math.max(8, innerHeight - r.height - 8);
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+  }
+  function hideTip() { tip.style.display = 'none'; }
+
+  // ---------- zoom ----------
+  function applyZoom() {
+    document.querySelectorAll('.zoomable').forEach((e) => (e.style.zoom = zoom));
+    $('#zoomLabel').textContent = Math.round(zoom * 100) + '%';
+  }
+  $('#zoomIn').onclick = () => { zoom = Math.min(2, +(zoom + 0.1).toFixed(2)); applyZoom(); };
+  $('#zoomOut').onclick = () => { zoom = Math.max(0.3, +(zoom - 0.1).toFixed(2)); applyZoom(); };
+  $('#zoomFit').onclick = () => { zoom = 1; applyZoom(); };
+
+  // ---------- input ----------
+  const go = () => render(xmlBox.value);
+  $('#renderBtn').onclick = go;
+  xmlBox.addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') go(); });
+  $('#toggleInput').onclick = () => $('#inputBox').classList.toggle('collapsed');
+  $('#sampleBtn').onclick = () => { xmlBox.value = $('#sample').textContent.trim(); go(); };
+  // .sqlplan files are often UTF-16 (SSMS); honour the BOM instead of assuming UTF-8
+  function decode(buf) {
+    const b = new Uint8Array(buf);
+    if (b[0] === 0xff && b[1] === 0xfe) return new TextDecoder('utf-16le').decode(buf);
+    if (b[0] === 0xfe && b[1] === 0xff) return new TextDecoder('utf-16be').decode(buf);
+    if (b.length > 1 && b[0] === 0x3c && b[1] === 0x00) return new TextDecoder('utf-16le').decode(buf);
+    return new TextDecoder('utf-8').decode(buf);
+  }
+  const readFile = (f) => f.arrayBuffer().then((buf) => { xmlBox.value = decode(buf); go(); });
+  $('#file').onchange = (e) => e.target.files[0] && readFile(e.target.files[0]);
+  document.addEventListener('dragover', (e) => { e.preventDefault(); document.body.classList.add('dragging'); });
+  document.addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.classList.remove('dragging'); });
+  document.addEventListener('drop', (e) => {
+    e.preventDefault(); document.body.classList.remove('dragging');
+    const f = e.dataTransfer.files[0];
+    if (f) readFile(f); else { const t = e.dataTransfer.getData('text'); if (t) { xmlBox.value = t; go(); } }
+  });
+
+  window.SqlPlanViewer = { render, decode, models, showDetails, nodeTip, edgeTip, label };
+  if (location.hash === '#sample') $('#sampleBtn').click();
+})();
+</script>
+</body>
+</html>
