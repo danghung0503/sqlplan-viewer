@@ -20,34 +20,38 @@ vn, N, T, RES, reads = L.vn, L.N, L.T, L.RES, L.reads
 
 # ------------------------------------------------------------------ hình tĩnh thay cho mô phỏng
 def fig_btree_range():
+    """Hình cho slide (chữ to): point seek vs range seek trên PK_TRANSACTION_COMPARE_DETAIL."""
     leaf = int(L.PK0[3])
     c02 = next(o for o in RES["02c"]["plans"][0]["ops"] if o["physical"] == "Clustered Index Seek")
-    f = Fig("fig-btree-range", 300, "Point seek đọc 3 page; range seek đi xuống một lần rồi đọc dọc leaf level — cả hai đều ghi Clustered Index Seek")
-    f.text(16, 24, "Cùng tên “Clustered Index Seek” trong plan, số page đọc khác hẳn", "c-b")
-    for x0, title, sub, rng, cls in [(20, "DETAIL_ID = 1000", f"point seek: {N('02a')} page (02a)", (2, 2), "c-ok"),
-                                     (395, "DETAIL_ID BETWEEN 1 AND 100000", f"range seek: {N('02c')} page cho {vn(c02['actual_rows'])} dòng (02c)", (0, 7), "c-comp")]:
-        f.box(x0, 40, 345, 222, "c-box")
-        f.text(x0 + 14, 62, title, "c-m")
-        rx, mx = x0 + 172, x0 + 172
-        f.box(rx - 40, 76, 80, 26, "c-ok")
-        f.text(rx, 94, "root", "c-s", "middle")
-        lx = [x0 + 16 + i * 40 for i in range(8)]
-        first, last = rng
-        midx = x0 + 40 if first == 0 else x0 + 172
-        for i, mxx in enumerate([x0 + 40, x0 + 172, x0 + 300]):
-            f.box(mxx - 34, 124, 68, 26, "c-ok" if abs(mxx - midx) < 1 else "c-box")
-            f.text(mxx, 142, "tầng giữa", "c-s", "middle")
-        f.line(f"M{rx},102 L{midx},124", "c-lok")
+    f = Fig("fig-btree-range", 340, "Point seek đọc 3 page; range seek đi xuống một lần rồi đọc dọc leaf level — cả hai đều ghi Clustered Index Seek", w=600)
+    sel = 'svg[aria-labelledby="fig-btree-range-t"]'
+    f.o.append(f"<style>{sel} .c-t{{font-size:15px}}{sel} .c-b{{font-size:16px}}{sel} .c-s{{font-size:14px}}{sel} .c-m{{font-size:13.5px}}</style>")
+    f.text(14, 26, "Cùng tên “Clustered Index Seek”, số page khác hẳn", "c-b")
+    panels = [(10, "DETAIL_ID = 1000", (1, 1), "c-ok", f"point seek: {N('02a')} page", "02a · root + giữa + 1 page lá"),
+              (305, "BETWEEN 1 AND 100000", (0, 6), "c-comp", f"range seek: {N('02c')} page",
+               f"02c · {vn(c02['actual_rows'])} dòng, dọc ~{vn(reads('02c') - 2)} page lá")]
+    for x0, title, (first, last), cls, big, small in panels:
+        f.box(x0, 40, 285, 260, "c-box")
+        f.text(x0 + 12, 64, title, "c-m")
+        cx = x0 + 142
+        f.box(cx - 36, 78, 72, 30, "c-ok")
+        f.text(cx, 98, "root", "c-s", "middle")
+        mids = [x0 + 48, x0 + 142, x0 + 236]
+        mid = mids[0] if first == 0 else mids[1]
+        for mx in mids:
+            f.box(mx - 38, 128, 76, 30, "c-ok" if mx == mid else "c-box")
+            f.text(mx, 148, "giữa", "c-s", "middle")
+        f.line(f"M{cx},108 L{mid},128", "c-lok")
+        lx = [x0 + 12 + i * 38 for i in range(7)]
         for i, x in enumerate(lx):
-            on = first <= i <= last
-            f.box(x, 176, 32, 26, cls if on else "c-box", 4)
-            f.text(x + 16, 194, "…" if i == 6 else "lá", "c-s", "middle")
-        f.line(f"M{midx},150 L{lx[first] + 16},176", "c-lok")
+            f.box(x, 184, 32, 30, cls if first <= i <= last else "c-box", 4)
+            f.text(x + 16, 204, "…" if i == 5 else "lá", "c-s", "middle")
+        f.line(f"M{mid},158 L{lx[first] + 16},184", "c-lok")
         if last > first:
-            f.arrow(f"M{lx[first] + 16},212 L{lx[last] + 16},212", "comp")
-        f.text(x0 + 14, 238, sub, "c-b")
-        f.text(x0 + 14, 254, "root + tầng giữa + 1 page lá" if last == first else f"root + tầng giữa + đi dọc ~{vn(reads('02c') - 2)} page lá", "c-s")
-    f.text(20, 288, f"Bảng 620.004 dòng nằm trên {vn(leaf)} page lá ≈ {vn(620004 / leaf, 1)} dòng mỗi page.", "c-s")
+            f.arrow(f"M{lx[first] + 16},226 L{lx[last] + 16},226", "comp")
+        f.text(x0 + 12, 262, big, "c-b")
+        f.text(x0 + 12, 284, small, "c-s")
+    f.text(12, 326, f"620.004 dòng trên {vn(leaf)} page lá ≈ {vn(620004 / leaf, 1)} dòng mỗi page.", "c-s")
     f.save()
 
 
