@@ -196,12 +196,12 @@ def quiz(items):
 
 
 def h2(id, title, t=None, extra=False):
-    attr = f' data-t="{t}"' if t else (' data-extra' if extra else '')
+    attr = ' data-extra' if extra else ''  # t: mốc video, giữ để đối chiếu, không in ra trang
     return f'<h2 id="{id}"{attr}>{title}</h2>'
 
 
 def h3(id, title, t=None, extra=False):
-    attr = f' data-t="{t}"' if t else (' data-extra' if extra else '')
+    attr = ' data-extra' if extra else ''  # t: mốc video, giữ để đối chiếu, không in ra trang
     return f'<h3 id="{id}"{attr}>{title}</h3>'
 
 
@@ -234,8 +234,8 @@ HEAD = '''<!doctype html>
 FOOT = '''</article><aside class="toc" aria-label="Trên trang này"><h2>Trên trang này</h2><ol></ol></aside></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/sql.min.js"></script><script>window.hljs && hljs.highlightAll();</script><script src="assets/sqltuning.js"></script></body></html>
 '''
-SOURCE = ('<div class="source">Theo video <a href="https://www.youtube.com/watch?v=8vQU73xVUGw" target="_blank" rel="noopener">SQL Server Indexes &amp; Query Tuning</a> '
-          '(mốc thời gian dưới mỗi heading). Mọi số đo chạy thật trên <b>bản sao dữ liệu đối soát</b> <code>TUNING_LAB.recon.*</code> '
+SOURCE = ('<div class="source">Theo video <a href="https://www.youtube.com/watch?v=8vQU73xVUGw" target="_blank" rel="noopener">SQL Server Indexes &amp; Query Tuning</a>. '
+          'Mọi số đo chạy thật trên <b>bản sao dữ liệu đối soát</b> <code>TUNING_LAB.recon.*</code> '
           '(sao từ DB <code>RECONCILIATION</code>, SQL Server 2022 trên mini PC); bảng số đo sinh từ <code>lab/results/*.json</code>, plan từ <code>lab/plans/*.sqlplan</code>. '
           'Logical reads ổn định giữa các lần chạy; CPU/elapsed dao động theo tải máy dùng chung. Không có giá trị nghiệp vụ từng dòng trong bài: mã giao dịch hiển thị dạng <code>FT26…***</code>.</div>')
 
@@ -310,7 +310,7 @@ p1 += fig("fig-slot-search", "Ý 1: slot cố định 2 byte → nhảy thẳng 
 p1 += ('<p><b>2. Đổi thứ tự logic mà không dời dữ liệu.</b> Có 30 (byte 96) và 52 (byte 180), chèn 45: ghi 45 vào chỗ trống kế tiếp (byte 260), '
        'rồi chỉ chèn số 260 vào giữa slot của 30 và 52 (dời vài slot phía sau, mỗi slot 2 byte). Đọc theo slot vẫn là 30 → 45 → 52; không byte dữ liệu nào bị copy.</p>')
 p1 += fig("fig-slot-insert", "Ý 2: chèn 45 vào giữa — dữ liệu ghi xuôi, chỉ slot array đổi.")
-p1 += (f'<p><b>3. Xoá và dọn chỗ (compaction) — [bổ sung, đính chính].</b> Nhiều tài liệu nhập môn nói “xoá = gán offset của slot về 0”. Với <b>index</b> (clustered/non-clustered) điều đó chưa đúng. '
+p1 += (f'<p><b>3. Xoá và dọn chỗ (compaction) — bổ sung, đính chính.</b> Nhiều tài liệu nhập môn nói “xoá = gán offset của slot về 0”. Với <b>index</b> (clustered/non-clustered) điều đó chưa đúng. '
        f'Đo trên một page thật của bản sao (demo 01g): <code>DELETE</code> 3 dòng chỉ <b>đánh dấu ghost record</b> (cờ trong header của dòng): <code>m_slotCnt</code> vẫn {G["01g1"][5]}, '
        f'<code>m_ghostRecCnt</code> = {G["01g1"][6]}, <code>m_freeCnt</code> chưa đổi ({G["01g1"][7]} byte) — nên <code>ROLLBACK</code> lấy lại được. Sau khi commit, tiến trình nền <b>ghost cleanup</b> '
        f'(~{GWAIT} s) mới xoá thật: <code>m_slotCnt</code> {G["01g4"][5]}, <code>m_freeCnt</code> {G["01g4"][7]} byte, nhưng <code>m_freeData</code> vẫn {G["01g4"][8]}: dòng <b>không</b> dời, chỗ trống là các lỗ rời rạc. '
@@ -746,7 +746,7 @@ page("lesson-query-tuning-3-stats.html", 3, "Statistics, procedure, UDF và chec
      p3)
 
 # =============================================================== MỤC LỤC
-flow = [("1", "lesson-query-tuning-1-index.html", [("page-8kb", "Page 8 KB: bản đồ byte, slot array, ghost/compaction"), ("extent-iam", "Extent và IAM [bổ sung]"),
+flow = [("1", "lesson-query-tuning-1-index.html", [("page-8kb", "Page 8 KB: bản đồ byte, slot array, ghost/compaction"), ("extent-iam", "Extent và IAM (bổ sung)"),
          ("b-tree", "B-tree: xếp page thành cây (3 tầng thật)"), ("clustered-seek-scan", "Clustered index — seek và scan"),
          ("non-clustered-key-lookup", "Non-clustered + Key Lookup, tipping point"), ("include-covering", "INCLUDE và covering index"), ("heap-rid", "Heap và RID Lookup"),
          ("do-chon-loc", "Độ chọn lọc và chi phí ghi"), ("bay-select-star", "Bẫy SELECT *"), ("composite", "Composite index")]),
@@ -754,8 +754,8 @@ flow = [("1", "lesson-query-tuning-1-index.html", [("page-8kb", "Page 8 KB: bả
          ("doc-plan", "Đọc plan: listCompareDetail"), ("join-vat-ly", "Ba cách join vật lý"), ("aggregate", "Hash vs Stream Aggregate"), ("correlated-cte", "Subquery tương quan vs CTE")]),
         ("3", "lesson-query-tuning-3-stats.html", [("statistics", "Statistics, sniffing, ngưỡng tự cập nhật"), ("procedure-udf", "Procedure và UDF"), ("checklist", "Checklist tuning")])]
 toc = ('<h2 id="cach-doc" data-extra>Cách đọc</h2><p>Bài đi <b>từ nền lên</b>: một page 8 KB → extent → B-tree → các loại index và cách đọc chúng → optimizer chọn cách đọc nào → statistics khiến nó chọn đúng hay sai. '
-       'Mỗi mục chỉ dùng thuật ngữ đã giải thích trước đó. Mỗi demo theo khuôn <b>mục tiêu → câu lệnh → plan → số đo → cơ chế → bài học</b>, dưới heading có mốc thời gian video; '
-       'phần ngoài video gắn nhãn <b>[bổ sung]</b>; chỗ số đo khác video ghi <span class="diff">video: X; đo được: Y</span>. Cuối mỗi mục có câu hỏi tự kiểm tra (bấm để xem đáp án).</p>'
+       'Mỗi mục chỉ dùng thuật ngữ đã giải thích trước đó. Mỗi demo theo khuôn <b>mục tiêu → câu lệnh → plan → số đo → cơ chế → bài học</b>; '
+       'phần ngoài video gắn nhãn <b>bổ sung</b>; chỗ số đo khác video ghi <span class="diff">video: X; đo được: Y</span>. Cuối mỗi mục có câu hỏi tự kiểm tra (bấm để xem đáp án).</p>'
        + fig("fig-page", "Điểm xuất phát của cả bài: một page 8 KB."))
 toc += '<h2 id="mach-bai" data-extra>Mạch bài</h2>'
 for part, href, items in flow:

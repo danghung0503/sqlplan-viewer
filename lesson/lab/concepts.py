@@ -790,7 +790,7 @@ def fig_evidence():
     for x, title, line1, line2, cls in [
             (20, "Microsoft Learn", "cơ chế và giới hạn", "page · index · stats · plan", "c-ok"),
             (268, "TUNING_LAB.recon", "số đo trên bản sao RECONCILIATION", "reads · CPU · elapsed · rows", "c-comp"),
-            (516, "Video gốc", "mạch giảng và ví dụ", "mốc thời gian dưới heading", "c-box")]:
+            (516, "Video gốc", "mạch giảng và ví dụ", "link ở đầu mỗi phần", "c-box")]:
         f.box(x, 50, 224, 112, cls)
         f.text(x + 12, 76, title, "c-b")
         f.text(x + 12, 105, line1, "c-s")

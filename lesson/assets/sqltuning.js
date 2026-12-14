@@ -1,34 +1,18 @@
 /*
  * Bài giảng tuning SQL Server: hành vi nhỏ của trang (không dùng lesson.js của khoá System Design).
- *  - Dưới mỗi h2/h3 có data-t="h:mm:ss": dòng "Video h:mm:ss ↗" mở đúng giây đó trên YouTube.
- *  - h2/h3 có data-extra: nhãn "[bổ sung]" (kiến thức ngoài video).
+ *  - h2/h3 có data-extra: nhãn "bổ sung" (kiến thức ngoài video).
  *  - Mục lục bên phải dựng từ h2/h3 có id; đánh dấu mục đang đọc.
  *  - Nút "Mục lục" trên màn hình hẹp mở/đóng nav.course.
  */
 (function () {
   "use strict";
-  var VIDEO = "https://www.youtube.com/watch?v=8vQU73xVUGw";
-  function secs(t) {
-    return t.split(":").reduce(function (a, b) { return a * 60 + Number(b); }, 0);
-  }
   var heads = [].slice.call(document.querySelectorAll("article h2[id], article h3[id]"));
+  // phần kiến thức ngoài video: chỉ gắn nhãn "bổ sung"
   heads.forEach(function (h) {
+    if (!h.hasAttribute("data-extra")) return;
     var line = document.createElement("div");
     line.className = "orig";
-    if (h.dataset.t) {
-      var label = document.createElement("span");
-      label.textContent = "Video " + h.dataset.t.split(",").join(" · ");
-      var a = document.createElement("a");
-      a.href = VIDEO + "&t=" + secs(h.dataset.t.split(",")[0]) + "s";
-      a.target = "_blank";
-      a.rel = "noopener";
-      a.textContent = "Mở video ↗";
-      line.append(label, a);
-    } else if (h.hasAttribute("data-extra")) {
-      line.innerHTML = '<span class="extra">[bổ sung] ngoài video</span>';
-    } else {
-      return;
-    }
+    line.innerHTML = '<span class="extra">bổ sung</span>';
     h.after(line);
   });
   var toc = document.querySelector(".toc ol");
