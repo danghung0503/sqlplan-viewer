@@ -28,7 +28,7 @@ Dự kiến: **32 slide**, ~60–75 phút trình bày, khán giả là dev backe
 | 6 | Mỗi con số trả lời một câu hỏi khác nhau | bảng 6 dòng: logical/physical/read-ahead, CPU, elapsed, cost | `02b` CPU 115 ms > elapsed 20 ms (16 thread) |
 | 7 | So logical reads trước; elapsed cao mà CPU, reads thấp là đang chờ | sơ đồ 3 nhánh I/O · CPU · chờ | quy ước đo của cả bài |
 
-## Phần 1 — Index từ bên trong (11 slide)
+## Phần 1 — Cấu trúc index (11 slide)
 
 | # | Tiêu đề | Hình | Số / ý |
 |---|---|---|---|

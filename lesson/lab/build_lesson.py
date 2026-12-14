@@ -254,7 +254,7 @@ def table(head, rows, cls=""):
 
 NAV = [('lesson-query-tuning.html', 'Mục lục và cách đọc'),
        ('lesson-query-tuning-0-nen.html', 'Phần 0. Một câu SQL chạy thế nào'),
-       ('lesson-query-tuning-1-index.html', 'Phần 1. Index từ bên trong'),
+       ('lesson-query-tuning-1-index.html', 'Phần 1. Cấu trúc index'),
        ('lesson-query-tuning-2-plan.html', 'Phần 2. Optimizer và execution plan'),
        ('lesson-query-tuning-3-stats.html', 'Phần 3. Statistics, procedure, UDF, checklist')]
 HEAD = '''<!doctype html>
@@ -383,7 +383,7 @@ p0 += ('<p>Quy ước của bài: so <b>logical reads</b> trước — ổn đ�
        'hoặc khi reads giống nhau mà thời gian khác nhau (UDF ở Phần 3). Elapsed cao mà CPU và reads thấp thì query đang <b>chờ</b> (lock, I/O, bộ nhớ) — không phải chuyện index.</p>')
 p0 += quiz([("CPU time lớn hơn elapsed time có vô lý không?", f"Không: parallel plan cộng CPU của mọi thread. 02b: CPU {T('02b', 'cpu_ms')} ms, elapsed {T('02b')} ms trên {_b['plans'][0]['dop']} thread."),
             ("Cost 0,5 có nghĩa là query chạy nửa giây không?", "Không. Cost là đơn vị của cost model, chỉ dùng để so các plan với nhau.")])
-p0 += '<p class="next">Tiếp theo: <a href="lesson-query-tuning-1-index.html">Phần 1. Index từ bên trong →</a></p>'
+p0 += '<p class="next">Tiếp theo: <a href="lesson-query-tuning-1-index.html">Phần 1. Cấu trúc index →</a></p>'
 page("lesson-query-tuning-0-nen.html", "0", "Một câu SQL chạy thế nào, và đọc các con số đo",
      "Trước khi vào page và index: một câu SQL đi qua những khối nào trong SQL Server, dữ liệu được đọc theo đơn vị nào, và logical reads, CPU, elapsed, cost, estimated rows nói lên điều gì.",
      p0)
@@ -608,7 +608,7 @@ p1 += quiz([("Query lọc RECONCILIATION_STATUS = '02' không có COMPARE_ID: IX
             ("Vì sao IX_COMPARE_STATUS_PAGE để DETAIL_ID là key column thứ ba thay vì INCLUDE?", "Để dòng trong mỗi (COMPARE_ID, STATUS) đã sắp theo DETAIL_ID: ORDER BY DETAIL_ID + TOP 50 không cần Sort.")])
 p1 += '<p class="next">Tiếp theo: <a href="lesson-query-tuning-2-plan.html">Phần 2. Optimizer và execution plan →</a></p>'
 
-page("lesson-query-tuning-1-index.html", 1, "Index từ bên trong: page, B-tree, lookup",
+page("lesson-query-tuning-1-index.html", 1, "Cấu trúc index: page, B-tree, lookup",
      "Đi từ đơn vị nhỏ nhất — một page 8 KB — lên B-tree, clustered và non-clustered index, Key Lookup, INCLUDE, heap, selectivity và composite index. Mỗi khái niệm chỉ dùng những gì đã giải thích trước nó, và đều được đo trên bảng chi tiết đối soát thật.",
      p1)
 

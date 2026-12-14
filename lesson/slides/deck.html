@@ -177,7 +177,7 @@ WHERE ORG_TRANS_DATE &gt;= &#x27;2026-07-13&#x27;
 FROM recon.TRANSACTION_COMPARE_DETAIL
 WHERE DETAIL_ID BETWEEN 1 AND 100000;</code></pre><p class="d-m"><b>4.158</b> reads · CPU 19 ms · elapsed 48 ms</p></div></div></div></div><aside class="notes">CPU > elapsed khi chạy song song; elapsed > CPU là phần chờ.</aside></section>
 <section class="slide text" id="s7" data-n="7"><header><span class="part">Phần 0 · Một câu SQL chạy thế nào</span><span class="num">7 / 32</span></header><h1>So logical reads trước; elapsed cao mà CPU, reads thấp là đang chờ</h1><div class="tri"><div><b>Đọc nhiều</b><span>logical reads cao</span><i>index, SARGability, lookup</i></div><div><b>Tính nhiều</b><span>CPU cao, reads bình thường</span><i>UDF, hash, sort, hàm trên cột</i></div><div><b>Chờ</b><span>elapsed cao, CPU và reads thấp</span><i>lock, I/O, memory grant → waits, blocking</i></div></div><ul class="pts"><li>Logical reads ổn định giữa các lần chạy; CPU / elapsed dao động theo tải máy dùng chung.</li><li>Chỉ dùng thời gian khi chênh lệch lớn, hoặc khi reads giống nhau (UDF, Phần 3).</li></ul></section>
-<section class="slide " id="s8" data-n="8"><header><span class="part">Phần 1 · Index từ bên trong</span><span class="num">8 / 32</span></header><h1>Dữ liệu nằm trong page 8 KB; slot array giữ thứ tự key</h1><div class="cols"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" role="img" aria-labelledby="fig-page-t">
+<section class="slide " id="s8" data-n="8"><header><span class="part">Phần 1 · Cấu trúc index</span><span class="num">8 / 32</span></header><h1>Dữ liệu nằm trong page 8 KB; slot array giữ thứ tự key</h1><div class="cols"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" role="img" aria-labelledby="fig-page-t">
 <title id="fig-page-t">Bản đồ byte của một page 8 KB: header 96 byte, dòng ghi xuôi theo thứ tự chèn, slot array mọc ngược từ cuối page giữ thứ tự key</title>
 <style>
 .c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
@@ -269,7 +269,7 @@ WHERE DETAIL_ID BETWEEN 1 AND 100000;</code></pre><p class="d-m"><b>4.158</b> re
 </svg></div></div><div class="r"><ul class="pts"><li>Header 96 byte · dòng ghi xuôi theo thứ tự chèn · slot 2 byte mọc ngược từ cuối page.</li><li>Prev/Next nối các page cùng tầng: đó là thứ cho phép đọc một khoảng key.</li></ul><div class="demos"><div class="d"><p class="d-h"><code>01e</code> đọc một dòng theo khoá</p><pre><code class="language-sql">SELECT DETAIL_ID, COMPARE_ID, RECONCILIATION_STATUS
 FROM recon.TRANSACTION_COMPARE_DETAIL
 WHERE DETAIL_ID = 1000;</code></pre><p class="d-m"><b>3</b> reads · CPU 0 ms · elapsed 0 ms</p></div></div></div></div></section>
-<section class="slide " id="s9" data-n="9"><header><span class="part">Phần 1 · Index từ bên trong</span><span class="num">9 / 32</span></header><h1>Chèn vào giữa chỉ dời 2 byte slot, không dời dữ liệu</h1><div class="cols"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 270" role="img" aria-labelledby="fig-slot-insert-t">
+<section class="slide " id="s9" data-n="9"><header><span class="part">Phần 1 · Cấu trúc index</span><span class="num">9 / 32</span></header><h1>Chèn vào giữa chỉ dời 2 byte slot, không dời dữ liệu</h1><div class="cols"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 270" role="img" aria-labelledby="fig-slot-insert-t">
 <title id="fig-slot-insert-t">Chèn key 45 vào giữa 30 và 52: ghi dòng vào chỗ trống kế tiếp, chỉ chèn một slot 2 byte, không dời byte dữ liệu nào</title>
 <style>
 .c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
@@ -338,7 +338,7 @@ WHERE DETAIL_ID = 1000;</code></pre><p class="d-m"><b>3</b> reads · CPU 0 ms ·
 <text class="c-t c-b" x="402" y="226" text-anchor="start">đọc theo slot: 30 → 45 → 52</text>
 <path class="c-lok" d="M372,145 L388,145" marker-end="url(#fig-slot-insert-ok)"/>
 </svg></div></div><div class="r"><ul class="pts"><li>Thứ tự logic (key) tách khỏi vị trí vật lý.</li><li>Xoá: ghost record → ghost cleanup (~5 s) → compaction khi cần chỗ liền; chỉ heap để lại slot rỗng.</li><li>Không đủ chỗ cho dòng phải nằm ở page này → page split.</li></ul></div></div><aside class="notes">Chi tiết DBCC PAGE (01g/01h) nằm trong bài giảng Phần 1.</aside></section>
-<section class="slide " id="s10" data-n="10"><header><span class="part">Phần 1 · Index từ bên trong</span><span class="num">10 / 32</span></header><h1>Index là B+ tree 3 tầng: tìm một key đọc 3 page</h1><div class="cols"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" role="img" aria-labelledby="fig-btree-t">
+<section class="slide " id="s10" data-n="10"><header><span class="part">Phần 1 · Cấu trúc index</span><span class="num">10 / 32</span></header><h1>Index là B+ tree 3 tầng: tìm một key đọc 3 page</h1><div class="cols"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" role="img" aria-labelledby="fig-btree-t">
 <title id="fig-btree-t">B-tree thật của PK_TRANSACTION_COMPARE_DETAIL: 1 root, 55 page trung gian, 25713 page lá; tìm DETAIL_ID 1000 đọc 3 page</title>
 <style>
 .c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
@@ -427,7 +427,7 @@ WHERE DETAIL_ID = 1000;</code></pre><p class="d-m"><b>3</b> reads · CPU 0 ms ·
 </svg></div></div><div class="r"><ul class="pts"><li>Root 55 mục · 55 page giữa · 25.713 page lá · index_depth = 3.</li><li>Chi phí point seek theo độ sâu cây, không theo số dòng: NAPAS 2,96 triệu dòng cũng 3 tầng.</li></ul><div class="demos"><div class="d"><p class="d-h"><code>01e</code> seek PK DETAIL_ID = 1000</p><pre><code class="language-sql">SELECT DETAIL_ID, COMPARE_ID, RECONCILIATION_STATUS
 FROM recon.TRANSACTION_COMPARE_DETAIL
 WHERE DETAIL_ID = 1000;</code></pre><p class="d-m"><b>3</b> reads · CPU 0 ms · elapsed 0 ms</p></div></div></div></div></section>
-<section class="slide " id="s11" data-n="11"><header><span class="part">Phần 1 · Index từ bên trong</span><span class="num">11 / 32</span></header><h1>“Index Seek” có thể đọc 3 page hoặc 4.158 page</h1><div class="cols"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 340" role="img" aria-labelledby="fig-btree-range-t">
+<section class="slide " id="s11" data-n="11"><header><span class="part">Phần 1 · Cấu trúc index</span><span class="num">11 / 32</span></header><h1>“Index Seek” có thể đọc 3 page hoặc 4.158 page</h1><div class="cols"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 340" role="img" aria-labelledby="fig-btree-range-t">
 <title id="fig-btree-range-t">Point seek đọc 3 page; range seek đi xuống một lần rồi đọc dọc leaf level — cả hai đều ghi Clustered Index Seek</title>
 <style>
 .c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
@@ -524,7 +524,7 @@ FROM recon.TRANSACTION_COMPARE_DETAIL
 WHERE DETAIL_ID = 1000;</code></pre><p class="d-m"><b>3</b> reads · CPU 0 ms · elapsed 0 ms</p></div><div class="d"><p class="d-h"><code>02c</code> range seek ~100.000 dòng</p><pre><code class="language-sql">SELECT COUNT(*) AS n, SUM(ORG_TRANS_AMOUNT) AS amount
 FROM recon.TRANSACTION_COMPARE_DETAIL
 WHERE DETAIL_ID BETWEEN 1 AND 100000;</code></pre><p class="d-m"><b>4.158</b> reads · CPU 19 ms · elapsed 48 ms</p></div></div></div></div></section>
-<section class="slide " id="s12" data-n="12"><header><span class="part">Phần 1 · Index từ bên trong</span><span class="num">12 / 32</span></header><h1>Clustered index: lá chính là dòng dữ liệu; scan không phải lúc nào cũng chậm</h1><div class="cols"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 250" role="img" aria-labelledby="fig-seek-scan-t">
+<section class="slide " id="s12" data-n="12"><header><span class="part">Phần 1 · Cấu trúc index</span><span class="num">12 / 32</span></header><h1>Clustered index: lá chính là dòng dữ liệu; scan không phải lúc nào cũng chậm</h1><div class="cols"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 250" role="img" aria-labelledby="fig-seek-scan-t">
 <title id="fig-seek-scan-t">Seek đi từ root xuống một page lá; scan đọc lần lượt mọi page lá</title>
 <style>
 .c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
@@ -592,7 +592,7 @@ FROM recon.TRANSACTION_COMPARE_DETAIL
 WHERE ORG_TRANS_DATE &gt;= &#x27;2026-07-13&#x27;
   AND ORG_TRANS_DATE &lt; &#x27;2026-07-14&#x27;;</code></pre><p class="d-m"><b>27.029</b> reads · CPU 115 ms · elapsed 20 ms</p></div><div class="d"><p class="d-h"><code>02d</code> TOP 50: scan dừng sớm</p><pre><code class="language-sql">SELECT TOP 50 DETAIL_ID, RECONCILIATION_STATUS
 FROM recon.TRANSACTION_COMPARE_DETAIL;</code></pre><p class="d-m"><b>3</b> reads · CPU 1 ms · elapsed 1 ms</p></div></div></div></div></section>
-<section class="slide " id="s13" data-n="13"><header><span class="part">Phần 1 · Index từ bên trong</span><span class="num">13 / 32</span></header><h1>Non-clustered thiếu cột thì phải Key Lookup cho từng dòng</h1><div class="cols"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 360" role="img" aria-labelledby="fig-nc-lookup-t">
+<section class="slide " id="s13" data-n="13"><header><span class="part">Phần 1 · Cấu trúc index</span><span class="num">13 / 32</span></header><h1>Non-clustered thiếu cột thì phải Key Lookup cho từng dòng</h1><div class="cols"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 360" role="img" aria-labelledby="fig-nc-lookup-t">
 <title id="fig-nc-lookup-t">Non-clustered index IX_CMP_DETAIL_ORG_FT chứa ORG_FT và DETAIL_ID; cột khác phải Key Lookup xuống clustered index</title>
 <style>
 .c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
@@ -662,7 +662,7 @@ WHERE ORG_FT = @ft;</code></pre><p class="d-m"><b>3</b> reads · CPU 0 ms · ela
        ORG_TRANS_DATE
 FROM recon.TRANSACTION_COMPARE_DETAIL
 WHERE ORG_FT = @ft;</code></pre><p class="d-m"><b>6</b> reads · CPU 1 ms · elapsed 5 ms</p></div></div></div></div></section>
-<section class="slide " id="s14" data-n="14"><header><span class="part">Phần 1 · Index từ bên trong</span><span class="num">14 / 32</span></header><h1>Quá tipping point, optimizer bỏ index và scan</h1><div class="cols"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 380" role="img" aria-labelledby="chtipt">
+<section class="slide " id="s14" data-n="14"><header><span class="part">Phần 1 · Cấu trúc index</span><span class="num">14 / 32</span></header><h1>Quá tipping point, optimizer bỏ index và scan</h1><div class="cols"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 380" role="img" aria-labelledby="chtipt">
 <title id="chtipt">Logical reads của Index Seek + Key Lookup tăng theo số dòng, Clustered Index Scan giữ nguyên 25.770; optimizer đổi sang scan giữa 6.500 và 7.000 dòng</title>
 <style>
 .ch-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
@@ -756,7 +756,7 @@ OPTION (RECOMPILE, MAXDOP 1);</code></pre><p class="d-m">auto: <b>18.415</b> rea
 FROM recon.TRANSACTION_COMPARE_DETAIL WITH (INDEX(IX_CMP_DETAIL_ORG_FT))
 WHERE ORG_FT BETWEEN @lo AND @hi   -- khoảng trả về N dòng
 OPTION (RECOMPILE, MAXDOP 1);</code></pre><p class="d-m">seek: <b>24.549</b> reads · auto chọn scan 25.770</p></div></div></div></div></section>
-<section class="slide " id="s15" data-n="15"><header><span class="part">Phần 1 · Index từ bên trong</span><span class="num">15 / 32</span></header><h1>Covering index: màn hình đối soát đọc 3 page</h1><div class="cols many"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 280" role="img" aria-labelledby="fig-include-t">
+<section class="slide " id="s15" data-n="15"><header><span class="part">Phần 1 · Cấu trúc index</span><span class="num">15 / 32</span></header><h1>Covering index: màn hình đối soát đọc 3 page</h1><div class="cols many"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 280" role="img" aria-labelledby="fig-include-t">
 <title id="fig-include-t">INCLUDE thêm cột vào leaf level của index; IX_COMPARE_STATUS_PAGE to hơn IX_CMP_DETAIL_COMPARE nhưng phục vụ trọn query phân trang</title>
 <style>
 .c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
@@ -823,7 +823,7 @@ ORDER BY DETAIL_ID;</code></pre><p class="d-m"><b>4.205</b> reads · CPU 28 ms �
 FROM recon.TRANSACTION_COMPARE_DETAIL WITH (INDEX(IX_COMPARE_STATUS_PAGE))
 WHERE COMPARE_ID = 760 AND RECONCILIATION_STATUS = &#x27;03&#x27;
 ORDER BY DETAIL_ID;</code></pre><p class="d-m"><b>165</b> reads · CPU 0 ms · elapsed 0 ms</p></div></div></div></div></section>
-<section class="slide " id="s16" data-n="16"><header><span class="part">Phần 1 · Index từ bên trong</span><span class="num">16 / 32</span></header><h1>Cột ít giá trị: index chỉ có ích khi hỏi giá trị hiếm</h1><div class="cols many"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" role="img" aria-labelledby="fig-selectivity-t">
+<section class="slide " id="s16" data-n="16"><header><span class="part">Phần 1 · Cấu trúc index</span><span class="num">16 / 32</span></header><h1>Cột ít giá trị: index chỉ có ích khi hỏi giá trị hiếm</h1><div class="cols many"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" role="img" aria-labelledby="fig-selectivity-t">
 <title id="fig-selectivity-t">Phân bố RECONCILIATION_STATUS: &#x27;00&#x27; chiếm 93,6 %, &#x27;01&#x27; chỉ 0,55 %; điểm tipping của bảng này ~7.000 dòng</title>
 <style>
 .c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
@@ -901,7 +901,7 @@ OPTION (MAXDOP 1);</code></pre><p class="d-m"><b>1.778.318</b> reads · CPU 514 
 FROM recon.TRANSACTION_COMPARE_DETAIL
 WHERE RECONCILIATION_STATUS = &#x27;01&#x27;
 OPTION (MAXDOP 1);</code></pre><p class="d-m"><b>10.436</b> reads · CPU 5 ms · elapsed 6 ms</p></div></div></div></div></section>
-<section class="slide " id="s17" data-n="17"><header><span class="part">Phần 1 · Index từ bên trong</span><span class="num">17 / 32</span></header><h1>Thứ tự cột composite quyết định seek hay scan</h1><div class="cols many"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" role="img" aria-labelledby="fig-composite-t">
+<section class="slide " id="s17" data-n="17"><header><span class="part">Phần 1 · Cấu trúc index</span><span class="num">17 / 32</span></header><h1>Thứ tự cột composite quyết định seek hay scan</h1><div class="cols many"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" role="img" aria-labelledby="fig-composite-t">
 <title id="fig-composite-t">Composite index (COMPARE_ID, RECONCILIATION_STATUS, DETAIL_ID): sắp theo COMPARE_ID trước; lọc chỉ trạng thái không seek được</title>
 <style>
 .c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
@@ -989,7 +989,7 @@ WHERE COMPARE_ID BETWEEN 922 AND 927
 FROM recon.TRANSACTION_COMPARE_DETAIL WITH (INDEX(lab_ix_status_compare))
 WHERE COMPARE_ID BETWEEN 922 AND 927
   AND RECONCILIATION_STATUS = &#x27;01&#x27;;</code></pre><p class="d-m"><b>10</b> reads · CPU 0 ms · elapsed 0 ms</p></div></div></div></div></section>
-<section class="slide " id="s18" data-n="18"><header><span class="part">Phần 1 · Index từ bên trong</span><span class="num">18 / 32</span></header><h1>Mỗi index thêm cho đọc là tiền trả bằng ghi</h1><div class="cols"><div class="l"><div class="big"><div><b>~4,9×</b><span>elapsed INSERT 100.000 dòng</span></div><div><b>~3,9×</b><span>CPU</span></div></div></div><div class="r"><ul class="pts"><li>Job import, compare, cập nhật trạng thái hàng loạt trả giá cho mỗi index của màn hình đọc.</li></ul><div class="demos"><div class="d"><p class="d-h"><code>05w1</code> bảng chỉ có PK</p><pre><code class="language-sql">INSERT lab.w_pk (DETAIL_ID, COMPARE_ID, …12 cột…)
+<section class="slide " id="s18" data-n="18"><header><span class="part">Phần 1 · Cấu trúc index</span><span class="num">18 / 32</span></header><h1>Mỗi index thêm cho đọc là tiền trả bằng ghi</h1><div class="cols"><div class="l"><div class="big"><div><b>~4,9×</b><span>elapsed INSERT 100.000 dòng</span></div><div><b>~3,9×</b><span>CPU</span></div></div></div><div class="r"><ul class="pts"><li>Job import, compare, cập nhật trạng thái hàng loạt trả giá cho mỗi index của màn hình đọc.</li></ul><div class="demos"><div class="d"><p class="d-h"><code>05w1</code> bảng chỉ có PK</p><pre><code class="language-sql">INSERT lab.w_pk (DETAIL_ID, COMPARE_ID, …12 cột…)
 SELECT DETAIL_ID, COMPARE_ID, …
 FROM recon.TRANSACTION_COMPARE_DETAIL
 WHERE DETAIL_ID BETWEEN 200001 AND 300000

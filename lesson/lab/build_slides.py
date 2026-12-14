@@ -112,7 +112,7 @@ def slide(title, part="", fig=None, demos=(), points=(), notes="", body="", cls=
     SLIDES.append(dict(title=title, part=part, fig=fig, demos=demos, points=points, notes=notes, body=body, cls=cls, grid=grid))
 
 
-P0, P1, P2, P3 = "Phần 0 · Một câu SQL chạy thế nào", "Phần 1 · Index từ bên trong", "Phần 2 · Optimizer và execution plan", "Phần 3 · Statistics, procedure, UDF"
+P0, P1, P2, P3 = "Phần 0 · Một câu SQL chạy thế nào", "Phần 1 · Cấu trúc index", "Phần 2 · Optimizer và execution plan", "Phần 3 · Statistics, procedure, UDF"
 
 # ---- Mở đầu
 slide("Tuning query SQL Server — từ page 8 KB tới execution plan", cls="cover",
