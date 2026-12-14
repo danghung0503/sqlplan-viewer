@@ -208,7 +208,7 @@ def fig_page():
 
 
 def fig_slot_search():
-    f = Fig("fig-slot-search", 300, "Slot cố định 2 byte cho phép nhảy thẳng tới dòng thứ k và tìm nhị phân trong page dù dòng dài ngắn khác nhau")
+    f = Fig("fig-slot-search", 318, "Slot cố định 2 byte cho phép nhảy thẳng tới dòng thứ k và tìm nhị phân trong page dù dòng dài ngắn khác nhau")
     f.text(16, 24, "1 · Dòng dài ngắn khác nhau, nhưng slot thì luôn 2 byte → tìm nhị phân được", "c-b")
     rows = [(96, 50, 30), (146, 220, 45), (366, 120, 52), (486, 80, 61), (566, 160, 77)]
     x = 20
@@ -226,13 +226,14 @@ def fig_slot_search():
         cls = "c-comp" if k in (2, 3) else "c-box"
         f.box(x, 150, 84, 46, cls, 3)
         f.text(x + 42, 168, f"Slot[{k}] @{8192 - 2 * (k + 1)}", "c-s", "middle")
-        f.text(x + 42, 186, f"→ {rows[k][0]} · key {rows[k][2]}", "c-s", "middle")
+        f.text(x + 42, 186, f"→ byte {rows[k][0]}", "c-s", "middle")
     f.box(20, 150, 270, 46, "c-box")
     f.lines(30, 168, ["đọc 2 byte ở 8186 → 366 → nhảy tới byte 366,", "không cần đi qua dòng 0 và 1"], "c-s", 16)
-    f.box(20, 212, 720, 72, "c-ok")
-    f.lines(32, 232, ["Tìm key 61 trong 5 slot (đã theo thứ tự key): giữa = Slot[2] → 52 < 61 → bỏ nửa trái;",
-                      "giữa phần còn lại = Slot[3] → 61 = 61 → thấy. 2 lần so thay vì đi lần lượt.",
-                      "Page lá thật của recon.TRANSACTION_COMPARE_DETAIL có 25 slot: ≤ 5 lần so cho mỗi page."], "c-s", 18)
+    f.box(20, 212, 720, 92, "c-ok")
+    f.lines(32, 232, ["Slot chỉ chứa offset; key nằm trong dòng. Tìm key 61 (slot xếp theo thứ tự key của dòng nó trỏ tới):",
+                      "bước 1: Slot[2] → offset 366 → nhảy tới byte 366 → đọc key trong dòng = 52 < 61 → bỏ nửa trái;",
+                      "bước 2: Slot[3] → offset 486 → đọc key trong dòng = 61 → thấy. 2 lần so thay vì đi lần lượt.",
+                      "Page lá thật có 25 slot: ≤ 5 lần so, cả trong một page đã nằm trong RAM."], "c-s", 18)
     f.save()
 
 

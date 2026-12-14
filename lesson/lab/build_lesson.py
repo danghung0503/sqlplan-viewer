@@ -454,14 +454,17 @@ p1 += ('<p>SQL Server không đọc “một dòng”. Đơn vị nhỏ nhất n
 p1 += fig("fig-page", "Bản đồ byte của một page (ví dụ minh hoạ): header 96 byte; dòng ghi xuôi theo thứ tự chèn 30 → 52 → 45; slot array mọc ngược từ byte 8192 giữ thứ tự key 30 → 45 → 52.")
 p1 += ('<ul><li><b>Byte 0–95: page header</b> — số page (<code>m_pageId</code>), page trước/sau cùng tầng (<code>m_prevPage</code>, <code>m_nextPage</code>), số slot, số byte trống…</li>'
        '<li><b>Từ byte 96: dòng dữ liệu</b>, ghi <b>xuôi theo thứ tự chèn</b>. Dòng 30 (84 byte) ở byte 96, dòng 52 ở byte 180; chèn 45 sau thì 45 nằm ở byte 260 — sau 52.</li>'
-       '<li><b>Cuối page: slot array</b>, mỗi slot 2 byte chứa offset của một dòng, mọc <b>ngược</b> từ byte 8192. Slot array giữ <b>thứ tự key</b>: Slot[0]=96 (30), Slot[1]=260 (45), Slot[2]=180 (52).</li>'
+       '<li><b>Cuối page: slot array</b>, mỗi slot 2 byte chứa offset của một dòng, mọc <b>ngược</b> từ byte 8192. Slot chỉ chứa offset, không chứa key; nhưng slot được <b>xếp theo thứ tự key</b> của dòng nó trỏ tới: Slot[0]=96 (dòng ở byte 96 có key 30), Slot[1]=260 (key 45), Slot[2]=180 (key 52).</li>'
        '<li><b>Ở giữa: vùng trống</b>; dòng mọc từ trái, slot mọc từ phải. Khi dòng mới phải nằm ở page này (theo thứ tự key của index) mà không còn đủ chỗ, kể cả sau khi dồn các lỗ trống, SQL Server tách page (<b>page split</b>); chèn vào cuối index thì thường chỉ cấp page mới.</li>'
        '<li><b>Prev/Next</b> nối các page cùng tầng thành danh sách liên kết đôi — đó là thứ cho phép đọc một key range (range scan) đi dọc từ page này sang page kế.</li></ul>')
 p1 += h3("vi-sao-slot-array", "Vì sao cần slot array 2 byte", extra=True)
 p1 += ('<p><b>1. Tìm nhị phân dù dòng dài ngắn khác nhau.</b> Cột <code>VARCHAR</code>/<code>NVARCHAR</code> làm dòng dài không đều (trong bảng chi tiết: 314 hay 318 byte tuỳ độ dài TAG), '
        'nên không tính được “dòng thứ k bắt đầu ở byte nào” từ đầu page. Slot thì luôn 2 byte: offset của dòng thứ k nằm ở byte <code>8192 − 2·(k+1)</code>. '
-       'Đọc 2 byte đó (ví dụ ra 366) rồi nhảy thẳng tới byte 366. Nhờ vậy tìm một key trong page là tìm nhị phân trên slot array.</p>')
-p1 += fig("fig-slot-search", "Ý 1: slot cố định 2 byte → nhảy thẳng tới dòng thứ k và tìm nhị phân trong page.")
+       'Đọc 2 byte đó (ví dụ ra 366) rồi nhảy thẳng tới byte 366 — không phải đi qua các dòng đứng trước. '
+       '<b>Slot chỉ chứa vị trí, không chứa key</b>: key nằm trong chính dòng dữ liệu. Vì slot array xếp theo thứ tự key, tìm nhị phân vẫn làm được, '
+       'nhưng mỗi lần so là ba bước: (1) đọc 2 byte của slot giữa → offset; (2) nhảy tới offset đó; (3) đọc key trong dòng rồi so. '
+       'Với 25 slot của một page lá thật, tối đa 5 lần như vậy. Tất cả diễn ra trong cùng một page 8 KB đã nằm trong bộ nhớ, nên không tốn thêm logical read nào.</p>')
+p1 += fig("fig-slot-search", "Ý 1: slot cố định 2 byte → nhảy thẳng tới dòng thứ k; key đọc từ dòng, nên mỗi bước tìm nhị phân là slot → offset → dòng → key.")
 p1 += ('<p><b>2. Đổi thứ tự logic mà không dời dữ liệu.</b> Có 30 (byte 96) và 52 (byte 180), chèn 45: ghi 45 vào chỗ trống kế tiếp (byte 260), '
        'rồi chỉ chèn số 260 vào giữa slot của 30 và 52 (dời vài slot phía sau, mỗi slot 2 byte). Đọc theo slot vẫn là 30 → 45 → 52; không byte dữ liệu nào bị copy.</p>')
 p1 += fig("fig-slot-insert", "Ý 2: chèn 45 vào giữa — dữ liệu ghi xuôi, chỉ slot array đổi.")
