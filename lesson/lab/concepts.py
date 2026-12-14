@@ -498,7 +498,7 @@ def fig_heap_rid(F):
     f.arrow("M334,93 C380,93 400,120 448,120", "comp")
     f.box(20, 228, 720, 80, "c-box")
     f.lines(32, 248, [f"1.000 dòng của COMPARE_ID 922: Key Lookup trên bảng clustered {vn(reads('04e'))} reads (≈3 page/dòng: phải đi lại B-tree);",
-                      f"RID Lookup trên heap {vn(reads('04f'))} reads (≈1 page/dòng). Video nói RID chậm hơn — đo được thì RID ít reads hơn.",
+                      f"RID Lookup trên heap {vn(reads('04f'))} reads (≈1 page/dòng) — ít reads hơn Key Lookup.",
                       "Cái giá của heap ở chỗ khác: không có thứ tự nên mọi range/ORDER BY phải sort; UPDATE làm dòng to ra để lại forwarding pointer."], "c-s", 18)
     f.save()
 

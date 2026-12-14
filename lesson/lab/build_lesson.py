@@ -428,7 +428,7 @@ p1 += (f'<p>Bảng không có clustered index là <b>heap</b>: dòng nằm theo 
 p1 += fig("fig-heap-rid", "Heap + RID: pointer là địa chỉ vật lý nên RID Lookup đọc thẳng 1 page.")
 p1 += demo("1.000 dòng của lần đối soát 922, cần ORG_TRANS_AMOUNT: bảng có clustered (Key Lookup) vs bản sao heap <code>lab.cmp_heap</code> (RID Lookup), cùng index trên COMPARE_ID.",
            [("04e", f'Key Lookup chỉ có giá trị DETAIL_ID nên đi lại B-tree clustered (~3 page/dòng): {N("04e")} reads.'),
-            ("04f", f'RID = (file:page:slot) chỉ thẳng page: ~1 page/dòng, {N("04f")} reads. <span class="diff">Video: RID Lookup chậm hơn; đo được: ít reads hơn ~3 lần.</span>')],
+            ("04f", f'RID = (file:page:slot) chỉ thẳng page: ~1 page/dòng, {N("04f")} reads. <b>Ít reads hơn Key Lookup ~3 lần.</b>')],
            "Đừng bỏ clustered index để “lookup nhanh hơn”: cái giá của heap nằm ở scan, sort (không có thứ tự) và forwarding pointer khi UPDATE làm dòng dài ra.",
            setup="DECLARE @amt DECIMAL(18,5);", pairs=[("04e", "04f")])
 p1 += quiz([("Vì sao RID Lookup ít reads hơn Key Lookup?", "RID là địa chỉ page:slot nên đọc thẳng 1 page; Key Lookup chỉ có giá trị key nên phải seek từ gốc cây clustered (3 tầng)."),
@@ -582,7 +582,7 @@ p2 += demo("Join chi tiết với hai phía nguồn cho 50 dòng, cho cả lần
             ("10c", f'Ép LOOP JOIN: 1 triệu seek, {N("10c")} reads, {T("10c")} ms.'),
             ("10d", f'1.000 dòng: optimizer tự chọn Loops, {N("10d")} reads.'),
             ("10e", f'Hai phía đã sắp theo DETAIL_ID → Merge Join, {T("10e")} ms (nhiều-nhiều, cần worktable, single-thread).'),
-            ("10f", f'Ép Hash cùng dữ liệu: {T("10f")} ms. <span class="diff">Video: Merge hiệu quả khi hai phía đã sắp; đo được: Hash nhanh hơn.</span>')],
+            ("10f", f'Ép Hash cùng dữ liệu: {T("10f")} ms. <b>Hash nhanh hơn Merge trên dữ liệu này.</b>')],
            "Không có join “tốt nhất”: Loops cho vài trăm dòng, Hash cho hàng trăm nghìn. Plan sai join thường vì ước sai số dòng — sửa ước tính, đừng ép hint.",
            pairs=[("10b", "10c"), ("10e", "10f")])
 p2 += quiz([("Vì sao ép LOOP JOIN cho 500.000 dòng chậm?", "Mỗi dòng ngoài là một seek 3 page vào mỗi bảng: ~1 triệu seek ≈ 3 triệu page, so với một lượt scan ~24.000 page."),
@@ -594,7 +594,7 @@ p2 += ('<p>GROUP BY cũng có hai thuật toán. <b>Stream Aggregate</b> cần d
 p2 += fig("fig-aggregate", "Đếm chi tiết theo trạng thái: thứ tự index quyết định kiểu aggregate.")
 p2 += demo("Đếm theo trạng thái; theo (COMPARE_ID, trạng thái); theo ngày; và tính lại header như <code>recomputeCompareHeader</code>.",
            [("11a", f'Nhóm theo cột thứ hai của index → dòng đến lộn xộn → Hash Aggregate, grant {vn(RES["11a"]["plans"][0]["memory_grant_kb"])} KB, {T("11a")} ms.'),
-            ("11b", f'Nhóm đúng thứ tự index → Stream Aggregate, grant 0, {T("11b")} ms. <span class="diff">Video: Stream nhanh hơn; đo được: không nhanh hơn (44 nhóm, single-thread)</span> — ưu điểm thật là không cần bộ nhớ.'),
+            ("11b", f'Nhóm đúng thứ tự index → Stream Aggregate, grant 0, {T("11b")} ms. <b>Không nhanh hơn Hash Aggregate (44 nhóm, single-thread)</b> — ưu điểm thật là không cần bộ nhớ.'),
             ("11c", f'Theo ngày (không có index) → scan clustered + Hash: {N("11c")} reads.'),
             ("11d", f'Tính lại header lần 760 cần ORG_TRANS_AMOUNT → scan clustered {N("11d")} reads.'),
             ("11e", f'Lần 922 (1.000 dòng) → seek + lookup {N("11e")} reads.')],
@@ -607,10 +607,10 @@ p2 += h2("correlated-cte", "Subquery tương quan và tính trước bằng CTE"
 p2 += ('<p>Bài toán: lấy các giao dịch đúng thời điểm cuối cùng của mỗi ngày (cut-off) trong 6 lần đối soát 922–927 (bản sao <code>lab.cmp_days</code>, 6.000 dòng, 5.922 thời điểm khác nhau). '
        '<b>Subquery tương quan</b> (correlated) tham chiếu dòng ngoài, nên về logic phải chạy lại cho mỗi dòng ngoài. <b>CTE</b> tính MAX theo ngày một lần rồi JOIN.</p>')
 p2 += fig("fig-correlated", "Subquery tương quan chạy lại 5.922 lần; CTE scan hai lượt.")
-p2 += demo("Cùng kết quả bằng subquery tương quan (optimizer mức compat 150 như video, rồi 160), bằng CTE và window function; trên 6.000 dòng rồi cả bảng.",
+p2 += demo("Cùng kết quả bằng subquery tương quan (optimizer mức compat 150, rồi 160), bằng CTE và window function; trên 6.000 dòng rồi cả bảng.",
            [("12a", f'Compat 150: phần bên trong chạy lại 5.922 lần (Row Count Spool chỉ cứu dòng trùng thời điểm): {N("12a")} reads, {T("12a")} ms.'),
             ("12c", f'CTE tính MAX theo ngày một lần rồi Hash Join: {N("12c")} reads, {T("12c")} ms.'),
-            ("12b", f'Cùng câu 12a ở compat 160: optimizer 2022 tự gỡ tương quan, {T("12b")} ms. <span class="diff">Video: subquery tương quan chậm; đo được: compat 160 nhanh như CTE.</span>'),
+            ("12b", f'Cùng câu 12a ở compat 160: optimizer 2022 tự gỡ tương quan, {T("12b")} ms. <b>Ở compat 160, subquery tương quan nhanh như CTE.</b>'),
             ("12d", f'Cả bảng 620.004 dòng, subquery: {T("12d")} ms.'),
             ("12e", f'Cả bảng, CTE: {T("12e")} ms.'),
             ("12f", f'Cả bảng, window MAX() OVER (PARTITION BY ngày): {T("12f")} ms.')],
@@ -755,7 +755,7 @@ flow = [("1", "lesson-query-tuning-1-index.html", [("page-8kb", "Page 8 KB: bả
         ("3", "lesson-query-tuning-3-stats.html", [("statistics", "Statistics, sniffing, ngưỡng tự cập nhật"), ("procedure-udf", "Procedure và UDF"), ("checklist", "Checklist tuning")])]
 toc = ('<h2 id="cach-doc" data-extra>Cách đọc</h2><p>Bài đi <b>từ nền lên</b>: một page 8 KB → extent → B-tree → các loại index và cách đọc chúng → optimizer chọn cách đọc nào → statistics khiến nó chọn đúng hay sai. '
        'Mỗi mục chỉ dùng thuật ngữ đã giải thích trước đó. Mỗi demo theo khuôn <b>mục tiêu → câu lệnh → plan → số đo → cơ chế → bài học</b>; '
-       'phần ngoài video gắn nhãn <b>bổ sung</b>; chỗ số đo khác video ghi <span class="diff">video: X; đo được: Y</span>. Cuối mỗi mục có câu hỏi tự kiểm tra (bấm để xem đáp án).</p>'
+       'phần ngoài video gắn nhãn <b>bổ sung</b>. Mọi kết luận theo số đo thật trên mini PC. Cuối mỗi mục có câu hỏi tự kiểm tra (bấm để xem đáp án).</p>'
        + fig("fig-page", "Điểm xuất phát của cả bài: một page 8 KB."))
 toc += '<h2 id="mach-bai" data-extra>Mạch bài</h2>'
 for part, href, items in flow:

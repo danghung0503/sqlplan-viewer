@@ -57,6 +57,6 @@
 <path class="c-lcomp" d="M334,93 C380,93 400,120 448,120" marker-end="url(#fig-heap-rid-comp)"/>
 <rect class="c-box" x="20" y="228" width="720" height="80" rx="6"/>
 <text class="c-t c-s" x="32" y="248" text-anchor="start">1.000 dòng của COMPARE_ID 922: Key Lookup trên bảng clustered 3.078 reads (≈3 page/dòng: phải đi lại B-tree);</text>
-<text class="c-t c-s" x="32" y="266" text-anchor="start">RID Lookup trên heap 1.007 reads (≈1 page/dòng). Video nói RID chậm hơn — đo được thì RID ít reads hơn.</text>
+<text class="c-t c-s" x="32" y="266" text-anchor="start">RID Lookup trên heap 1.007 reads (≈1 page/dòng) — ít reads hơn Key Lookup.</text>
 <text class="c-t c-s" x="32" y="284" text-anchor="start">Cái giá của heap ở chỗ khác: không có thứ tự nên mọi range/ORDER BY phải sort; UPDATE làm dòng to ra để lại forwarding pointer.</text>
 </svg>
