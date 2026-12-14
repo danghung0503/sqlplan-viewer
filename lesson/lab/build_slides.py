@@ -258,9 +258,11 @@ slide("Cùng 13.179 reads, UDF không inline chậm gấp 13–40 lần", P3, fi
       demos=[card("14a", "scalar UDF được inline"), card("14b", "cùng UDF, WITH INLINE = OFF"), card("14f", "so chuỗi, không đổi kiểu")],
       points=["Chậm vì CPU, không vì I/O: logical reads không đổi chưa có nghĩa là hết chỗ tối ưu.",
               "Procedure cũng bị sniffing: 14r dùng lại plan của 752 → 1.501.368 reads."])
-slide("Checklist: triệu chứng → nguyên nhân → cách sửa", P3, fig="fig-checklist",
-      points=["Elapsed cao, CPU và reads thấp → waits / blocking trước khi đụng index.",
-              "Ước / thực lệch &gt; 10 lần → tìm nguồn sai ước tính trước khi thêm index."])
+slide("Query chậm: đo, phân loại, sửa một yếu tố, đo lại", P3, fig="fig-tuning-flow", cls="flow",
+      points=["Phân loại theo con số nổi bật nhất: logical reads cao là chuyện truy cập dữ liệu, CPU cao là chuyện tính toán.",
+              "Elapsed cao, CPU và reads thấp → waits / blocking trước khi đụng index.",
+              "Ước / thực lệch &gt; 10 lần → tìm nguồn sai ước tính trước khi thêm index.",
+              "Mỗi lần chỉ sửa một yếu tố, rồi so số đo trước / sau."])
 
 # ---- Kết
 slide("3 điều mang về service", "Kết", cls="text",
@@ -318,6 +320,8 @@ html, body { margin: 0; height: 100%; background: #0d1210; overflow: hidden; }
 .pts li { margin: 0 0 6px; }
 .demos { display: flex; flex-direction: column; gap: 8px; }
 .cols.many { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
+.slide.flow .cols { grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); }
+.slide.flow .fig svg { max-height: 590px; }
 .demos.grid { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
 .many .pts { font-size: 15px; }
 .many .d pre { font-size: 10.5px; }

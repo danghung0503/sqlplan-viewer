@@ -942,12 +942,66 @@ def fig_temp_var():
     f.save()
 
 
+def fig_tuning_flow():
+    """Cây quyết định khi query chậm (theo sơ đồ anh Hùng gửi 2026-12-14), gắn demo đo thật cho từng nhánh."""
+    f = Fig("fig-tuning-flow", 700, "Quy trình tuning: đo, phân loại theo logical reads hoặc CPU time, kiểm ước/thực và waits, sửa một yếu tố, đo lại", w=860)
+    sel = 'svg[aria-labelledby="fig-tuning-flow-t"]'
+    f.o.append(f"<style>{sel} .c-b{{font-size:17px}}{sel} .c-s{{font-size:14px}}{sel} .c-m{{font-size:12px}}</style>")
+    C = 380
+    def node(y, w, h, cls, title, sub=None):
+        f.box(C - w / 2, y, w, h, cls, 10)
+        if sub:
+            f.text(C, y + h / 2 - 4, title, "c-b", "middle")
+            f.text(C, y + h / 2 + 18, sub, "c-s", "middle")
+        else:
+            f.text(C, y + h / 2 + 6, title, "c-b", "middle")
+    node(14, 300, 46, "c-box", "Query chạy chậm")
+    f.line(f"M{C},60 L{C},80")
+    node(80, 440, 58, "c-ok", "Thu thập số đo", "STATISTICS IO · TIME · actual plan · waits")
+    f.line(f"M{C},138 L{C},156 M200,156 L560,156 M200,156 L200,172 M560,156 L560,172")
+    L_ = [("Scan quá nhiều", f"02b: {vn(reads('02b'))} reads cho 1 ngày"),
+          ("Key Lookup nhiều", f"05a2: {vn(reads('05a2'))} reads"),
+          ("Index chưa phù hợp", f"07b → 07d: {vn(reads('07b'))} → {vn(reads('07d'))} reads"),
+          ("Điều kiện non-SARGable", f"08h → 08i: {vn(reads('08h'))} → {vn(reads('08i'))} reads")]
+    R_ = [("UDF / chuyển kiểu", f"14b: {vn(el('14b'))} ms, 14c: {vn(el('14c'))} ms"),
+          ("Sort / Hash", f"11c: Hash Aggregate {vn(cpu('11c'))} ms CPU"),
+          ("Toán tử lặp nhiều", f"12a: chạy lại 5.922 lần, {vn(el('12a'))} ms"),
+          ("Xử lý quá nhiều dòng", f"16e: CTE đệ quy {vn(reads('16e'))} reads")]
+    for x0, title, sub, items in [(20, "Logical reads cao", "kiểm tra truy cập dữ liệu", L_), (400, "CPU time cao", "kiểm tra tính toán", R_)]:
+        cx = x0 + 170
+        f.box(x0, 172, 340, 58, "c-comp", 10)
+        f.text(cx, 196, title, "c-b", "middle")
+        f.text(cx, 218, sub, "c-s", "middle")
+        f.line(f"M{cx},230 L{cx},246")
+        f.box(x0, 246, 340, 196, "c-box", 10)
+        for i, (a, b) in enumerate(items):
+            y = 272 + i * 46
+            f.text(x0 + 16, y, a, "c-s")
+            f.text(x0 + 16, y + 18, b, "c-m")
+    f.line(f"M190,442 L190,462 M570,442 L570,462 M190,462 L570,462 M{C},462 L{C},478")
+    node(478, 560, 62, "c-ok", "Kiểm tra estimate / actual và waits", "statistics · sniffing · lock · I/O · memory")
+    f.line(f"M{C},540 L{C},556")
+    node(556, 440, 46, "c-box", "Đưa ra giả thuyết, sửa MỘT yếu tố")
+    f.line(f"M{C},602 L{C},618")
+    node(618, 440, 50, "c-ok", "Đo lại và so số đo trước / sau")
+    # nhánh chờ: elapsed cao, CPU + reads thấp
+    f.arrow("M600,109 L756,109 L756,509 L662,509", "comp")
+    f.text(812, 290, "elapsed cao,", "c-s", "middle")
+    f.text(812, 290 + 18, "CPU + reads", "c-s", "middle")
+    f.text(812, 290 + 36, "thấp:", "c-s", "middle")
+    f.text(812, 290 + 54, "đang chờ", "c-b", "middle")
+    # vòng lặp: chưa đạt thì đo lại
+    f.arrow("M160,643 L8,643 L8,109 L158,109", "faint")
+    f.text(14, 470, "chưa đạt", "c-s")
+    f.save()
+
+
 if __name__ == "__main__":
     ASSETS.mkdir(exist_ok=True)
     F = facts()
     for fn in [fig_page, fig_slot_search, fig_slot_insert, fig_seek_scan, fig_nc_lookup, fig_selectivity, fig_select_star,
                fig_composite, fig_optimizer, fig_sarg, fig_logical_order, fig_joins, fig_aggregate, fig_correlated,
-               fig_proc_udf, fig_checklist, fig_evidence, fig_journey, fig_no_result_cache, fig_cte_cost, fig_temp_var]:
+               fig_proc_udf, fig_checklist, fig_evidence, fig_journey, fig_no_result_cache, fig_cte_cost, fig_temp_var, fig_tuning_flow]:
         fn()
     for fn in [fig_slot_delete, fig_page_real, fig_extent, fig_btree, fig_btree_capacity, fig_include, fig_heap_rid]:
         fn(F)

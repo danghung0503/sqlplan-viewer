@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 700" role="img" aria-labelledby="fig-tuning-flow-t">
+<title id="fig-tuning-flow-t">Quy trình tuning: đo, phân loại theo logical reads hoặc CPU time, kiểm ước/thực và waits, sửa một yếu tố, đo lại</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-tuning-flow-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-tuning-flow-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-tuning-flow-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-tuning-flow-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="860" height="700" rx="8"/>
+<style>svg[aria-labelledby="fig-tuning-flow-t"] .c-b{font-size:17px}svg[aria-labelledby="fig-tuning-flow-t"] .c-s{font-size:14px}svg[aria-labelledby="fig-tuning-flow-t"] .c-m{font-size:12px}</style>
+<rect class="c-box" x="230.0" y="14" width="300" height="46" rx="10"/>
+<text class="c-t c-b" x="380" y="43.0" text-anchor="middle">Query chạy chậm</text>
+<path class="c-ln" d="M380,60 L380,80"/>
+<rect class="c-ok" x="160.0" y="80" width="440" height="58" rx="10"/>
+<text class="c-t c-b" x="380" y="105.0" text-anchor="middle">Thu thập số đo</text>
+<text class="c-t c-s" x="380" y="127.0" text-anchor="middle">STATISTICS IO · TIME · actual plan · waits</text>
+<path class="c-ln" d="M380,138 L380,156 M200,156 L560,156 M200,156 L200,172 M560,156 L560,172"/>
+<rect class="c-comp" x="20" y="172" width="340" height="58" rx="10"/>
+<text class="c-t c-b" x="190" y="196" text-anchor="middle">Logical reads cao</text>
+<text class="c-t c-s" x="190" y="218" text-anchor="middle">kiểm tra truy cập dữ liệu</text>
+<path class="c-ln" d="M190,230 L190,246"/>
+<rect class="c-box" x="20" y="246" width="340" height="196" rx="10"/>
+<text class="c-t c-s" x="36" y="272" text-anchor="start">Scan quá nhiều</text>
+<text class="c-t c-m" x="36" y="290" text-anchor="start">02b: 27.029 reads cho 1 ngày</text>
+<text class="c-t c-s" x="36" y="318" text-anchor="start">Key Lookup nhiều</text>
+<text class="c-t c-m" x="36" y="336" text-anchor="start">05a2: 1.778.318 reads</text>
+<text class="c-t c-s" x="36" y="364" text-anchor="start">Index chưa phù hợp</text>
+<text class="c-t c-m" x="36" y="382" text-anchor="start">07b → 07d: 3.713 → 16 reads</text>
+<text class="c-t c-s" x="36" y="410" text-anchor="start">Điều kiện non-SARGable</text>
+<text class="c-t c-m" x="36" y="428" text-anchor="start">08h → 08i: 2.776 → 3 reads</text>
+<rect class="c-comp" x="400" y="172" width="340" height="58" rx="10"/>
+<text class="c-t c-b" x="570" y="196" text-anchor="middle">CPU time cao</text>
+<text class="c-t c-s" x="570" y="218" text-anchor="middle">kiểm tra tính toán</text>
+<path class="c-ln" d="M570,230 L570,246"/>
+<rect class="c-box" x="400" y="246" width="340" height="196" rx="10"/>
+<text class="c-t c-s" x="416" y="272" text-anchor="start">UDF / chuyển kiểu</text>
+<text class="c-t c-m" x="416" y="290" text-anchor="start">14b: 2.586 ms, 14c: 150 ms</text>
+<text class="c-t c-s" x="416" y="318" text-anchor="start">Sort / Hash</text>
+<text class="c-t c-m" x="416" y="336" text-anchor="start">11c: Hash Aggregate 80 ms CPU</text>
+<text class="c-t c-s" x="416" y="364" text-anchor="start">Toán tử lặp nhiều</text>
+<text class="c-t c-m" x="416" y="382" text-anchor="start">12a: chạy lại 5.922 lần, 2.745 ms</text>
+<text class="c-t c-s" x="416" y="410" text-anchor="start">Xử lý quá nhiều dòng</text>
+<text class="c-t c-m" x="416" y="428" text-anchor="start">16e: CTE đệ quy 600.001 reads</text>
+<path class="c-ln" d="M190,442 L190,462 M570,442 L570,462 M190,462 L570,462 M380,462 L380,478"/>
+<rect class="c-ok" x="100.0" y="478" width="560" height="62" rx="10"/>
+<text class="c-t c-b" x="380" y="505.0" text-anchor="middle">Kiểm tra estimate / actual và waits</text>
+<text class="c-t c-s" x="380" y="527.0" text-anchor="middle">statistics · sniffing · lock · I/O · memory</text>
+<path class="c-ln" d="M380,540 L380,556"/>
+<rect class="c-box" x="160.0" y="556" width="440" height="46" rx="10"/>
+<text class="c-t c-b" x="380" y="585.0" text-anchor="middle">Đưa ra giả thuyết, sửa MỘT yếu tố</text>
+<path class="c-ln" d="M380,602 L380,618"/>
+<rect class="c-ok" x="160.0" y="618" width="440" height="50" rx="10"/>
+<text class="c-t c-b" x="380" y="649.0" text-anchor="middle">Đo lại và so số đo trước / sau</text>
+<path class="c-lcomp" d="M600,109 L756,109 L756,509 L662,509" marker-end="url(#fig-tuning-flow-comp)"/>
+<text class="c-t c-s" x="812" y="290" text-anchor="middle">elapsed cao,</text>
+<text class="c-t c-s" x="812" y="308" text-anchor="middle">CPU + reads</text>
+<text class="c-t c-s" x="812" y="326" text-anchor="middle">thấp:</text>
+<text class="c-t c-b" x="812" y="344" text-anchor="middle">đang chờ</text>
+<path class="c-ln" d="M160,643 L8,643 L8,109 L158,109" marker-end="url(#fig-tuning-flow-faint)"/>
+<text class="c-t c-s" x="14" y="470" text-anchor="start">chưa đạt</text>
+</svg>

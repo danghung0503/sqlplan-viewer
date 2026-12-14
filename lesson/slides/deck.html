@@ -24,6 +24,8 @@ html, body { margin: 0; height: 100%; background: #0d1210; overflow: hidden; }
 .pts li { margin: 0 0 6px; }
 .demos { display: flex; flex-direction: column; gap: 8px; }
 .cols.many { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
+.slide.flow .cols { grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); }
+.slide.flow .fig svg { max-height: 590px; }
 .demos.grid { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
 .many .pts { font-size: 15px; }
 .many .d pre { font-size: 10.5px; }
@@ -1856,8 +1858,8 @@ OPTION (MAXDOP 1);</code></pre><p class="d-m"><b>13.179</b> reads · CPU 1.728 m
 FROM recon.TRANSACTION_VPB_DETAIL
 WHERE TRANS_DATE_DDMMYYYY = &#x27;13/07/2026&#x27;
 OPTION (MAXDOP 1);</code></pre><p class="d-m"><b>13.179</b> reads · CPU 54 ms · elapsed 64 ms</p></div></div></div></div></section>
-<section class="slide " id="s31" data-n="31"><header><span class="part">Phần 3 · Statistics, procedure, UDF</span><span class="num">31 / 32</span></header><h1>Checklist: triệu chứng → nguyên nhân → cách sửa</h1><div class="cols"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" role="img" aria-labelledby="fig-checklist-t">
-<title id="fig-checklist-t">Bảng tra: triệu chứng trong plan, cách sửa, và số đo trước/sau trên dữ liệu đối soát</title>
+<section class="slide flow" id="s31" data-n="31"><header><span class="part">Phần 3 · Statistics, procedure, UDF</span><span class="num">31 / 32</span></header><h1>Query chậm: đo, phân loại, sửa một yếu tố, đo lại</h1><div class="cols"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 700" role="img" aria-labelledby="fig-tuning-flow-t">
+<title id="fig-tuning-flow-t">Quy trình tuning: đo, phân loại theo logical reads hoặc CPU time, kiểm ước/thực và waits, sửa một yếu tố, đo lại</title>
 <style>
 .c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
 .c-b{font-weight:600;font-size:13px}
@@ -1881,63 +1883,64 @@ OPTION (MAXDOP 1);</code></pre><p class="d-m"><b>13.179</b> reads · CPU 54 ms �
 .c-bg{fill:var(--surface,#ffffff)}
 </style>
 <defs>
-<marker id="fig-checklist-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
-<marker id="fig-checklist-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
-<marker id="fig-checklist-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
-<marker id="fig-checklist-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+<marker id="fig-tuning-flow-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-tuning-flow-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-tuning-flow-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-tuning-flow-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
 </defs>
-<rect class="c-bg" width="760" height="400" rx="8"/>
-<text class="c-t c-b" x="16" y="24" text-anchor="start">Thấy gì trong plan → làm gì → lab đo được bao nhiêu</text>
-<rect class="c-crash" x="20" y="44" width="220" height="40" rx="6"/>
-<text class="c-t c-s" x="30" y="68" text-anchor="start">Scan trên cột đang lọc</text>
-<path class="c-ln" d="M242,64 L262,64" marker-end="url(#fig-checklist-faint)"/>
-<rect class="c-ok" x="264" y="44" width="270" height="40" rx="6"/>
-<text class="c-t c-s" x="274" y="68" text-anchor="start">index đúng cột; composite đúng thứ tự</text>
-<rect class="c-box" x="544" y="44" width="196" height="40" rx="6"/>
-<text class="c-t c-m" x="552" y="68" text-anchor="start">3.713 → 16 reads (07b→07d)</text>
-<rect class="c-crash" x="20" y="92" width="220" height="40" rx="6"/>
-<text class="c-t c-s" x="30" y="116" text-anchor="start">Key Lookup chiếm % lớn</text>
-<path class="c-ln" d="M242,112 L262,112" marker-end="url(#fig-checklist-faint)"/>
-<rect class="c-ok" x="264" y="92" width="270" height="40" rx="6"/>
-<text class="c-t c-s" x="274" y="116" text-anchor="start">INCLUDE cột thiếu, bớt cột SELECT</text>
-<rect class="c-box" x="544" y="92" width="196" height="40" rx="6"/>
-<text class="c-t c-m" x="552" y="116" text-anchor="start">3.157 → 3 reads (04b→04a)</text>
-<rect class="c-crash" x="20" y="140" width="220" height="40" rx="6"/>
-<text class="c-t c-s" x="30" y="164" text-anchor="start">Hàm / CONVERT_IMPLICIT trên cột</text>
-<path class="c-ln" d="M242,160 L262,160" marker-end="url(#fig-checklist-faint)"/>
-<rect class="c-ok" x="264" y="140" width="270" height="40" rx="6"/>
-<text class="c-t c-s" x="274" y="164" text-anchor="start">sargable: range nửa mở, đúng kiểu</text>
-<rect class="c-box" x="544" y="140" width="196" height="40" rx="6"/>
-<text class="c-t c-m" x="552" y="164" text-anchor="start">2.776 → 3 reads (08h→08i)</text>
-<rect class="c-crash" x="20" y="188" width="220" height="40" rx="6"/>
-<text class="c-t c-s" x="30" y="212" text-anchor="start">LIKE &#x27;%…%&#x27; trên chuỗi dài</text>
-<path class="c-ln" d="M242,208 L262,208" marker-end="url(#fig-checklist-faint)"/>
-<rect class="c-ok" x="264" y="188" width="270" height="40" rx="6"/>
-<text class="c-t c-s" x="274" y="212" text-anchor="start">full-text CONTAINS tiền tố</text>
-<rect class="c-box" x="544" y="188" width="196" height="40" rx="6"/>
-<text class="c-t c-m" x="552" y="212" text-anchor="start">3.754 → 1 ms (08j→08k)</text>
-<rect class="c-crash" x="20" y="236" width="220" height="40" rx="6"/>
-<text class="c-t c-s" x="30" y="260" text-anchor="start">Ước tính lệch xa thực tế</text>
-<path class="c-ln" d="M242,256 L262,256" marker-end="url(#fig-checklist-faint)"/>
-<rect class="c-ok" x="264" y="236" width="270" height="40" rx="6"/>
-<text class="c-t c-s" x="274" y="260" text-anchor="start">resolve tham số, stats FULLSCAN, RECOMPILE</text>
-<rect class="c-box" x="544" y="236" width="196" height="40" rx="6"/>
-<text class="c-t c-m" x="552" y="260" text-anchor="start">1.532.631 vs 25.770 (13m/13l)</text>
-<rect class="c-crash" x="20" y="284" width="220" height="40" rx="6"/>
-<text class="c-t c-s" x="30" y="308" text-anchor="start">TOP + ORDER BY scan cả bảng</text>
-<path class="c-ln" d="M242,304 L262,304" marker-end="url(#fig-checklist-faint)"/>
-<rect class="c-ok" x="264" y="284" width="270" height="40" rx="6"/>
-<text class="c-t c-s" x="274" y="308" text-anchor="start">index khớp WHERE + ORDER BY</text>
-<rect class="c-box" x="544" y="284" width="196" height="40" rx="6"/>
-<text class="c-t c-m" x="552" y="308" text-anchor="start">87.879 → 165 (07n1→07n4)</text>
-<rect class="c-crash" x="20" y="332" width="220" height="40" rx="6"/>
-<text class="c-t c-s" x="30" y="356" text-anchor="start">Spool / toán tử chạy nghìn lần</text>
-<path class="c-ln" d="M242,352 L262,352" marker-end="url(#fig-checklist-faint)"/>
-<rect class="c-ok" x="264" y="332" width="270" height="40" rx="6"/>
-<text class="c-t c-s" x="274" y="356" text-anchor="start">CTE / JOIN / window</text>
-<rect class="c-box" x="544" y="332" width="196" height="40" rx="6"/>
-<text class="c-t c-m" x="552" y="356" text-anchor="start">2.745 → 2 ms (12a→12c)</text>
-</svg></div></div><div class="r"><ul class="pts"><li>Elapsed cao, CPU và reads thấp → waits / blocking trước khi đụng index.</li><li>Ước / thực lệch &gt; 10 lần → tìm nguồn sai ước tính trước khi thêm index.</li></ul></div></div></section>
+<rect class="c-bg" width="860" height="700" rx="8"/>
+<style>svg[aria-labelledby="fig-tuning-flow-t"] .c-b{font-size:17px}svg[aria-labelledby="fig-tuning-flow-t"] .c-s{font-size:14px}svg[aria-labelledby="fig-tuning-flow-t"] .c-m{font-size:12px}</style>
+<rect class="c-box" x="230.0" y="14" width="300" height="46" rx="10"/>
+<text class="c-t c-b" x="380" y="43.0" text-anchor="middle">Query chạy chậm</text>
+<path class="c-ln" d="M380,60 L380,80"/>
+<rect class="c-ok" x="160.0" y="80" width="440" height="58" rx="10"/>
+<text class="c-t c-b" x="380" y="105.0" text-anchor="middle">Thu thập số đo</text>
+<text class="c-t c-s" x="380" y="127.0" text-anchor="middle">STATISTICS IO · TIME · actual plan · waits</text>
+<path class="c-ln" d="M380,138 L380,156 M200,156 L560,156 M200,156 L200,172 M560,156 L560,172"/>
+<rect class="c-comp" x="20" y="172" width="340" height="58" rx="10"/>
+<text class="c-t c-b" x="190" y="196" text-anchor="middle">Logical reads cao</text>
+<text class="c-t c-s" x="190" y="218" text-anchor="middle">kiểm tra truy cập dữ liệu</text>
+<path class="c-ln" d="M190,230 L190,246"/>
+<rect class="c-box" x="20" y="246" width="340" height="196" rx="10"/>
+<text class="c-t c-s" x="36" y="272" text-anchor="start">Scan quá nhiều</text>
+<text class="c-t c-m" x="36" y="290" text-anchor="start">02b: 27.029 reads cho 1 ngày</text>
+<text class="c-t c-s" x="36" y="318" text-anchor="start">Key Lookup nhiều</text>
+<text class="c-t c-m" x="36" y="336" text-anchor="start">05a2: 1.778.318 reads</text>
+<text class="c-t c-s" x="36" y="364" text-anchor="start">Index chưa phù hợp</text>
+<text class="c-t c-m" x="36" y="382" text-anchor="start">07b → 07d: 3.713 → 16 reads</text>
+<text class="c-t c-s" x="36" y="410" text-anchor="start">Điều kiện non-SARGable</text>
+<text class="c-t c-m" x="36" y="428" text-anchor="start">08h → 08i: 2.776 → 3 reads</text>
+<rect class="c-comp" x="400" y="172" width="340" height="58" rx="10"/>
+<text class="c-t c-b" x="570" y="196" text-anchor="middle">CPU time cao</text>
+<text class="c-t c-s" x="570" y="218" text-anchor="middle">kiểm tra tính toán</text>
+<path class="c-ln" d="M570,230 L570,246"/>
+<rect class="c-box" x="400" y="246" width="340" height="196" rx="10"/>
+<text class="c-t c-s" x="416" y="272" text-anchor="start">UDF / chuyển kiểu</text>
+<text class="c-t c-m" x="416" y="290" text-anchor="start">14b: 2.586 ms, 14c: 150 ms</text>
+<text class="c-t c-s" x="416" y="318" text-anchor="start">Sort / Hash</text>
+<text class="c-t c-m" x="416" y="336" text-anchor="start">11c: Hash Aggregate 80 ms CPU</text>
+<text class="c-t c-s" x="416" y="364" text-anchor="start">Toán tử lặp nhiều</text>
+<text class="c-t c-m" x="416" y="382" text-anchor="start">12a: chạy lại 5.922 lần, 2.745 ms</text>
+<text class="c-t c-s" x="416" y="410" text-anchor="start">Xử lý quá nhiều dòng</text>
+<text class="c-t c-m" x="416" y="428" text-anchor="start">16e: CTE đệ quy 600.001 reads</text>
+<path class="c-ln" d="M190,442 L190,462 M570,442 L570,462 M190,462 L570,462 M380,462 L380,478"/>
+<rect class="c-ok" x="100.0" y="478" width="560" height="62" rx="10"/>
+<text class="c-t c-b" x="380" y="505.0" text-anchor="middle">Kiểm tra estimate / actual và waits</text>
+<text class="c-t c-s" x="380" y="527.0" text-anchor="middle">statistics · sniffing · lock · I/O · memory</text>
+<path class="c-ln" d="M380,540 L380,556"/>
+<rect class="c-box" x="160.0" y="556" width="440" height="46" rx="10"/>
+<text class="c-t c-b" x="380" y="585.0" text-anchor="middle">Đưa ra giả thuyết, sửa MỘT yếu tố</text>
+<path class="c-ln" d="M380,602 L380,618"/>
+<rect class="c-ok" x="160.0" y="618" width="440" height="50" rx="10"/>
+<text class="c-t c-b" x="380" y="649.0" text-anchor="middle">Đo lại và so số đo trước / sau</text>
+<path class="c-lcomp" d="M600,109 L756,109 L756,509 L662,509" marker-end="url(#fig-tuning-flow-comp)"/>
+<text class="c-t c-s" x="812" y="290" text-anchor="middle">elapsed cao,</text>
+<text class="c-t c-s" x="812" y="308" text-anchor="middle">CPU + reads</text>
+<text class="c-t c-s" x="812" y="326" text-anchor="middle">thấp:</text>
+<text class="c-t c-b" x="812" y="344" text-anchor="middle">đang chờ</text>
+<path class="c-ln" d="M160,643 L8,643 L8,109 L158,109" marker-end="url(#fig-tuning-flow-faint)"/>
+<text class="c-t c-s" x="14" y="470" text-anchor="start">chưa đạt</text>
+</svg></div></div><div class="r"><ul class="pts"><li>Phân loại theo con số nổi bật nhất: logical reads cao là chuyện truy cập dữ liệu, CPU cao là chuyện tính toán.</li><li>Elapsed cao, CPU và reads thấp → waits / blocking trước khi đụng index.</li><li>Ước / thực lệch &gt; 10 lần → tìm nguồn sai ước tính trước khi thêm index.</li><li>Mỗi lần chỉ sửa một yếu tố, rồi so số đo trước / sau.</li></ul></div></div></section>
 <section class="slide text" id="s32" data-n="32"><header><span class="part">Kết</span><span class="num">32 / 32</span></header><h1>3 điều mang về service</h1><ol class="q4"><li><b>Đo trước khi sửa</b><span><code>SET STATISTICS IO, TIME ON</code> + actual plan; so logical reads, rồi mới tới thời gian.</span></li><li><b>Nhìn estimated / actual rows</b><span>Lệch nhiều lần là nơi plan bắt đầu sai: biến cục bộ, JOIN che giá trị, stats, sniffing.</span></li><li><b>Index có giá</b><span>Covering cho màn hình đọc nhiều, nhưng mỗi index làm job ghi chậm thêm.</span></li></ol><p class="sub2">Đề xuất cho reconciliation-service: phân trang NAPAS cần index (COMPARE_ID, DETAIL_ID) phủ cột hoặc tắt row goal — chưa áp dụng lên DB thật.</p></section>
 </div></div>
 <div class="bar"></div>

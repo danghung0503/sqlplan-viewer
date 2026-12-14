@@ -988,7 +988,12 @@ p3 += quiz([("@table variable có nằm hoàn toàn trong RAM không?", f"Không
             ("Vì sao 17f đọc 1,7 triệu page còn 17e chỉ ~29 nghìn?", "@t không có statistics cột nên optimizer đoán 787 dòng cho STATUS = '00' và chọn Nested Loops; thực tế 580.201 dòng = 580.201 lần seek. #t có histogram nên chọn Merge Join."),
             ("Giữ log lỗi qua ROLLBACK thì dùng loại nào?", "@table: dữ liệu trong table variable không bị ROLLBACK hoàn tác (17r), nên có thể ghi lỗi vào @t rồi ghi ra bảng thật sau khi rollback.")])
 
-p3 += h2("checklist", "Checklist tuning theo số đo", "5:58:00")
+p3 += h2("checklist", "Quy trình và checklist tuning theo số đo", "5:58:00")
+p3 += ('<p>Khi một query chậm, đi theo cây dưới: đo trước, phân loại theo con số nổi bật nhất (đọc nhiều hay tính nhiều), '
+       'kiểm ước/thực và waits, rồi chỉ sửa <b>một</b> yếu tố mỗi lần và đo lại. Elapsed cao mà CPU và reads đều thấp thì đi thẳng sang waits: query đang chờ, không phải chuyện index. '
+       'Mỗi nhánh có một demo trong bài làm ví dụ đo được.</p>')
+p3 += fig("fig-tuning-flow", "Cây quyết định khi query chậm; số dưới mỗi mục là demo tương ứng trong bài.")
+p3 += ('<p>Bảng tra chi tiết: triệu chứng thấy trong plan, cách sửa, và số đo trước/sau trong lab.</p>')
 p3 += fig("fig-checklist", "Triệu chứng → cách sửa → số đo trước/sau trên dữ liệu đối soát.")
 p3 += ('<ol><li><b>Đo trước khi sửa</b>: <code>SET STATISTICS IO, TIME ON</code> + actual plan. So logical reads, không chỉ thời gian.</li>'
        '<li><b>Elapsed cao nhưng CPU và reads thấp</b>: query đang chờ — xem waits và blocking (<code>sys.dm_exec_session_wait_stats</code>, <code>sys.dm_exec_requests</code>) trước khi đụng index.</li>'
@@ -1040,7 +1045,7 @@ flow = [("0", "lesson-query-tuning-0-nen.html", [("cau-hoi-mo-dau", "Câu hỏi 
         ("2", "lesson-query-tuning-2-plan.html", [("plan-don-gian", "Đọc một plan đơn giản"), ("optimizer-cardinality", "Optimizer chọn plan theo estimated rows"), ("sargability", "SARGability, NVARCHAR từ JDBC, full-text"),
          ("doc-plan", "Đọc plan: listCompareDetail, phân trang sâu"), ("join-vat-ly", "Ba cách join vật lý"), ("aggregate", "Hash vs Stream Aggregate"), ("correlated-cte", "Subquery tương quan vs CTE"), ("cte-tai-cao", "CTE có làm tăng tải?"),
          ("row-goal-napas", "Case study: row goal khi phân trang NAPAS")]),
-        ("3", "lesson-query-tuning-3-stats.html", [("statistics", "Statistics, sniffing, ngưỡng tự cập nhật"), ("procedure-udf", "Procedure và UDF"), ("temp-table-var", "#temp vs @table"), ("checklist", "Checklist tuning")])]
+        ("3", "lesson-query-tuning-3-stats.html", [("statistics", "Statistics, sniffing, ngưỡng tự cập nhật"), ("procedure-udf", "Procedure và UDF"), ("temp-table-var", "#temp vs @table"), ("checklist", "Quy trình và checklist tuning")])]
 toc = ('<h2 id="cach-doc" data-extra>Cách đọc</h2><p>Bài mở bằng <b>Phần 0</b>: một câu SQL đi qua những khối nào và đọc các con số đo ra sao. Sau đó đi <b>từ nền lên</b>: một page 8 KB → extent → B-tree → các loại index và cách đọc chúng → optimizer chọn cách đọc nào → statistics khiến nó chọn đúng hay sai. '
        'Mỗi mục chỉ dùng thuật ngữ đã giải thích trước đó. Mỗi demo theo khuôn <b>mục tiêu → câu lệnh → plan → số đo → cơ chế → bài học</b>; '
        'phần kiến thức mở rộng gắn nhãn <b>bổ sung</b>. Mọi kết luận theo số đo thật trên mini PC. Câu SQL trong bài là dạng đọc cho dễ; script trong <code>lab/</code> gán kết quả vào biến (<code>SELECT @a = …</code>) để không tính thời gian trả dòng về client, plan như nhau. Mỗi phần mở đầu bằng một câu hỏi để <b>đoán trước</b> rồi mới xem kết quả; B-tree, tipping point và parameter sniffing có <b>mô phỏng</b> kéo thả dùng số đo thật. Cuối mỗi mục có câu hỏi tự kiểm tra (bấm để xem đáp án).</p>'
