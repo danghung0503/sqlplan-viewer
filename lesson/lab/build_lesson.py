@@ -237,8 +237,7 @@ HEAD = '''<!doctype html>
 FOOT = '''</article><aside class="toc" aria-label="Trên trang này"><h2>Trên trang này</h2><ol></ol></aside></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/sql.min.js"></script><script>window.hljs && hljs.highlightAll();</script><script src="assets/sqltuning.js"></script></body></html>
 '''
-SOURCE = ('<div class="source">Theo video <a href="https://www.youtube.com/watch?v=8vQU73xVUGw" target="_blank" rel="noopener">SQL Server Indexes &amp; Query Tuning</a>. '
-          'Mọi số đo chạy thật trên <b>bản sao dữ liệu đối soát</b> <code>TUNING_LAB.recon.*</code> '
+SOURCE = ('<div class="source">Mọi số đo chạy thật trên <b>bản sao dữ liệu đối soát</b> <code>TUNING_LAB.recon.*</code> '
           '(sao từ DB <code>RECONCILIATION</code>, SQL Server 2022 trên mini PC); bảng số đo sinh từ <code>lab/results/*.json</code>, plan từ <code>lab/plans/*.sqlplan</code>. '
           'Logical reads ổn định giữa các lần chạy; CPU/elapsed dao động theo tải máy dùng chung. Không có giá trị nghiệp vụ từng dòng trong bài: mã giao dịch hiển thị dạng <code>FT26…***</code>.</div>')
 
@@ -782,6 +781,6 @@ toc += table(["Dùng trong bài", "Tiếng Anh / tên trong plan", "Nghĩa ngắ
               ["parameter sniffing", "parameter sniffing", "plan compile theo tham số đầu tiên"]], "gloss")
 toc += '<h2 id="slide" data-extra>Dùng cho slide</h2><p>Mỗi mục có một hình chính tái dùng được (<code>assets/fig-*.svg</code>, plan <code>assets/plan-*.svg</code>); vẽ lại bằng <code>lab/concepts.py</code>, <code>lab/plan2svg.py --all</code>, <code>lab/charts.py</code>.</p>'
 page("lesson-query-tuning.html", None, "Tuning query SQL Server — từ page 8 KB tới execution plan",
-     "Bài giảng theo video SQL Server Indexes &amp; Query Tuning, mọi demo chạy thật trên bản sao dữ liệu đối soát (reconciliation) — đi từ cấu trúc page lên index, optimizer và statistics.",
+     "Bài giảng tuning query SQL Server, mọi demo chạy thật trên bản sao dữ liệu đối soát (reconciliation) — đi từ cấu trúc page lên index, optimizer và statistics.",
      toc)
 print("built 4 pages")
