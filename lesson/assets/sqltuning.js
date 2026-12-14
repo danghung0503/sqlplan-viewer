@@ -1,13 +1,13 @@
 /*
  * Bài giảng tuning SQL Server: hành vi nhỏ của trang (không dùng lesson.js của khoá System Design).
- *  - h2/h3 có data-extra: nhãn "bổ sung" (kiến thức ngoài video).
+ *  - h2/h3 có data-extra: nhãn "bổ sung" (kiến thức mở rộng).
  *  - Mục lục bên phải dựng từ h2/h3 có id; đánh dấu mục đang đọc.
  *  - Nút "Mục lục" trên màn hình hẹp mở/đóng nav.course.
  */
 (function () {
   "use strict";
   var heads = [].slice.call(document.querySelectorAll("article h2[id], article h3[id]"));
-  // phần kiến thức ngoài video: chỉ gắn nhãn "bổ sung"
+  // phần kiến thức mở rộng: chỉ gắn nhãn "bổ sung"
   heads.forEach(function (h) {
     if (!h.hasAttribute("data-extra")) return;
     var line = document.createElement("div");

@@ -742,7 +742,7 @@ rows = [[f'<a href="{official_url(p)}?view=sql-server-ver16" target="_blank" rel
 p3 += h2("tai-lieu-tham-khao", "Tài liệu tham khảo và phạm vi dẫn chứng", extra=True)
 p3 += ('<p>Tài liệu Microsoft xác nhận <i>cơ chế</i>; chúng không xác nhận các con số của lab. Số page, reads, CPU, ước/thực lấy từ <code>lab/results/*.json</code> và <code>lab/out/*.out</code> '
        'của lần chạy trên bản sao dữ liệu đối soát; chạy lại bằng <code>cd tools/sqlplan-viewer/lesson/lab &amp;&amp; ./run_demo.sh all</code> (xem <code>lab/README.md</code>).</p>')
-p3 += fig("fig-evidence", "Ba nguồn có vai trò riêng.") + table(["Tài liệu chính thống", "Dẫn chứng cho", "Trong bài"], rows)
+p3 += fig("fig-evidence", "Hai nguồn có vai trò riêng.") + table(["Tài liệu chính thống", "Dẫn chứng cho", "Trong bài"], rows)
 page("lesson-query-tuning-3-stats.html", 3, "Statistics, procedure, UDF và checklist",
      "Histogram và density quyết định estimated rows; plan cache, parameter sniffing và ngưỡng tự cập nhật stats; procedure, scalar UDF, inline TVF; cuối cùng là checklist tuning có số đo trước/sau.",
      p3)
@@ -757,7 +757,7 @@ flow = [("1", "lesson-query-tuning-1-index.html", [("page-8kb", "Page 8 KB: bả
         ("3", "lesson-query-tuning-3-stats.html", [("statistics", "Statistics, sniffing, ngưỡng tự cập nhật"), ("procedure-udf", "Procedure và UDF"), ("checklist", "Checklist tuning")])]
 toc = ('<h2 id="cach-doc" data-extra>Cách đọc</h2><p>Bài đi <b>từ nền lên</b>: một page 8 KB → extent → B-tree → các loại index và cách đọc chúng → optimizer chọn cách đọc nào → statistics khiến nó chọn đúng hay sai. '
        'Mỗi mục chỉ dùng thuật ngữ đã giải thích trước đó. Mỗi demo theo khuôn <b>mục tiêu → câu lệnh → plan → số đo → cơ chế → bài học</b>; '
-       'phần ngoài video gắn nhãn <b>bổ sung</b>. Mọi kết luận theo số đo thật trên mini PC. Câu SQL trong bài là dạng đọc cho dễ; script trong <code>lab/</code> gán kết quả vào biến (<code>SELECT @a = …</code>) để không tính thời gian trả dòng về client, plan như nhau. Cuối mỗi mục có câu hỏi tự kiểm tra (bấm để xem đáp án).</p>'
+       'phần kiến thức mở rộng gắn nhãn <b>bổ sung</b>. Mọi kết luận theo số đo thật trên mini PC. Câu SQL trong bài là dạng đọc cho dễ; script trong <code>lab/</code> gán kết quả vào biến (<code>SELECT @a = …</code>) để không tính thời gian trả dòng về client, plan như nhau. Cuối mỗi mục có câu hỏi tự kiểm tra (bấm để xem đáp án).</p>'
        + fig("fig-page", "Điểm xuất phát của cả bài: một page 8 KB."))
 toc += '<h2 id="mach-bai" data-extra>Mạch bài</h2>'
 for part, href, items in flow:

@@ -785,13 +785,12 @@ def fig_checklist():
 
 
 def fig_evidence():
-    f = Fig("fig-evidence", 205, "Ba lớp dẫn chứng: tài liệu Microsoft cho cơ chế, lab trên dữ liệu đối soát cho số đo, video cho mạch bài")
-    f.text(16, 24, "Một nhận định trong bài có ba nguồn với vai trò khác nhau", "c-b")
+    f = Fig("fig-evidence", 205, "Hai lớp dẫn chứng: tài liệu Microsoft cho cơ chế, lab trên dữ liệu đối soát cho số đo")
+    f.text(16, 24, "Một nhận định trong bài có hai nguồn với vai trò khác nhau", "c-b")
     for x, title, line1, line2, cls in [
             (20, "Microsoft Learn", "cơ chế và giới hạn", "page · index · stats · plan", "c-ok"),
-            (268, "TUNING_LAB.recon", "số đo trên bản sao RECONCILIATION", "reads · CPU · elapsed · rows", "c-comp"),
-            (516, "Video gốc", "mạch giảng và ví dụ", "link ở đầu mỗi phần", "c-box")]:
-        f.box(x, 50, 224, 112, cls)
+            (392, "TUNING_LAB.recon", "số đo trên bản sao RECONCILIATION", "reads · CPU · elapsed · rows", "c-comp")]:
+        f.box(x, 50, 348, 112, cls)
         f.text(x + 12, 76, title, "c-b")
         f.text(x + 12, 105, line1, "c-s")
         f.text(x + 12, 130, line2, "c-m")
