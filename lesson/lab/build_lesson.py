@@ -9,6 +9,7 @@ Thuật ngữ: lần đầu ghi Việt (Anh), sau đó dùng một tên — xem 
 """
 import json
 import re
+import xml.etree.ElementTree as ET
 from html import escape
 from pathlib import Path
 
@@ -208,6 +209,34 @@ def h3(id, title, t=None, extra=False):
     return f'<h3 id="{id}"{attr}>{title}</h3>'
 
 
+def predict(q, a):
+    """Câu hỏi để người học đoán trước, đáp án ẩn tới khi bấm."""
+    return (f'<div class="predict"><p class="step">Đoán trước</p><p>{q}</p>'
+            f'<details><summary>Xem kết quả</summary>{a}</details></div>')
+
+
+def sim(kind, title, question, data):
+    """Khối mô phỏng tương tác (assets/sims.js); data là số đo thật nhúng dạng JSON."""
+    return (f'<div class="sim" data-sim="{kind}" data-json="{escape(json.dumps(data, ensure_ascii=False))}">'
+            f'<p class="sim-t">Mô phỏng · {title}</p><p class="sim-q">{question}</p></div>')
+
+
+_SP = "{http://schemas.microsoft.com/sqlserver/2004/07/showplan}"
+
+
+def RT(label, phys, attr):
+    """Tổng một bộ đếm runtime (ActualRows, ActualRowsRead, ActualExecutions…) của toán tử đầu tiên có PhysicalOp = phys."""
+    for op in ET.parse(HERE / "plans" / f"{label}.sqlplan").getroot().iter(_SP + "RelOp"):
+        if op.get("PhysicalOp") == phys:
+            rt = op.find(_SP + "RunTimeInformation")
+            return sum(int(t.get(attr, 0)) for t in rt.findall(_SP + "RunTimeCountersPerThread"))
+    raise KeyError((label, phys))
+
+
+def reads(label):
+    return sum(v["logical_reads"] for v in RES[label]["tables"].values())
+
+
 def callout(kind, title, body):
     return f'<aside class="callout {kind}"><span class="tag">{title}</span>{body}</aside>'
 
@@ -223,6 +252,7 @@ def table(head, rows, cls=""):
 
 
 NAV = [('lesson-query-tuning.html', 'Mục lục và cách đọc'),
+       ('lesson-query-tuning-0-nen.html', 'Phần 0. Một câu SQL chạy thế nào'),
        ('lesson-query-tuning-1-index.html', 'Phần 1. Index từ bên trong'),
        ('lesson-query-tuning-2-plan.html', 'Phần 2. Optimizer và execution plan'),
        ('lesson-query-tuning-3-stats.html', 'Phần 3. Statistics, procedure, UDF, checklist')]
@@ -235,7 +265,7 @@ HEAD = '''<!doctype html>
 <div class="shell"><nav class="course" id="course" aria-label="Các phần"><h2>Bài giảng</h2><ul>{links}</ul></nav><article>
 '''
 FOOT = '''</article><aside class="toc" aria-label="Trên trang này"><h2>Trên trang này</h2><ol></ol></aside></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/sql.min.js"></script><script>window.hljs && hljs.highlightAll();</script><script src="assets/sqltuning.js"></script></body></html>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/sql.min.js"></script><script>window.hljs && hljs.highlightAll();</script><script src="assets/sqltuning.js"></script><script src="assets/sims.js"></script></body></html>
 '''
 SOURCE = ('<div class="source">Mọi số đo chạy thật trên <b>bản sao dữ liệu đối soát</b> <code>TUNING_LAB.recon.*</code> '
           '(sao từ DB <code>RECONCILIATION</code>, SQL Server 2022 trên mini PC); bảng số đo sinh từ <code>lab/results/*.json</code>, plan từ <code>lab/plans/*.sqlplan</code>. '
@@ -259,6 +289,11 @@ def _w(label):
 
 
 W1, W2 = _w("05w1"), _w("05w2")
+
+
+def _ratio(a, b):
+    return vn(int(a.replace('.', '')) / int(b.replace('.', '')), 1)
+
 WP = {r[0]: r for r in sec_lines("05_selectivity", "05w3")}
 SZ = {r[0]: r for r in sec_lines("04_include_heap", "04s")}
 LV = {(r[0], r[1], r[2]): r for r in sec_lines("01_btree_structure", "01b") if len(r) == 8}
@@ -282,11 +317,82 @@ STAT_U = [r for r in sec_lines("13_statistics", "13u") if r[0].startswith("_WA")
 STAT_G = sec_lines("13_statistics", "13g")
 STAT_V = [r for r in sec_lines("13_statistics", "13v") if r[0] == "IX_CMP_DETAIL_COMPARE"]
 
+# =============================================================== PHẦN 0
+_ct = lambda l: next(iter(RES[l]["tables"].values()))
+p0 = summary([
+    "Một câu SQL đi qua parse → optimizer (dựa vào statistics, plan cache) → execution engine → storage engine → buffer pool; mỗi phần của bài học một khối.",
+    "Đơn vị đọc là page 8 KB. Logical reads đếm số lần đọc page trong buffer pool (một page có thể bị đọc nhiều lần); physical reads chỉ khi page chưa có trong RAM.",
+    "CPU time, elapsed time, estimated cost và estimated/actual rows trả lời những câu hỏi khác nhau — đọc đúng từng số trước khi kết luận query nhanh hay chậm."])
+p0 += h2("cau-hoi-mo-dau", "Câu hỏi mở đầu: 3 page hay 27.029 page?")
+p0 += ('<p>Hai câu dưới chạy trên cùng bảng chi tiết đối soát 620.004 dòng, cùng trả về một con số. Câu thứ nhất lọc theo khoá chính, câu thứ hai lọc theo ngày giao dịch.</p>')
+p0 += code(fmt_sql(SQL["02a"])) + code(fmt_sql(SQL["02b"]))
+p0 += predict("Mỗi câu đọc bao nhiêu page 8 KB? Câu nào nhanh hơn, và nhanh hơn bao nhiêu lần?",
+              f'<p><b>{N("02a")} page</b> và <b>{N("02b")} page</b> — gấp {vn(reads("02b") / reads("02a"))} lần. Hai câu khác nhau về điều kiện và mục đích, '
+              'nên đây không phải phép so “seek tốt, scan xấu”; nó là câu hỏi mà cả bài sẽ trả lời:</p><ul>'
+              '<li>SQL Server lưu dữ liệu ở đâu, đọc theo đơn vị nào? — mục dưới và <a href="lesson-query-tuning-1-index.html#page-8kb">Phần 1</a></li>'
+              '<li>Index giúp tìm đúng page thế nào? — <a href="lesson-query-tuning-1-index.html#b-tree">Phần 1 › B-tree</a></li>'
+              '<li>Vì sao có index mà SQL Server vẫn không dùng? — <a href="lesson-query-tuning-1-index.html#tipping-point">tipping point</a>, <a href="lesson-query-tuning-2-plan.html#sargability">SARGability</a></li>'
+              '<li>Ai quyết định cách đọc, dựa vào đâu? — <a href="lesson-query-tuning-2-plan.html#optimizer-cardinality">Phần 2</a>, <a href="lesson-query-tuning-3-stats.html#statistics">Phần 3</a></li></ul>'
+              + metrics("02a,02b") + fig("fig-seek-scan", "Seek đi theo cây (vài page), scan đọc mọi page lá — nguồn gốc của 3 và 27.029."))
+
+p0 += h2("hanh-trinh", "Hành trình của một câu SQL")
+p0 += ('<p>Service Spring Boot gửi câu SQL và tham số qua JDBC. Bên trong SQL Server, câu đó đi qua các khối dưới đây. Bài học từng khối một, nên hình này là bản đồ để biết mình đang ở đâu.</p>')
+p0 += fig("fig-journey", "Mô hình đơn giản hoá: Phần 1 học storage engine và index, Phần 2 học optimizer và plan, Phần 3 học statistics và plan cache — đầu vào của optimizer.")
+p0 += ('<ol><li><b>Parse + bind</b>: kiểm cú pháp, tìm bảng, cột, kiểu dữ liệu. Lỗi “Invalid column name” sinh ra ở đây.</li>'
+       '<li><b>Query optimizer</b>: <i>chưa chạy gì cả</i>. Nó ước mỗi bước sẽ có bao nhiêu dòng (dựa vào <b>statistics</b>), tính cost cho các cách làm, chọn cách rẻ nhất — đó là <b>execution plan</b>. '
+       'Plan được lưu vào <b>plan cache</b> để lần sau khỏi compile lại.</li>'
+       '<li><b>Execution engine</b>: chạy plan, mỗi toán tử (Index Seek, Nested Loops, Sort…) kéo dòng từ toán tử con.</li>'
+       '<li><b>Storage engine</b>: thực hiện seek, scan, lookup trên B-tree của index; mọi lần đọc đi qua <b>buffer pool</b>.</li></ol>')
+p0 += ('<p>Hai giai đoạn này tách biệt là chìa khoá của cả bài: <b>quyết định cách chạy</b> (dựa vào ước tính) và <b>chạy thật</b> (trên dữ liệu thật). '
+       'Vì vậy index đúng mà plan vẫn tệ được, cost ước tính thấp mà chạy vẫn lâu được, và cùng một câu có thể nhanh với tham số này, chậm với tham số khác.</p>')
+p0 += quiz([("Optimizer có chạy thử query để biết số dòng không?", "Không. Nó ước từ statistics; chạy thật là việc của execution engine, sau khi plan đã chọn xong."),
+            ("Lần chạy thứ hai của cùng một câu có qua optimizer không?", "Thường là không: plan lấy từ plan cache (trừ khi plan bị đẩy ra, stats đổi, hoặc có RECOMPILE).")])
+
+p0 += h2("buffer-pool", "Page, buffer pool và data file")
+_a03 = _ct("03a")
+p0 += (f'<p>Dữ liệu nằm trong data file trên đĩa, chia thành <b>page</b> 8 KB. Muốn đọc một dòng, SQL Server phải có page chứa nó trong <b>buffer pool</b> (vùng RAM). '
+       f'Mỗi lần một toán tử cần một page, đó là một <b>logical read</b>. Nếu page chưa có trong RAM thì phải đọc từ đĩa trước — <b>physical read</b>. '
+       f'Khi scan, SQL Server đoán trước các page sắp cần và nạp sẵn theo khối — <b>read-ahead</b>.</p>')
+p0 += fig("fig-extent", "Page 8 KB là đơn vị đọc; 8 page liền nhau là một extent — khối mà read-ahead thường nạp một lần.")
+p0 += ('<ul>'
+       f'<li>Lần đầu chạy 03a (tìm một mã giao dịch) trên cache lạnh: {_a03["logical_reads"]} logical reads, trong đó {_a03["physical_reads"]} page phải đọc từ đĩa.</li>'
+       f'<li>Scan cả bảng ở 05a: {N("05a")} logical reads, {vn(_ct("05a")["read_ahead"])} page được nạp trước bằng read-ahead.</li>'
+       f'<li>Logical reads là số <b>lượt</b> đọc page, không phải số page khác nhau. 05a2 ép 580.201 Key Lookup: <b>{N("05a2")}</b> logical reads, '
+       f'trong khi cả bảng chỉ có {N("05a")} page — mỗi lookup đi lại 3 page của cây, cùng một page bị đọc nhiều lần.</li></ul>')
+p0 += callout("warn", "Hiểu lầm thường gặp", "<p>“Logical reads không tốn gì vì đọc từ RAM.” — Mỗi lượt vẫn tốn CPU (khoá page, tìm trong page). 1,7 triệu lượt đọc RAM của 05a2 tốn "
+              f"CPU {T('05a2', 'cpu_ms')} ms, so với {T('05a', 'cpu_ms')} ms của scan.</p>")
+p0 += quiz([("Chạy cùng một câu hai lần liền, physical reads lần hai thường bằng bao nhiêu? Logical reads thì sao?", "Physical thường về 0 vì page đã nằm trong buffer pool; logical reads giữ nguyên vì plan vẫn đọc đúng chừng ấy page."),
+            ("Vì sao logical reads có thể lớn hơn số page của bảng?", "Vì nó đếm lượt đọc: Key Lookup hay Nested Loops đọc lại cùng một page nhiều lần.")])
+
+p0 += h2("chi-so-do", "Đọc các con số đo trước khi dùng")
+p0 += ('<p>Cả bài dùng <code>SET STATISTICS IO, TIME ON</code> và actual execution plan. Mỗi con số trả lời một câu hỏi khác nhau:</p>')
+_b = RES["02b"]
+p0 += table(["Con số", "Nghĩa", "Ví dụ trong lab"], [
+    ["Logical reads", "số lượt đọc page qua buffer pool", f"02a: {N('02a')}; 02b: {N('02b')}"],
+    ["Physical reads", "số page phải đọc từ đĩa vì chưa có trong RAM", f"03a cache lạnh: {_a03['physical_reads']}"],
+    ["Read-ahead reads", "số page được nạp trước để phục vụ scan", f"05a: {vn(_ct('05a')['read_ahead'])}"],
+    ["CPU time", "tổng thời gian CPU của mọi thread", f"02b: {T('02b', 'cpu_ms')} ms trên {_b['plans'][0]['dop']} thread"],
+    ["Elapsed time", "thời gian thật từ lúc bắt đầu tới lúc xong", f"02b: {T('02b')} ms — nhỏ hơn CPU vì chạy song song; 02c: CPU {T('02c', 'cpu_ms')} ms, elapsed {T('02c')} ms — phần còn lại là chờ"],
+    ["Estimated cost", "chi phí optimizer <i>ước</i>, đơn vị trừu tượng, không phải giây", f"02a: {vn(RES['02a']['plans'][0]['est_cost'], 4)}; 02b: {vn(_b['plans'][0]['est_cost'], 1)}"],
+    ["Estimated / actual rows", "optimizer đoán bao nhiêu dòng / thật sự bao nhiêu", "13m: ước 5.794 / thực 500.000 (Phần 3)"],
+    ["Actual rows read", "số dòng phải đọc để ra số dòng trả về", f"13n: đọc {vn(RT('13n', 'Clustered Index Scan', 'ActualRowsRead'))}, trả {vn(RT('13n', 'Clustered Index Scan', 'ActualRows'))}"]])
+p0 += ('<p>Quy ước của bài: so <b>logical reads</b> trước — ổn định giữa các lần chạy. CPU và elapsed dao động theo tải của máy dùng chung, nên chỉ dùng khi chênh lệch lớn, '
+       'hoặc khi reads giống nhau mà thời gian khác nhau (UDF ở Phần 3). Elapsed cao mà CPU và reads thấp thì query đang <b>chờ</b> (lock, I/O, bộ nhớ) — không phải chuyện index.</p>')
+p0 += quiz([("CPU time lớn hơn elapsed time có vô lý không?", f"Không: parallel plan cộng CPU của mọi thread. 02b: CPU {T('02b', 'cpu_ms')} ms, elapsed {T('02b')} ms trên {_b['plans'][0]['dop']} thread."),
+            ("Cost 0,5 có nghĩa là query chạy nửa giây không?", "Không. Cost là đơn vị của cost model, chỉ dùng để so các plan với nhau.")])
+p0 += '<p class="next">Tiếp theo: <a href="lesson-query-tuning-1-index.html">Phần 1. Index từ bên trong →</a></p>'
+page("lesson-query-tuning-0-nen.html", "0", "Một câu SQL chạy thế nào, và đọc các con số đo",
+     "Trước khi vào page và index: một câu SQL đi qua những khối nào trong SQL Server, dữ liệu được đọc theo đơn vị nào, và logical reads, CPU, elapsed, cost, estimated rows nói lên điều gì.",
+     p0)
+
 # =============================================================== PHẦN 1
 p1 = summary([
     "Mọi dữ liệu nằm trong page 8 KB; slot array 2 byte ở cuối page giữ thứ tự key nên chèn/xoá không phải dời dòng.",
-    f"Index là B-tree dựng từ page: bảng chi tiết đối soát 620.004 dòng chỉ sâu 3 tầng, nên seek theo key luôn {N('01e')} logical reads.",
-    f"Non-clustered index cần Key Lookup cho cột thiếu; khi số dòng vượt ~{vn(TIP_SEEK)}–{vn(TIP_SCAN)} (≈1 % bảng) optimizer đổi sang scan. INCLUDE, thứ tự cột composite và việc bỏ <code>SELECT *</code> là ba cách giữ query trong index."])
+    f"Index là B-tree dựng từ page: bảng chi tiết đối soát 620.004 dòng chỉ sâu 3 tầng, nên tìm một giá trị theo key (point seek) đọc {N('01e')} page — mỗi tầng một page.",
+    f"Non-clustered index cần Key Lookup cho cột thiếu; khi số dòng vượt ~{vn(TIP_SEEK)}–{vn(TIP_SCAN)} (≈1 % bảng này — kết quả riêng của lab, không phải ngưỡng chung) optimizer đổi sang scan. INCLUDE, thứ tự cột composite và việc bỏ <code>SELECT *</code> là ba cách giữ query trong index."])
+p1 += predict(f'Bảng chi tiết đối soát có 620.004 dòng, nằm trên {vn(int(PK0[3]))} page lá. Tìm đúng một <code>DETAIL_ID</code> thì SQL Server đọc bao nhiêu page: '
+               f'gần {vn(int(PK0[3]))}, khoảng {vn(int(PK0[3]) // 2)}, hay chỉ vài page?',
+               f'<p><b>{N("01e")} page</b> (demo 01e). Phần này giải thích vì sao: page 8 KB → slot array → B-tree 3 tầng → các loại index.</p>')
 p1 += ('<p>Cả bài dùng <b>hai bảng chính</b> của hệ thống đối soát (bản sao trong <code>TUNING_LAB.recon</code>): '
        '<code>TRANSACTION_COMPARE_DETAIL</code> — <b>bảng chi tiết đối soát</b>, 620.004 dòng, mỗi dòng là một giao dịch đã so khớp với '
        '<code>COMPARE_ID</code> (lần đối soát), <code>RECONCILIATION_STATUS</code> (00 khớp, 01/02 lệch một phía, 03 khớp một phần), '
@@ -302,7 +408,7 @@ p1 += fig("fig-page", "Bản đồ byte của một page (ví dụ minh hoạ): 
 p1 += ('<ul><li><b>Byte 0–95: page header</b> — số page (<code>m_pageId</code>), page trước/sau cùng tầng (<code>m_prevPage</code>, <code>m_nextPage</code>), số slot, số byte trống…</li>'
        '<li><b>Từ byte 96: dòng dữ liệu</b>, ghi <b>xuôi theo thứ tự chèn</b>. Dòng 30 (84 byte) ở byte 96, dòng 52 ở byte 180; chèn 45 sau thì 45 nằm ở byte 260 — sau 52.</li>'
        '<li><b>Cuối page: slot array</b>, mỗi slot 2 byte chứa offset của một dòng, mọc <b>ngược</b> từ byte 8192. Slot array giữ <b>thứ tự key</b>: Slot[0]=96 (30), Slot[1]=260 (45), Slot[2]=180 (52).</li>'
-       '<li><b>Ở giữa: vùng trống</b>; dòng mọc từ trái, slot mọc từ phải. Khi hai đầu gặp nhau mà cần chèn thêm, page phải tách đôi (<b>page split</b>).</li>'
+       '<li><b>Ở giữa: vùng trống</b>; dòng mọc từ trái, slot mọc từ phải. Khi dòng mới phải nằm ở page này (theo thứ tự key của index) mà không còn đủ chỗ, kể cả sau khi dồn các lỗ trống, SQL Server tách page (<b>page split</b>); chèn vào cuối index thì thường chỉ cấp page mới.</li>'
        '<li><b>Prev/Next</b> nối các page cùng tầng thành danh sách liên kết đôi — đó là thứ cho phép đọc một key range (range scan) đi dọc từ page này sang page kế.</li></ul>')
 p1 += h3("vi-sao-slot-array", "Vì sao cần slot array 2 byte", extra=True)
 p1 += ('<p><b>1. Tìm nhị phân dù dòng dài ngắn khác nhau.</b> Cột <code>VARCHAR</code>/<code>NVARCHAR</code> làm dòng dài không đều (trong bảng chi tiết: 314 hay 318 byte tuỳ độ dài TAG), '
@@ -331,7 +437,7 @@ p1 += (f'<p>Page lá chứa <code>DETAIL_ID = 1000</code> của <code>PK_TRANSAC
        f'<code>m_slotCnt</code> {REALH[5]}, <code>m_freeCnt</code> {REALH[7]} byte. 25 dòng (DETAIL_ID 992–1016) xếp liền từ byte 96, Slot[0] = 96, Slot[1] = 410, Slot[2] = 724… '
        f'Chỉ key và kích thước được in; giá trị cột nghiệp vụ không ra khỏi DB.</p>')
 p1 += fig("fig-page-real", "Page lá thật: 25 dòng ~315 byte, 172 byte trống, slot array 50 byte (demo 01p).")
-p1 += callout("warn", "Hiểu lầm thường gặp", "<p>“Page đầy là hỏng” — không. Page lá của index vừa dựng đầy ~97 % là tốt cho đọc (ít page). Cái giá đến khi chèn vào giữa một page đầy: page split, tách đôi và để lại hai page nửa rỗng.</p>")
+p1 += callout("warn", "Hiểu lầm thường gặp", "<p>“Page đầy là hỏng” — không. Page lá của index vừa dựng đầy ~97 % là tốt cho đọc (ít page). Cái giá có thể đến khi phải chèn vào giữa một page không còn đủ chỗ: page split, tách đôi và để lại hai page nửa rỗng.</p>")
 p1 += quiz([("Vì sao không lưu dòng theo đúng thứ tự key trong vùng dữ liệu luôn cho đơn giản?",
              "Vì mỗi lần chèn vào giữa sẽ phải dời mọi byte phía sau. Slot array tách thứ tự logic (key) khỏi vị trí vật lý: chèn chỉ tốn 2 byte slot."),
             ("Sau DELETE đã commit, m_freeCnt có tăng ngay không?",
@@ -355,9 +461,13 @@ p1 += (f'<p>Index là các page sắp thành <b>B-tree</b> (cây cân bằng; SQ
        f'<code>sys.dm_db_index_physical_stats</code>: 1 page gốc (root, {ROOTP[3]} mục), {PK1[3]} page trung gian, {vn(int(PK0[3]))} page lá — <code>index_depth</code> = 3.</p>')
 p1 += fig("fig-btree", "B-tree thật của PK_TRANSACTION_COMPARE_DETAIL (demo 01b–01e): tìm DETAIL_ID 1000 đi root → tầng 1 → page lá = 3 page.")
 p1 += fig("fig-btree-capacity", "Vì sao cây nông: một mục tầng trên chỉ ~15 byte nên mỗi index page trỏ được hàng trăm page con.")
+_c02 = next(o for o in RES["02c"]["plans"][0]["ops"] if o["physical"] == "Clustered Index Seek")
+p1 += sim("btree", "đường đi trên B+ tree",
+          "Kéo thanh trượt: tìm một giá trị và tìm một khoảng đều hiện tên “Index Seek” trong plan, nhưng số page đọc khác hẳn nhau.",
+          {"rows": 620004, "leaf": int(PK0[3]), "point": reads("02a"), "rangeRows": _c02["actual_rows"], "rangeReads": reads("02c")})
 p1 += demo("Thấy số page phải đọc khi tìm một key bằng đúng độ sâu của cây.",
            [("01e", f'Root có {ROOTP[3]} mục → tìm nhị phân → page trung gian → page lá {REALH[1]} → slot 8. Mỗi tầng một page: {N("01e")} logical reads.')],
-           "Chi phí seek tăng theo độ sâu cây (log của số dòng), không theo số dòng. Bảng NAPAS 2.963.123 dòng cũng chỉ 3 tầng.")
+           "Chi phí của point seek tăng theo độ sâu cây (log của số dòng), không theo số dòng; range seek cộng thêm số page lá của khoảng. Bảng NAPAS 2.963.123 dòng cũng chỉ 3 tầng.")
 p1 += quiz([("Thêm 10 triệu dòng vào bảng chi tiết thì seek theo DETAIL_ID đọc bao nhiêu page?",
              "Có thể vẫn 3, tối đa 4: 3 tầng phủ được ~5 triệu dòng với fan-out ~476; vượt quá mới thêm tầng."),
             ("Tầng trên của cây chứa gì, có chứa ORG_TRANS_AMOUNT không?",
@@ -365,12 +475,12 @@ p1 += quiz([("Thêm 10 triệu dòng vào bảng chi tiết thì seek theo DETAI
 
 # ---- Clustered, seek, scan
 p1 += h2("clustered-seek-scan", "Clustered index: cây chính là bảng — seek và scan", "0:14:58,0:18:59,0:21:26,0:23:15,0:27:18")
-p1 += ('<p><code>PRIMARY KEY</code> mặc định tạo <b>clustered index</b>: leaf level của nó <b>là</b> dòng dữ liệu đầy đủ, sắp theo key. Mỗi bảng chỉ có một clustered index vì dữ liệu chỉ xếp được theo một thứ tự. '
+p1 += ('<p><code>PRIMARY KEY</code> mặc định tạo <b>clustered index</b> (khi bảng chưa có clustered index và không ghi <code>NONCLUSTERED</code>): leaf level của nó <b>là</b> dòng dữ liệu đầy đủ, sắp theo key. Mỗi bảng chỉ có một clustered index vì dữ liệu chỉ xếp được theo một thứ tự. '
        'Có hai cách đọc cây: <b>seek</b> (đi từ gốc xuống đúng page lá, rồi có thể đi tiếp dọc leaf level cho một range) và <b>scan</b> (đọc lần lượt mọi page lá).</p>')
 p1 += fig("fig-seek-scan", "Seek đi theo cây; scan đọc mọi page lá. Số đo trên bảng chi tiết đối soát.")
 p1 += demo("So seek một key, seek một range, scan cả bảng và scan dừng sớm.",
            [("02a", f'Đi đúng một đường từ root xuống: {N("02a")} page.'),
-            ("02b", f'Không có index trên ORG_TRANS_DATE → đọc mọi page lá, {N("02b")} reads; cost vượt cost threshold for parallelism nên chia 16 thread (Parallelism).'),
+            ("02b", f'Không có index trên ORG_TRANS_DATE → đọc mọi page lá, {N("02b")} reads; cost vượt <code>cost threshold for parallelism</code> nên optimizer <i>cân nhắc</i> parallel plan, và plan parallel ước rẻ hơn nên được chọn (16 thread). Vượt ngưỡng chỉ là một điều kiện, không tự động chạy parallel. CPU {T("02b", "cpu_ms")} ms lớn hơn elapsed {T("02b")} ms vì nhiều thread cùng chạy.'),
             ("02c", f'Range DETAIL_ID trùng thứ tự cây: seek tới 1 rồi đi dọc leaf level — vẫn là “Seek” nhưng đọc {N("02c")} page cho ~100.000 dòng.'),
             ("02d", f'TOP 50 dừng sớm: scan chỉ {N("02d")} page; optimizer chọn index hẹp nhất (IX_COMPARE_STATUS_PAGE) để scan.')],
            "“Scan” không đồng nghĩa với chậm, “Seek” không đồng nghĩa với nhanh: nhìn số page thật sự đọc.",
@@ -400,6 +510,10 @@ p1 += (f'<p>Lấy range <code>ORG_FT BETWEEN @lo AND @hi</code> sao cho trả v�
        f'Seek + lookup tốn ~3 page/dòng (100 dòng → {N("03t_100_seek")} reads), scan luôn {N("03t_100_scan")} reads. Optimizer giữ seek tới {vn(TIP_SEEK)} dòng và đổi sang scan từ {vn(TIP_SCAN)} dòng '
        f'(≈1,1 % của 620.004) — khớp với điểm cắt của hai đường đo (8.000 dòng: seek {N("03t_8000_seek")} vs scan {N("03t_8000_scan")}).</p>')
 p1 += fig("chart-tipping", "Logical reads theo số dòng (demo 03t): đường gỉ = seek + lookup, đường xanh = scan; nền cho biết optimizer chọn gì.")
+_tp = [{"n": n, "seek": reads(f"03t_{n}_seek"), "scan": reads(f"03t_{n}_scan"), "auto": TIP[n]}
+       for n in sorted(TIP) if f"03t_{n}_seek" in RES and f"03t_{n}_scan" in RES]
+p1 += sim("tipping", "tipping point", "Kéo số dòng cần lấy: thanh nào ngắn hơn, và optimizer chọn cách nào? Mọi con số là số đo thật của demo 03t.",
+          {"rows": 620004, "points": _tp})
 p1 += plan("03t_6000_auto") + plan("03t_8000_auto")
 p1 += callout("warn", "Hiểu lầm thường gặp", "<p>“Có index là optimizer sẽ dùng.” — Chỉ khi ước tính số dòng nhỏ hơn tipping point. Tipping point không phải hằng số: dòng càng rộng (ít dòng/page) thì scan càng đắt và tipping point càng xa.</p>")
 p1 += quiz([("Vì sao 03c không cần lookup dù chỉ có index trên ORG_FT?", "Leaf level non-clustered luôn chứa clustered key (DETAIL_ID) làm pointer, nên DETAIL_ID có sẵn."),
@@ -417,7 +531,7 @@ p1 += demo("Trang 1 (50 dòng) của lần đối soát 760, trạng thái 03 �
             ("04b", f'Index chỉ có COMPARE_ID không biết trạng thái: đọc từng dòng của lần 760 và lookup để xem trạng thái tới khi đủ 50 dòng \'03\' — 1.024 lookup, {N("04b")} reads.'),
             ("04c", f'Chỉ thêm ORG_TRANS_AMOUNT (ngoài INCLUDE) — index không còn covering, optimizer <b>tự chọn</b> scan clustered theo DETAIL_ID tới khi đủ 50 dòng khớp: {N("04c")} reads. Lý do là <b>row goal</b> (Phần 2): với TOP 50 nó giả định dòng khớp rải đều nên scan một đoạn ngắn là đủ; nhưng lần 760 nằm ở cuối bảng.'),
             ("04d", f'Cùng câu 04c, ép IX_COMPARE_STATUS_PAGE: seek + 50 Key Lookup (mỗi lookup ~3 page): {N("04d")} reads — rẻ hơn nhiều so với lựa chọn của optimizer.')],
-           "Cột lọc bằng = trước, cột sắp sau, cột chỉ để trả về thì INCLUDE. Thêm một cột vào SELECT có thể làm hỏng covering, và khi đó optimizer có thể chọn cách còn tệ hơn Key Lookup (04c vs 04d) — vì sao nó chọn sai thì xem <a href='lesson-query-tuning-2-plan.html#optimizer-cardinality'>Phần 2 › row goal</a>.",
+           "Cột lọc bằng = trước, cột sắp sau, cột chỉ để trả về thì INCLUDE. Thêm một cột vào SELECT có thể làm hỏng covering, và khi đó optimizer có thể chọn cách còn tệ hơn Key Lookup (04c vs 04d) — vì sao nó chọn sai thì xem <a href='lesson-query-tuning-2-plan.html#row-goal-napas'>Phần 2 › row goal</a>.",
            setup="DECLARE @a BIGINT, @b VARCHAR(50), @c VARCHAR(50), @v BIGINT, @m BIGINT, @amt DECIMAL(18,5);",
            pairs=[("04a", "04b"), ("04c", "04d")])
 p1 += quiz([("Cột INCLUDE có giúp seek không?", "Không. INCLUDE chỉ nằm ở leaf level, không có trong tầng trên và không theo thứ tự; lọc theo nó phải đọc các dòng lá."),
@@ -447,14 +561,14 @@ p1 += demo("Tổng tiền theo từng trạng thái, và theo một mã giao d�
             ("05b", f'\'01\' = 3.401 dòng, dưới tipping point: seek + lookup {N("05b")} reads.'),
             ("05e", f'\'03\' = 33.001 dòng, quá tipping point: scan {N("05e")} reads.'),
             ("05c", f'Mã giao dịch gần duy nhất: {N("05c")} reads.')],
-           "Index trên cột ít giá trị chỉ có ích khi query hỏi giá trị hiếm (lọc trạng thái lệch 01/02 — đúng việc màn hình đối soát làm).",
+           "Index trên cột ít giá trị thường chỉ có ích khi query hỏi giá trị hiếm (lọc trạng thái lệch 01/02 — đúng việc màn hình đối soát làm). Còn tuỳ phân bố dữ liệu, độ rộng index và index có phủ đủ cột của query hay không.",
            setup="""CREATE INDEX lab_ix_status ON recon.TRANSACTION_COMPARE_DETAIL (RECONCILIATION_STATUS);
 DECLARE @amt DECIMAL(18,5);
 DECLARE @ft VARCHAR(200) = (SELECT ORG_FT FROM recon.TRANSACTION_COMPARE_DETAIL WHERE DETAIL_ID = 1000);""",
            pairs=[("05a", "05a2")])
 p1 += h3("chi-phi-ghi", "Chi phí ghi của index", "1:11:41,1:13:12")
 p1 += (f'<p>Mỗi index là một B-tree phải cập nhật khi INSERT/UPDATE/DELETE. Chèn 100.000 dòng (DETAIL_ID 200001–300000) vào bảng chỉ có PK: CPU {W1[0]} ms, elapsed {W1[1]} ms, {vn(int(WP["w_pk"][2]))} page. '
-       f'Vào bảng có đủ 5 index như bản gốc: CPU {W2[0]} ms, elapsed {W2[1]} ms, {vn(int(WP["w_all"][2]))} page (demo 05w). Index thêm cho đọc là tiền trả bằng ghi và dung lượng.</p>')
+       f'Vào bảng có đủ 5 index như bản gốc: CPU {W2[0]} ms, elapsed {W2[1]} ms, {vn(int(WP["w_all"][2]))} page (demo 05w). Trong phép đo này CPU tăng ~{_ratio(W2[0], W1[0])} lần, elapsed ~{_ratio(W2[1], W1[1])} lần. Với job import, compare, cập nhật trạng thái hàng loạt của hệ thống đối soát, mỗi index thêm cho màn hình đọc là tiền trả bằng thời gian ghi và dung lượng.</p>')
 p1 += quiz([("Vì sao lọc '00' bằng index lại đắt hơn scan dù index “đúng cột”?", f"580.201 lần Key Lookup × ~3 page = {N('05a2')} reads, so với đọc tuần tự {N('05a')} page."),
             ("Index trên RECONCILIATION_STATUS có đáng tạo cho màn hình đối soát không?", "Đứng một mình thì không nhiều giá trị: tốt hơn là composite (COMPARE_ID, RECONCILIATION_STATUS, …) như IX_COMPARE_STATUS_PAGE — xem mục composite.")])
 
@@ -497,11 +611,30 @@ page("lesson-query-tuning-1-index.html", 1, "Index từ bên trong: page, B-tree
 
 # =============================================================== PHẦN 2
 p2 = summary([
-    "Optimizer chọn plan theo <b>estimated rows</b> (cardinality) và cost model; ước sai thì plan sai, dù index đúng.",
-    f"Điều kiện phải để cột nguyên dạng mới seek được (SARGable): kiểu NVARCHAR từ JDBC biến seek {N('08i')} page thành scan {N('08h')} page; LIKE '%…%' trên TAG tốn {T('08j')} ms, full-text {T('08k')} ms.",
+    "Optimizer chọn plan theo <b>estimated rows</b> (cardinality) và cost model; ước sai làm tăng nguy cơ chọn plan tệ, dù index đúng.",
+    f"Điều kiện phải để cột nguyên dạng mới seek được (SARGable): kiểu NVARCHAR từ JDBC biến seek {N('08i')} page thành scan {N('08h')} page; LIKE '%…%' trên TAG tốn {T('08j')} ms, full-text {T('08k')} ms (full-text tìm theo từ, không phải chuỗi con).",
     "Đọc plan phải sang trái theo dòng dữ liệu; Nested Loops cho ít dòng, Hash cho nhiều dòng chưa sắp, Merge khi hai phía đã sắp; subquery tương quan và TOP + ORDER BY là hai nơi row goal / lặp lại làm plan tệ."])
 p2 += ('<p>Phần 1 cho thấy <i>các cách</i> đọc dữ liệu (seek, scan, lookup). Phần này trả lời <i>ai chọn</i> cách nào và dựa vào đâu, rồi đọc các plan của query thật trong '
        '<code>reconciliation-service</code>: màn hình chi tiết đối soát (<code>listCompareDetail</code>), tìm kiếm mã giao dịch, tính lại header.</p>')
+
+p2 += h2("plan-don-gian", "Đọc một plan đơn giản trước")
+p2 += ('<p>Trước khi hỏi optimizer chọn thế nào, cần đọc được thứ nó chọn. Lấy plan nhỏ nhất có hai toán tử đọc dữ liệu: tìm một mã giao dịch và lấy thêm cột ngoài index '
+       '(<a href="lesson-query-tuning-1-index.html#v-03a">03a, Phần 1</a>). Như trong SSMS, dữ liệu chảy từ <b>phải sang trái</b>; rê chuột lên một toán tử (hoặc F4) để xem thuộc tính.</p>')
+p2 += plan("03a", "Actual plan 03a: Index Seek trên IX_CMP_DETAIL_ORG_FT → Key Lookup vào clustered → Nested Loops ghép hai phía.")
+_m = next(o for o in RES["13m"]["plans"][0]["ops"] if o["physical"] == "Index Seek")
+p2 += table(["Thuộc tính trong plan", "Câu hỏi nó trả lời", "Ví dụ trong lab"], [
+    ["Physical Operation", "Engine dùng thuật toán nào?", "03a: Index Seek, Key Lookup, Nested Loops"],
+    ["Estimated Number of Rows", "Optimizer <i>nghĩ</i> có bao nhiêu dòng?", f"13m: ước {vn(_m['est_rows'])} dòng"],
+    ["Actual Number of Rows", "Toán tử thật sự trả ra bao nhiêu dòng?", f"13m: thực {vn(_m['actual_rows'])} dòng — lệch {vn(_m['actual_rows'] / _m['est_rows'])} lần"],
+    ["Actual Rows Read", "Phải đọc bao nhiêu dòng để ra số dòng đó?", f"13n: đọc {vn(RT('13n', 'Clustered Index Scan', 'ActualRowsRead'))} dòng, trả {vn(RT('13n', 'Clustered Index Scan', 'ActualRows'))} dòng"],
+    ["Number of Executions", "Toán tử chạy bao nhiêu lần?", f"13k: Key Lookup chạy {vn(OP('13k', 'Key Lookup')['actual_execs'])} lần"],
+    ["Seek Predicates", "Điều kiện nào dùng để <i>định vị</i> trong index?", "03a: <code>ORG_FT = @ft</code>"],
+    ["Predicate", "Điều kiện nào chỉ <i>kiểm tra</i> sau khi đã đọc dòng?", "13n: <code>COMPARE_ID = @v</code> kiểm trên từng dòng của scan"],
+    ["Estimated Subtree Cost", "Optimizer đánh giá chi phí ra sao (đơn vị trừu tượng, không phải giây)?", f"03a: {vn(RES['03a']['plans'][0]['est_cost'], 4)}"]])
+p2 += ('<p>Hai cặp đáng nhìn trước tiên: <b>estimated / actual rows</b> (lệch nhiều lần thì plan được chọn cho một dữ liệu khác với thực tế) và '
+       '<b>actual rows / actual rows read</b> (đọc nhiều mà trả ít nghĩa là điều kiện nằm ở Predicate, không dùng được để định vị).</p>')
+p2 += quiz([("Actual Rows = 4 nhưng Actual Rows Read = 620.004 nói lên điều gì?", "Toán tử đọc cả bảng và lọc từng dòng: điều kiện là Predicate, không phải Seek Predicate — chưa có index (hoặc chưa dùng được index) cho điều kiện đó."),
+            ("Key Lookup có Number of Executions = 500.000 tốn bao nhiêu page?", "Mỗi lần là một seek ~3 page vào clustered, nên ~1,5 triệu logical reads (13k).")])
 
 p2 += h2("optimizer-cardinality", "Optimizer chọn plan theo estimated rows", "2:02:55,2:12:05")
 p2 += ('<p><b>Query optimizer</b> (bộ tối ưu truy vấn) không chạy thử. Nó ước <b>cardinality</b> (số dòng qua mỗi toán tử) từ <b>statistics</b> (Phần 3), '
@@ -510,20 +643,6 @@ p2 += fig("fig-optimizer", "Từ câu SQL tới plan: ước số dòng → cost
 p2 += ('<aside class="callout"><p><b>Ví dụ đã gặp:</b> ở <a href="lesson-query-tuning-1-index.html#v-04c">Phần 1 › INCLUDE, demo 04c</a>, chỉ thêm cột ORG_TRANS_AMOUNT là optimizer bỏ seek + 50 Key Lookup '
        f'({N("04d")} reads) để scan clustered theo DETAIL_ID ({N("04c")} reads). Đó là lựa chọn đúng với số dòng <i>ước tính</i> (row goal: TOP 50 giả định dòng khớp rải đều) nhưng sai với dữ liệu thật. '
        'Plan là lời giải cho dữ liệu ước tính: khi actual khác estimate nhiều lần, tìm nguồn sai ước tính trước khi thêm index.</p></aside>')
-p2 += h3("row-goal-napas", "Row goal trên bảng NAPAS 2,96 triệu dòng", extra=True)
-p2 += (f'<p>Service phân trang NAPAS theo <code>COMPARE_ID = 930 ORDER BY DETAIL_ID</code> (không lọc trạng thái). Comment trong code nói đổi sang <code>ORDER BY COMPARE_ID, DETAIL_ID</code> '
-       f'đưa thời gian từ 9,4 s về 1 ms. Đo trên bản sao: cả hai cách (07n1, 07n2) đều scan clustered {N("07n1")} reads, ~{T("07n1")} ms — vì '
-       f'<code>IX_COMPARE_STATUS_PAGE</code> có STATUS chen giữa COMPARE_ID và DETAIL_ID (không cho thứ tự DETAIL_ID khi không lọc STATUS), còn <code>IX_NAPAS_CMP_HDR</code> không phủ cột. '
-       f'Tắt row goal (<code>DISABLE_OPTIMIZER_ROWGOAL</code>, 07n3): seek + Sort {N("07n3")} reads, {T("07n3")} ms. Ép <code>IX_NAPAS_CMP_HDR</code> (07n4): {N("07n4")} reads.</p>')
-p2 += demo("Trang 1 của lần đối soát NAPAS 930 (100.000 dòng, cuối bảng 2,96 triệu dòng), không lọc trạng thái — như service đang gọi.",
-           [("07n1", f'ORDER BY DETAIL_ID + TOP: row goal → scan clustered theo DETAIL_ID tới khi gặp đủ dòng của 930: {N("07n1")} reads, {T("07n1")} ms.'),
-            ("07n2", f'Đổi sang ORDER BY COMPARE_ID, DETAIL_ID (cách sửa trong code): vẫn scan {N("07n2")} reads, vì không index nào vừa cho thứ tự đó vừa phủ cột.'),
-            ("07n3", f'Tắt row goal: optimizer tính đủ 100.000 dòng → seek IX_NAPAS_CMP_HDR + Sort, {N("07n3")} reads, {T("07n3")} ms.'),
-            ("07n4", f'Ép IX_NAPAS_CMP_HDR (COMPARE_ID): key đã theo DETAIL_ID trong mỗi COMPARE_ID, 50 Key Lookup, {N("07n4")} reads.')],
-           "Đổi ORDER BY không đủ khi query không lọc trạng thái: cần index (COMPARE_ID, DETAIL_ID) phủ đủ cột, hoặc tắt row goal cho query này.",
-           setup="DECLARE @a BIGINT, @b VARCHAR(50), @v BIGINT, @m BIGINT;",
-           pairs=[("07n1", "07n2"), ("07n3", "07n4")])
-p2 += callout("warn", "Phát hiện cho service", "<p>Đổi ORDER BY không đủ khi query không lọc trạng thái. Cần index (COMPARE_ID, DETAIL_ID) phủ đủ cột, hoặc gợi ý tắt row goal cho query này. Đây là đề xuất, chưa đụng DB thật.</p>")
 p2 += quiz([("Vì sao TOP 50 có thể làm optimizer chọn scan?", "Row goal: nó tính chi phí để ra 50 dòng đầu, giả định dòng khớp phân bố đều; nếu dòng khớp dồn ở cuối thì giả định sai."),
             ("Cost trong plan có phải là giây không?", "Không. Là đơn vị trừu tượng của cost model; chỉ dùng để so plan với nhau.")])
 
@@ -542,11 +661,11 @@ p2 += demo("Đếm giao dịch ngày 13/07/2026 bằng nhiều cách viết (ind
 p2 += demo("Tìm theo mã giao dịch như ô tìm kiếm của service: tiền tố, hậu tố, kiểu tham số, và tìm trong TAG.",
            [("08f", f'Tiền tố cố định → range [tiền tố, tiền tố kế): seek {N("08f")} reads.'),
             ("08g", f'Hậu tố: plan vẫn ghi “Index Seek” nhưng range là toàn bộ index — {N("08g")} reads.'),
-            ("08h", f'Cột VARCHAR, tham số NVARCHAR (JDBC mặc định): NVARCHAR có độ ưu tiên kiểu cao hơn nên SQL Server đổi <i>cột</i> (CONVERT_IMPLICIT) → scan {N("08h")} reads.'),
+            ("08h", f'Cột VARCHAR, tham số NVARCHAR (JDBC mặc định): NVARCHAR có độ ưu tiên kiểu cao hơn nên SQL Server đổi <i>cột</i> (CONVERT_IMPLICIT) → scan {N("08h")} reads. Kết quả này còn tuỳ collation của cột: có collation cho phép optimizer vẫn seek qua một range tính động, nên luôn kiểm plan thay vì nhớ quy tắc.'),
             ("08i", f'Ép tham số về VARCHAR như service đã sửa → seek {N("08i")} reads.'),
             ("08j", f'LIKE \'%…%\' trên TAG NVARCHAR(MAX): đọc {N("08j")} page và so chuỗi từng dòng, CPU {T("08j", "cpu_ms")} ms, elapsed {T("08j")} ms.'),
             ("08k", f'Full-text index (danh sách từ → dòng): {N("08k")} reads, {T("08k")} ms.')],
-           "Ở Java: <code>sendStringParametersAsUnicode=false</code> hoặc CAST tham số về VARCHAR. Tìm “chứa từ” trong văn bản dài thì dùng full-text.",
+           "Ở Java: <code>sendStringParametersAsUnicode=false</code> hoặc CAST tham số về VARCHAR. Tìm theo từ trong văn bản dài thì cân nhắc full-text — nhưng full-text tìm theo từ / tiền tố của từ, không tìm chuỗi con bất kỳ như <code>LIKE '%…%'</code>, nên chỉ thay được khi nghiệp vụ thật sự là tìm từ.",
            setup="""DECLARE @ft  VARCHAR(200)  = (SELECT ORG_FT FROM recon.TRANSACTION_COMPARE_DETAIL WHERE DETAIL_ID = 1000);
 DECLARE @pre VARCHAR(200)  = LEFT(@ft, 16) + '%';   -- tiền tố 16 ký tự
 DECLARE @suf VARCHAR(200)  = '%' + RIGHT(@ft, 6);   -- hậu tố 6 ký tự
@@ -561,6 +680,9 @@ p2 += h2("doc-plan", "Đọc execution plan: query thật của màn hình chi t
 p2 += ('<p>Plan là cây toán tử. Như trong SSMS, dữ liệu chảy từ <b>phải sang trái</b>: gốc (SELECT) ở bên trái. Lá đọc bảng/index, mỗi toán tử nhận dòng từ con, trả lên cha. '
        'Toán tử bên trái <i>kéo</i> từng dòng (mô hình iterator), nên <code>Top</code> có thể dừng cả cây sớm. Mỗi hộp có số dòng ước/thực, số lần chạy, cost %.</p>')
 p2 += fig("fig-logical-order", "Thứ tự logic của câu SELECT và các toán tử của plan 09a.")
+p2 += predict("Trang 1 và trang 400 (<code>OFFSET 19950</code>) của màn hình chi tiết đều trả 50 dòng. Trang 400 đọc bao nhiêu page so với trang 1? SQL Server có nhảy thẳng tới dòng thứ 19.951 được không?",
+               f'<p>Trang 1: {N("09a")} reads; trang 400: {N("09b")} reads (~{vn(reads("09b") / reads("09a"))} lần). OFFSET không nhảy được: engine vẫn phải sinh rồi bỏ đi 19.950 dòng, '
+               'và với số dòng lớn như vậy optimizer đổi hẳn sang Hash Join + Sort. Keyset pagination (<code>WHERE DETAIL_ID &gt; @last</code>) giữ chi phí như trang 1. Chi tiết ở 09a/09b dưới.</p>')
 p2 += demo("Query <code>listCompareDetail</code> của service (LEFT JOIN hai phía nguồn, OFFSET/FETCH) — trang 1 và trang 400, cộng hai cách đếm tổng.",
            [("09a", f'Index Seek trên IX_COMPARE_STATUS_PAGE trả dòng đúng thứ tự (không Sort); Nested Loops seek PK VPB rồi Merchant; Top dừng ở 50. Seek ra 176 dòng, VPB bị seek 113 lần — các toán tử chạy trước Top một chút. {N("09a")} reads, {T("09a")} ms.'),
             ("09b", f'Trang 400 phải bỏ qua 19.950 dòng: optimizer đổi hẳn sang parallel plan + Hash Join + Sort, {N("09b")} reads, {T("09b")} ms, cấp {vn(RES["09b"]["plans"][0]["memory_grant_kb"] / 1024)} MB bộ nhớ.'),
@@ -620,6 +742,27 @@ p2 += demo("Cùng kết quả bằng subquery tương quan (optimizer mức comp
            setup="DECLARE @n INT;", pairs=[("12a", "12c")])
 p2 += quiz([("Row Count Spool trong 12a làm gì?", "Lưu kết quả bên trong cho giá trị ngoài vừa gặp; dòng ngoài kế tiếp trùng giá trị thì dùng lại, khác thì chạy lại."),
             ("Vì sao 12b nhanh dù cùng câu SQL với 12a?", "Compat 160 cho optimizer viết lại subquery thành join + aggregate (decorrelation), y như CTE.")])
+p2 += h2("row-goal-napas", "Case study: row goal khi phân trang NAPAS")
+p2 += ('<p>Case này dùng cùng lúc những gì đã học: composite index (Phần 1), Key Lookup, estimated rows và row goal, Sort. '
+       'Bảng NAPAS 2,96 triệu dòng, query thật của service.</p>')
+p2 += predict('Service phân trang NAPAS theo <code>COMPARE_ID = 930 ORDER BY DETAIL_ID</code>, lấy 50 dòng. Comment trong code nói đổi sang '
+              '<code>ORDER BY COMPARE_ID, DETAIL_ID</code> đưa thời gian từ 9,4 s về 1 ms. Trên bản sao, cách sửa đó giảm được bao nhiêu logical reads?',
+              f'<p>Không giảm: cả hai cách đều {N("07n1")} reads. Đoạn dưới giải thích vì sao và cách nào thật sự giảm.</p>')
+p2 += (f'<p>Service phân trang NAPAS theo <code>COMPARE_ID = 930 ORDER BY DETAIL_ID</code> (không lọc trạng thái). Comment trong code nói đổi sang <code>ORDER BY COMPARE_ID, DETAIL_ID</code> '
+       f'đưa thời gian từ 9,4 s về 1 ms. Đo trên bản sao: cả hai cách (07n1, 07n2) đều scan clustered {N("07n1")} reads, ~{T("07n1")} ms — vì '
+       f'<code>IX_COMPARE_STATUS_PAGE</code> có STATUS chen giữa COMPARE_ID và DETAIL_ID (không cho thứ tự DETAIL_ID khi không lọc STATUS), còn <code>IX_NAPAS_CMP_HDR</code> không phủ cột. '
+       f'Tắt row goal (<code>DISABLE_OPTIMIZER_ROWGOAL</code>, 07n3): seek + Sort {N("07n3")} reads, {T("07n3")} ms. Ép <code>IX_NAPAS_CMP_HDR</code> (07n4): {N("07n4")} reads.</p>')
+p2 += demo("Trang 1 của lần đối soát NAPAS 930 (100.000 dòng, cuối bảng 2,96 triệu dòng), không lọc trạng thái — như service đang gọi.",
+           [("07n1", f'ORDER BY DETAIL_ID + TOP: row goal → scan clustered theo DETAIL_ID tới khi gặp đủ dòng của 930: {N("07n1")} reads, {T("07n1")} ms.'),
+            ("07n2", f'Đổi sang ORDER BY COMPARE_ID, DETAIL_ID (cách sửa trong code): vẫn scan {N("07n2")} reads, vì không index nào vừa cho thứ tự đó vừa phủ cột.'),
+            ("07n3", f'Tắt row goal: optimizer tính đủ 100.000 dòng → seek IX_NAPAS_CMP_HDR + Sort, {N("07n3")} reads, {T("07n3")} ms.'),
+            ("07n4", f'Ép IX_NAPAS_CMP_HDR (COMPARE_ID): key đã theo DETAIL_ID trong mỗi COMPARE_ID, 50 Key Lookup, {N("07n4")} reads.')],
+           "Đổi ORDER BY không đủ khi query không lọc trạng thái: cần index (COMPARE_ID, DETAIL_ID) phủ đủ cột, hoặc tắt row goal cho query này.",
+           setup="DECLARE @a BIGINT, @b VARCHAR(50), @v BIGINT, @m BIGINT;",
+           pairs=[("07n1", "07n2"), ("07n3", "07n4")])
+p2 += callout("warn", "Phát hiện cho service", "<p>Đổi ORDER BY không đủ khi query không lọc trạng thái. Cần index (COMPARE_ID, DETAIL_ID) phủ đủ cột, hoặc gợi ý tắt row goal cho query này. Đây là đề xuất, chưa đụng DB thật.</p>")
+p2 += quiz([("Vì sao đổi ORDER BY sang COMPARE_ID, DETAIL_ID không giúp ở bản sao?", "Không index nào vừa cho đúng thứ tự đó vừa phủ đủ cột: IX_COMPARE_STATUS_PAGE có STATUS chen giữa, IX_NAPAS_CMP_HDR thiếu cột nên cần lookup."),
+            ("Tắt row goal làm gì với ước tính?", "Optimizer tính chi phí cho toàn bộ dòng khớp (100.000) thay vì 50 dòng đầu, nên seek + Sort trở nên rẻ hơn scan dừng sớm.")])
 p2 += '<p class="next">Tiếp theo: <a href="lesson-query-tuning-3-stats.html">Phần 3. Statistics, procedure, UDF, checklist →</a></p>'
 page("lesson-query-tuning-2-plan.html", 2, "Optimizer và execution plan",
      "Optimizer chọn plan theo estimated rows; điều kiện không SARGable, row goal của TOP, cách join và gom nhóm, subquery tương quan — đọc trên plan thật của query trong reconciliation-service.",
@@ -648,6 +791,9 @@ p3 = summary([
     f"Statistics = histogram ≤ 200 bước + density; COMPARE_ID 752 ước đúng 4 dòng, nhưng khi giá trị chưa biết lúc compile (JOIN, biến cục bộ) optimizer dùng density → ước 5.794 hay 51.667 cho mọi giá trị.",
     f"Plan được cache theo tham số đầu tiên (parameter sniffing): plan của 752 dùng lại cho 760 tốn {N('13k')} reads; RECOMPILE / resolve giá trị trước sửa được. ROLLBACK vẫn tăng modification_counter và có thể kích hoạt cập nhật stats lấy mẫu.",
     f"Scalar UDF không inline chạy từng dòng ({T('14b')} ms so với {T('14a')} ms inline); checklist cuối gom triệu chứng → cách sửa → số đo trước/sau."])
+p3 += predict("SQL Server chưa chạy query. Vậy với <code>WHERE COMPARE_ID = 752</code> và <code>WHERE COMPARE_ID = 760</code>, nó lấy đâu ra số dòng ước tính để chọn plan? Và nếu hai giá trị cần hai plan khác nhau thì sao?",
+               "<p>Từ <b>statistics</b>: histogram ghi 752 có 4 dòng, 760 có 500.000 (13h). Thấy giá trị lúc compile thì optimizer chọn seek cho 752, scan cho 760. "
+               "Rắc rối đến khi plan của giá trị này được dùng lại cho giá trị kia — parameter sniffing, mục dưới.</p>")
 p3 += h2("statistics", "Statistics: optimizer đoán số dòng ra sao", "4:13:07,4:19:13,4:24:12")
 p3 += (f'<p>Mỗi index có một bộ <b>statistics</b> trên cột đầu; cột không có index mà xuất hiện trong WHERE thì SQL Server tự tạo (<code>_WA_Sys_…</code>, lấy mẫu: 13b — '
        f'{vn(int(STAT_A[-1][3])) if STAT_A else "48.106"} dòng mẫu trên 620.004). Một bộ stats gồm <b>histogram</b> (tối đa 200 bước, mỗi bước: RANGE_HI_KEY, EQ_ROWS = số dòng đúng bằng key đó, RANGE_ROWS = số dòng nằm giữa hai bước) '
@@ -665,6 +811,13 @@ p3 += demo("Cùng câu hỏi “tổng tiền của một lần đối soát”,
            setup="DECLARE @amt DECIMAL(18,5);\nDECLARE @v BIGINT = 752;   -- dùng ở 13n",
            pairs=[("13f", "13m")])
 p3 += h3("sniffing", "Parameter sniffing: plan của lần chạy đầu dùng cho mọi lần sau", "4:19:13")
+p3 += ('<p>Sniffing tự nó là cơ chế có ích: lần compile đầu, optimizer nhìn giá trị thật của tham số để ước đúng số dòng thay vì đoán theo density. '
+       'Vấn đề chỉ xuất hiện khi plan đó được <b>dùng lại</b> cho một giá trị có phân bố khác hẳn.</p>')
+_sn = lambda l: {"reads": reads(l), "cpu": RES[l]["times"][0]["cpu_ms"], "elapsed": RES[l]["times"][0]["elapsed_ms"], "src": l}
+p3 += sim("sniffing", "parameter sniffing", "Chọn giá trị lúc compile và giá trị của lần chạy: khi nào plan khớp dữ liệu, khi nào không?",
+          {"values": [{"id": "752", "rows": 4, "plan": "seek"}, {"id": "760", "rows": 500000, "plan": "scan"}],
+           "planName": {"seek": "Index Seek + Key Lookup", "scan": "Clustered Index Scan"},
+           "cells": {"seek_752": _sn("13i"), "seek_760": _sn("13k"), "scan_760": _sn("13l"), "scan_752": _sn("13n")}})
 p3 += demo("sp_executesql có parameter: chạy 752 trước (plan được cache), rồi 760; rồi 760 với RECOMPILE.",
            [("13i", 'Lần đầu @cid = 752 (4 dòng) → compile plan seek + lookup và lưu cache.'),
             ("13k", f'@cid = 760 dùng lại plan đó: 500.000 Key Lookup = {N("13k")} reads, {T("13k")} ms.'),
@@ -674,6 +827,9 @@ p3 += demo("sp_executesql có parameter: chạy 752 trước (plan được cach
   FROM recon.TRANSACTION_COMPARE_DETAIL WHERE COMPARE_ID = @cid OPTION (MAXDOP 1);';
 DECLARE @amt DECIMAL(18,5);""",
            pairs=[("13k", "13l")])
+p3 += ('<p><b>Parameter Sensitive Plan optimization</b> (PSP, SQL Server 2022, compat 160): với điều kiện bằng (=) trên cột phân bố lệch, SQL Server có thể giữ vài biến thể plan '
+       'cho cùng một câu, theo khoảng số dòng ước tính. Lab chạy ở compat 160 (plan ghi CE 160) nhưng plan 13k không có phần <code>Dispatcher</code>: PSP không tạo biến thể cho câu này, '
+       'plan của 752 vẫn được dùng lại cho 760. Muốn biết PSP có áp dụng hay không, xem <code>Dispatcher</code> / <code>QueryVariantID</code> trong plan.</p>')
 p3 += h3("auto-update", "Khi nào statistics tự cập nhật — và một bất ngờ", extra=True)
 p3 += (f'<p>Từ compat 130, ngưỡng tự cập nhật = MIN(500 + 20 %·n, √(1000·n)) = <b>24.899</b> thay đổi với n = 620.004 (13g). '
        f'Thử UPDATE 25.000 dòng trong transaction rồi <b>ROLLBACK</b>: dữ liệu không đổi nhưng <code>modification_counter</code> vẫn lên 25.000. Lần compile kế tiếp (13v) thấy vượt ngưỡng → tự cập nhật stats '
@@ -713,22 +869,26 @@ CREATE FUNCTION lab.tvf_compare_summary (@compareId BIGINT) RETURNS TABLE AS RET
   FROM recon.TRANSACTION_COMPARE_DETAIL WHERE COMPARE_ID = @compareId GROUP BY RECONCILIATION_STATUS;
 DECLARE @t DECIMAL(18,5);""",
            pairs=[("14r", "14s"), ("14a", "14b")])
+p3 += (f'<p>14a, 14b, 14c, 14f đều <b>{N("14a")} logical reads</b> — đọc cùng một lượng page — nhưng elapsed từ {T("14f")} tới {T("14b")} ms. '
+       'Query có thể chậm vì đọc nhiều (I/O), vì tính nhiều (CPU — như UDF không inline), hoặc vì chờ (lock, I/O, memory grant — khi đó elapsed cao mà CPU và reads thấp). '
+       'Logical reads không đổi chưa có nghĩa là không còn gì để tối ưu.</p>')
 p3 += quiz([("Vì sao 14b chậm gấp >10 lần 14a dù cùng logic?", "Không inline: mỗi dòng là một lời gọi hàm riêng (ngữ cảnh thực thi riêng), chặn parallelism và optimizer không thấy bên trong."),
             ("Inline TVF khác scalar UDF ở plan thế nào?", "Thân inline TVF được nhúng vào plan ngoài như view — optimizer chọn index/join cho nó.")])
 
 p3 += h2("checklist", "Checklist tuning theo số đo", "5:58:00")
 p3 += fig("fig-checklist", "Triệu chứng → cách sửa → số đo trước/sau trên dữ liệu đối soát.")
 p3 += ('<ol><li><b>Đo trước khi sửa</b>: <code>SET STATISTICS IO, TIME ON</code> + actual plan. So logical reads, không chỉ thời gian.</li>'
+       '<li><b>Elapsed cao nhưng CPU và reads thấp</b>: query đang chờ — xem waits và blocking (<code>sys.dm_exec_session_wait_stats</code>, <code>sys.dm_exec_requests</code>) trước khi đụng index.</li>'
        '<li><b>Ước / thực lệch &gt; 10 lần</b> ở một toán tử: tìm nguồn (biến cục bộ, JOIN che giá trị, stats lấy mẫu/cũ, sniffing) trước khi thêm index.</li>'
        '<li><b>Scan trên cột đang lọc</b>: index có cột đó đứng đầu chưa? composite đúng thứ tự (= trước, range/ORDER BY sau)?</li>'
-       '<li><b>Key/RID Lookup chiếm % lớn</b>: INCLUDE cột thiếu hoặc bớt cột SELECT; số dòng có vượt tipping point (~1 % bảng ở đây)?</li>'
+       '<li><b>Key/RID Lookup chiếm % lớn</b>: INCLUDE cột thiếu hoặc bớt cột SELECT; số dòng có vượt tipping point (≈1 % bảng trong lab này, không phải ngưỡng chung)?</li>'
        '<li><b>Hàm / CONVERT_IMPLICIT trên cột</b>: viết lại range nửa mở; đúng kiểu tham số (JDBC NVARCHAR).</li>'
-       '<li><b>LIKE \'%…%\'</b> trên văn bản: full-text.</li>'
+       '<li><b>LIKE \'%…%\'</b> trên văn bản: nếu nghiệp vụ là tìm theo từ thì full-text (khác ngữ nghĩa với LIKE).</li>'
        '<li><b>TOP + ORDER BY scan xa</b>: row goal — index khớp cả WHERE và ORDER BY, hoặc keyset pagination.</li>'
        '<li><b>Toán tử chạy hàng nghìn lần / Spool</b>: CTE, JOIN, window function.</li>'
        '<li><b>Scalar UDF trong WHERE/SELECT</b>: biểu thức thẳng hoặc inline TVF.</li>'
-       '<li><b>Index mới có giá</b>: 5 index làm INSERT chậm ~3–4 lần (05w). Gợi ý missing index chỉ là gợi ý.</li></ol>')
-p3 += quiz([("Thấy elapsed giảm sau khi sửa nhưng logical reads không đổi, kết luận được gì?", "Gần như chưa gì: có thể do cache nóng hoặc tải máy. Logical reads là thước đo ổn định hơn."),
+       f'<li><b>Index mới có giá</b>: 5 index làm INSERT 100.000 dòng tốn CPU ~{_ratio(W2[0], W1[0])} lần, elapsed ~{_ratio(W2[1], W1[1])} lần (05w). Gợi ý missing index chỉ là gợi ý.</li></ol>')
+p3 += quiz([("Thấy elapsed giảm sau khi sửa nhưng logical reads không đổi, kết luận được gì?", "Chưa đủ để kết luận: elapsed dao động theo cache nóng và tải máy, nên chạy lại vài lần và so CPU time. Nhưng reads không đổi cũng không có nghĩa là không tối ưu được — 14a và 14b cùng reads mà CPU khác hơn 10 lần."),
             ("Bước đầu tiên khi một query chậm đột ngột dù không đổi code?", "Xem actual plan: so ước/thực; kiểm stats vừa cập nhật (lấy mẫu?) hoặc plan cache đang dùng plan của tham số khác.")])
 
 
@@ -748,17 +908,20 @@ page("lesson-query-tuning-3-stats.html", 3, "Statistics, procedure, UDF và chec
      p3)
 
 # =============================================================== MỤC LỤC
-flow = [("1", "lesson-query-tuning-1-index.html", [("page-8kb", "Page 8 KB: bản đồ byte, slot array, ghost/compaction"), ("extent-iam", "Extent và IAM (bổ sung)"),
+flow = [("0", "lesson-query-tuning-0-nen.html", [("cau-hoi-mo-dau", "Câu hỏi mở đầu: 3 page hay 27.029 page"), ("hanh-trinh", "Hành trình của một câu SQL"),
+         ("buffer-pool", "Page, buffer pool, logical/physical reads"), ("chi-so-do", "Đọc các con số đo")]),
+        ("1", "lesson-query-tuning-1-index.html", [("page-8kb", "Page 8 KB: bản đồ byte, slot array, ghost/compaction"), ("extent-iam", "Extent và IAM (bổ sung)"),
          ("b-tree", "B-tree: xếp page thành cây (3 tầng thật)"), ("clustered-seek-scan", "Clustered index — seek và scan"),
          ("non-clustered-key-lookup", "Non-clustered + Key Lookup, tipping point"), ("include-covering", "INCLUDE và covering index"), ("heap-rid", "Heap và RID Lookup"),
          ("do-chon-loc", "Selectivity và chi phí ghi"), ("bay-select-star", "Bẫy SELECT *"), ("composite", "Composite index")]),
-        ("2", "lesson-query-tuning-2-plan.html", [("optimizer-cardinality", "Optimizer, cardinality, row goal (NAPAS)"), ("sargability", "SARGability, NVARCHAR từ JDBC, full-text"),
-         ("doc-plan", "Đọc plan: listCompareDetail"), ("join-vat-ly", "Ba cách join vật lý"), ("aggregate", "Hash vs Stream Aggregate"), ("correlated-cte", "Subquery tương quan vs CTE")]),
+        ("2", "lesson-query-tuning-2-plan.html", [("plan-don-gian", "Đọc một plan đơn giản"), ("optimizer-cardinality", "Optimizer chọn plan theo estimated rows"), ("sargability", "SARGability, NVARCHAR từ JDBC, full-text"),
+         ("doc-plan", "Đọc plan: listCompareDetail, phân trang sâu"), ("join-vat-ly", "Ba cách join vật lý"), ("aggregate", "Hash vs Stream Aggregate"), ("correlated-cte", "Subquery tương quan vs CTE"),
+         ("row-goal-napas", "Case study: row goal khi phân trang NAPAS")]),
         ("3", "lesson-query-tuning-3-stats.html", [("statistics", "Statistics, sniffing, ngưỡng tự cập nhật"), ("procedure-udf", "Procedure và UDF"), ("checklist", "Checklist tuning")])]
-toc = ('<h2 id="cach-doc" data-extra>Cách đọc</h2><p>Bài đi <b>từ nền lên</b>: một page 8 KB → extent → B-tree → các loại index và cách đọc chúng → optimizer chọn cách đọc nào → statistics khiến nó chọn đúng hay sai. '
+toc = ('<h2 id="cach-doc" data-extra>Cách đọc</h2><p>Bài mở bằng <b>Phần 0</b>: một câu SQL đi qua những khối nào và đọc các con số đo ra sao. Sau đó đi <b>từ nền lên</b>: một page 8 KB → extent → B-tree → các loại index và cách đọc chúng → optimizer chọn cách đọc nào → statistics khiến nó chọn đúng hay sai. '
        'Mỗi mục chỉ dùng thuật ngữ đã giải thích trước đó. Mỗi demo theo khuôn <b>mục tiêu → câu lệnh → plan → số đo → cơ chế → bài học</b>; '
-       'phần kiến thức mở rộng gắn nhãn <b>bổ sung</b>. Mọi kết luận theo số đo thật trên mini PC. Câu SQL trong bài là dạng đọc cho dễ; script trong <code>lab/</code> gán kết quả vào biến (<code>SELECT @a = …</code>) để không tính thời gian trả dòng về client, plan như nhau. Cuối mỗi mục có câu hỏi tự kiểm tra (bấm để xem đáp án).</p>'
-       + fig("fig-page", "Điểm xuất phát của cả bài: một page 8 KB."))
+       'phần kiến thức mở rộng gắn nhãn <b>bổ sung</b>. Mọi kết luận theo số đo thật trên mini PC. Câu SQL trong bài là dạng đọc cho dễ; script trong <code>lab/</code> gán kết quả vào biến (<code>SELECT @a = …</code>) để không tính thời gian trả dòng về client, plan như nhau. Mỗi phần mở đầu bằng một câu hỏi để <b>đoán trước</b> rồi mới xem kết quả; B-tree, tipping point và parameter sniffing có <b>mô phỏng</b> kéo thả dùng số đo thật. Cuối mỗi mục có câu hỏi tự kiểm tra (bấm để xem đáp án).</p>'
+       + fig("fig-journey", "Bản đồ của cả bài: mỗi phần học một khối."))
 toc += '<h2 id="mach-bai" data-extra>Mạch bài</h2>'
 for part, href, items in flow:
     toc += f'<h3>Phần {part}. {dict(NAV)[href].split(". ", 1)[1]}</h3><ol>' + ''.join(f'<li><a href="{href}#{i}">{t}</a></li>' for i, t in items) + '</ol>'
@@ -783,4 +946,4 @@ toc += '<h2 id="slide" data-extra>Dùng cho slide</h2><p>Mỗi mục có một h
 page("lesson-query-tuning.html", None, "Tuning query SQL Server — từ page 8 KB tới execution plan",
      "Bài giảng tuning query SQL Server, mọi demo chạy thật trên bản sao dữ liệu đối soát (reconciliation) — đi từ cấu trúc page lên index, optimizer và statistics.",
      toc)
-print("built 4 pages")
+print("built 5 pages")

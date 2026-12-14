@@ -587,7 +587,7 @@ def fig_optimizer():
         if i:
             f.arrow(f"M{x - 10},95 L{x - 2},95", "faint")
     f.box(20, 158, 720, 88, "c-box")
-    f.lines(32, 178, [f"Ước sai → plan sai: COMPARE_ID lấy từ header ước 5.794 dòng, thật 500.000 → {vn(reads('13m'))} reads (13m).",
+    f.lines(32, 178, [f"Ước sai → dễ chọn plan tệ: COMPARE_ID lấy từ header ước 5.794 dòng, thật 500.000 → {vn(reads('13m'))} reads (13m).",
                       "Cost là đơn vị trừu tượng (không phải giây); mỗi Key Lookup bị tính như một I/O ngẫu nhiên.",
                       f"Plan được cache theo câu đã parameterize: 760 dùng lại plan của 752 → {vn(reads('13k'))} reads (13k).",
                       "Việc của người tuning: index đúng, statistics đúng, rồi kiểm bằng số đo thật."], "c-s", 18)
@@ -798,12 +798,51 @@ def fig_evidence():
     f.save()
 
 
+def fig_journey():
+    f = Fig("fig-journey", 376, "Hành trình một câu SQL: ứng dụng gửi câu lệnh, optimizer chọn plan dựa vào statistics và plan cache, execution engine chạy plan, storage engine đọc page qua buffer pool")
+    f.text(16, 22, "Một câu SELECT đi qua những khối nào trong SQL Server (mô hình đơn giản hoá)", "c-b")
+    top = [(20, "Ứng dụng", ["Spring Boot + JDBC", "gửi SQL + tham số"], "c-box", ""),
+           (205, "Parse + bind", ["cú pháp, tên bảng,", "cột, kiểu dữ liệu"], "c-box", ""),
+           (390, "Query optimizer", ["ước số dòng → cost", "→ chọn plan"], "c-comp", "Phần 2"),
+           (575, "Execution engine", ["chạy từng toán tử", "theo plan"], "c-comp", "Phần 2")]
+    for x, t, ls, cls, part in top:
+        f.box(x, 46, 165, 84, cls)
+        f.text(x + 12, 68, t, "c-b")
+        f.lines(x + 12, 89, ls, "c-s", 16)
+        if part:
+            f.text(x + 165, 41, part, "c-m", "end")
+    for x in (185, 370, 555):
+        f.arrow(f"M{x},88 L{x + 18},88", "ok")
+    for x, t, ls in [(330, "Statistics", ["phân bố giá trị cột"]), (500, "Plan cache", ["plan đã compile"])]:
+        f.box(x, 160, 150, 56, "c-box")
+        f.text(x + 12, 181, t, "c-b")
+        f.text(x + 150, 155, "Phần 3", "c-m", "end")
+        f.text(x + 12, 202, ls[0], "c-s")
+    f.arrow("M420,160 L440,132", "faint")
+    f.arrow("M560,160 L520,132", "faint")
+    bot = [(575, "Storage engine", ["seek, scan, lookup", "trên B-tree"], "c-ok", "Phần 1"),
+           (390, "Buffer pool (RAM)", ["page 8 KB đã nạp", "→ logical read"], "c-ok", "Phần 0–1"),
+           (205, "Data file (đĩa)", ["page chưa có trong RAM", "→ physical read"], "c-box", "Phần 0")]
+    for x, t, ls, cls, part in bot:
+        f.box(x, 248, 165, 84, cls)
+        f.text(x + 12, 270, t, "c-b")
+        f.lines(x + 12, 291, ls, "c-s", 16)
+        f.text(x + 165, 243, part, "c-m", "end")
+    f.arrow("M657,130 L657,246", "ok")
+    f.arrow("M575,290 L557,290", "ok")
+    f.arrow("M390,290 L372,290", "faint")
+    f.text(20, 270, "Kết quả đi ngược lại:", "c-s")
+    f.text(20, 289, "toán tử → ứng dụng", "c-s")
+    f.text(20, 358, "Logical reads đếm số lần đọc page trong buffer pool; physical reads chỉ xảy ra khi page chưa nằm trong RAM.", "c-s")
+    f.save()
+
+
 if __name__ == "__main__":
     ASSETS.mkdir(exist_ok=True)
     F = facts()
     for fn in [fig_page, fig_slot_search, fig_slot_insert, fig_seek_scan, fig_nc_lookup, fig_selectivity, fig_select_star,
                fig_composite, fig_optimizer, fig_sarg, fig_logical_order, fig_joins, fig_aggregate, fig_correlated,
-               fig_proc_udf, fig_checklist, fig_evidence]:
+               fig_proc_udf, fig_checklist, fig_evidence, fig_journey]:
         fn()
     for fn in [fig_slot_delete, fig_page_real, fig_extent, fig_btree, fig_btree_capacity, fig_include, fig_heap_rid]:
         fn(F)

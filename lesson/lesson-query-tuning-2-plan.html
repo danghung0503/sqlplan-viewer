@@ -4,8 +4,63 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600&family=JetBrains+Mono:wght@400;600&display=swap&subset=vietnamese">
 <link rel="stylesheet" href="assets/lesson.css"><script src="assets/theme.js"></script><link rel="stylesheet" href="assets/sqltuning.css"></head>
 <body data-slug="sql-tuning-2"><header class="bar"><button class="nav-toggle" type="button" aria-expanded="false" aria-controls="course">Mục lục</button><a class="brand" href="lesson-query-tuning.html">Tuning query SQL Server <span>· Phần 2</span></a><span class="spacer"></span><button class="toc-btn" type="button" aria-expanded="false">Trên trang này</button><a class="back" href="lesson-query-tuning.html">Mục lục khoá →</a></header>
-<div class="shell"><nav class="course" id="course" aria-label="Các phần"><h2>Bài giảng</h2><ul><li><a href="lesson-query-tuning.html">Mục lục và cách đọc</a></li><li><a href="lesson-query-tuning-1-index.html">Phần 1. Index từ bên trong</a></li><li class="here"><a href="lesson-query-tuning-2-plan.html">Phần 2. Optimizer và execution plan</a></li><li><a href="lesson-query-tuning-3-stats.html">Phần 3. Statistics, procedure, UDF, checklist</a></li></ul></nav><article>
-<p class="kicker"><b>Phần 2 / 3</b><span>SQL Server 2022 · T-SQL</span><span>Dữ liệu đối soát thật</span></p><h1>Optimizer và execution plan</h1><p class="lead">Optimizer chọn plan theo estimated rows; điều kiện không SARGable, row goal của TOP, cách join và gom nhóm, subquery tương quan — đọc trên plan thật của query trong reconciliation-service.</p><div class="source">Mọi số đo chạy thật trên <b>bản sao dữ liệu đối soát</b> <code>TUNING_LAB.recon.*</code> (sao từ DB <code>RECONCILIATION</code>, SQL Server 2022 trên mini PC); bảng số đo sinh từ <code>lab/results/*.json</code>, plan từ <code>lab/plans/*.sqlplan</code>. Logical reads ổn định giữa các lần chạy; CPU/elapsed dao động theo tải máy dùng chung. Không có giá trị nghiệp vụ từng dòng trong bài: mã giao dịch hiển thị dạng <code>FT26…***</code>.</div><div class="tldr"><p class="tldr-t">Tóm tắt phần này</p><ul><li>Optimizer chọn plan theo <b>estimated rows</b> (cardinality) và cost model; ước sai thì plan sai, dù index đúng.</li><li>Điều kiện phải để cột nguyên dạng mới seek được (SARGable): kiểu NVARCHAR từ JDBC biến seek 3 page thành scan 2.776 page; LIKE '%…%' trên TAG tốn 3.754 ms, full-text 1 ms.</li><li>Đọc plan phải sang trái theo dòng dữ liệu; Nested Loops cho ít dòng, Hash cho nhiều dòng chưa sắp, Merge khi hai phía đã sắp; subquery tương quan và TOP + ORDER BY là hai nơi row goal / lặp lại làm plan tệ.</li></ul></div><p>Phần 1 cho thấy <i>các cách</i> đọc dữ liệu (seek, scan, lookup). Phần này trả lời <i>ai chọn</i> cách nào và dựa vào đâu, rồi đọc các plan của query thật trong <code>reconciliation-service</code>: màn hình chi tiết đối soát (<code>listCompareDetail</code>), tìm kiếm mã giao dịch, tính lại header.</p><h2 id="optimizer-cardinality">Optimizer chọn plan theo estimated rows</h2><p><b>Query optimizer</b> (bộ tối ưu truy vấn) không chạy thử. Nó ước <b>cardinality</b> (số dòng qua mỗi toán tử) từ <b>statistics</b> (Phần 3), đưa vào cost model (chi phí I/O + estimated CPU) và chọn plan rẻ nhất trong số plan nó kịp thử. Plan chọn xong được lưu trong <b>plan cache</b> để dùng lại.</p><figure><div class="canvas"><!--svg:assets/fig-optimizer.svg-->
+<div class="shell"><nav class="course" id="course" aria-label="Các phần"><h2>Bài giảng</h2><ul><li><a href="lesson-query-tuning.html">Mục lục và cách đọc</a></li><li><a href="lesson-query-tuning-0-nen.html">Phần 0. Một câu SQL chạy thế nào</a></li><li><a href="lesson-query-tuning-1-index.html">Phần 1. Index từ bên trong</a></li><li class="here"><a href="lesson-query-tuning-2-plan.html">Phần 2. Optimizer và execution plan</a></li><li><a href="lesson-query-tuning-3-stats.html">Phần 3. Statistics, procedure, UDF, checklist</a></li></ul></nav><article>
+<p class="kicker"><b>Phần 2 / 3</b><span>SQL Server 2022 · T-SQL</span><span>Dữ liệu đối soát thật</span></p><h1>Optimizer và execution plan</h1><p class="lead">Optimizer chọn plan theo estimated rows; điều kiện không SARGable, row goal của TOP, cách join và gom nhóm, subquery tương quan — đọc trên plan thật của query trong reconciliation-service.</p><div class="source">Mọi số đo chạy thật trên <b>bản sao dữ liệu đối soát</b> <code>TUNING_LAB.recon.*</code> (sao từ DB <code>RECONCILIATION</code>, SQL Server 2022 trên mini PC); bảng số đo sinh từ <code>lab/results/*.json</code>, plan từ <code>lab/plans/*.sqlplan</code>. Logical reads ổn định giữa các lần chạy; CPU/elapsed dao động theo tải máy dùng chung. Không có giá trị nghiệp vụ từng dòng trong bài: mã giao dịch hiển thị dạng <code>FT26…***</code>.</div><div class="tldr"><p class="tldr-t">Tóm tắt phần này</p><ul><li>Optimizer chọn plan theo <b>estimated rows</b> (cardinality) và cost model; ước sai làm tăng nguy cơ chọn plan tệ, dù index đúng.</li><li>Điều kiện phải để cột nguyên dạng mới seek được (SARGable): kiểu NVARCHAR từ JDBC biến seek 3 page thành scan 2.776 page; LIKE '%…%' trên TAG tốn 3.754 ms, full-text 1 ms (full-text tìm theo từ, không phải chuỗi con).</li><li>Đọc plan phải sang trái theo dòng dữ liệu; Nested Loops cho ít dòng, Hash cho nhiều dòng chưa sắp, Merge khi hai phía đã sắp; subquery tương quan và TOP + ORDER BY là hai nơi row goal / lặp lại làm plan tệ.</li></ul></div><p>Phần 1 cho thấy <i>các cách</i> đọc dữ liệu (seek, scan, lookup). Phần này trả lời <i>ai chọn</i> cách nào và dựa vào đâu, rồi đọc các plan của query thật trong <code>reconciliation-service</code>: màn hình chi tiết đối soát (<code>listCompareDetail</code>), tìm kiếm mã giao dịch, tính lại header.</p><h2 id="plan-don-gian">Đọc một plan đơn giản trước</h2><p>Trước khi hỏi optimizer chọn thế nào, cần đọc được thứ nó chọn. Lấy plan nhỏ nhất có hai toán tử đọc dữ liệu: tìm một mã giao dịch và lấy thêm cột ngoài index (<a href="lesson-query-tuning-1-index.html#v-03a">03a, Phần 1</a>). Như trong SSMS, dữ liệu chảy từ <b>phải sang trái</b>; rê chuột lên một toán tử (hoặc F4) để xem thuộc tính.</p><figure><div class="canvas"><!--svg:assets/plan-03a.svg-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 536 228" width="536" height="228" role="img" aria-label="Execution plan 03a" class="plan-svg">
+<style>
+.pv-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c)}
+.pv-op{font-size:12.5px;font-weight:600}
+.pv-sm{font-size:10.5px;fill:var(--muted,#57635d)}
+.pv-mono{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10px;fill:var(--muted,#57635d)}
+.pv-head{font-size:13px;font-weight:600}
+.pv-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.pv-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.pv-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.pv-bar0{fill:var(--rule,#d6dcd8)}
+.pv-bar{fill:var(--faint,#7c8882)}
+.pv-barhot{fill:var(--crash,#be2a31)}
+.pv-hot{fill:var(--crash,#be2a31);font-weight:600}
+.pv-ln{stroke:var(--faint,#7c8882);fill:none;stroke-linecap:round}
+.pv-arrow{fill:var(--faint,#7c8882)}
+.pv-bg{fill:var(--surface,#ffffff)}
+.pv-warn{fill:var(--crash,#be2a31);font-size:11px;font-weight:600}
+</style>
+<rect class="pv-bg" x="0" y="0" width="536" height="228" rx="8"/>
+<path class="pv-ln" stroke-width="1.9" d="M324,42 H232.94618449501357 V42 H219.0"/>
+<path class="pv-arrow" d="M213,42 L221.0,37.0 L221.0,47.0 z"/>
+<text class="pv-t pv-mono" x="237.9" y="37.1">1 dòng</text>
+<path class="pv-ln" stroke-width="1.9" d="M324,156 H232.94618449501357 V54 H219.0"/>
+<path class="pv-arrow" d="M213,54 L221.0,49.0 L221.0,59.0 z"/>
+<text class="pv-t pv-mono" x="237.9" y="151.1">1 dòng</text>
+<g>
+<rect class="pv-box" x="16" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="24" y="29">Nested Loops (Inner Join)</text>
+<rect class="pv-bar0" x="24" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="24" y="50" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="24" y="68">cost &lt;1 %</text>
+<text class="pv-t pv-sm" x="24" y="82">thực 1 / ước 1 dòng</text>
+</g>
+<g>
+<rect class="pv-ok" x="324" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="332" y="29">Index Seek</text>
+<text class="pv-t pv-mono" x="332" y="43">IX_CMP_DETAIL_ORG_FT</text>
+<rect class="pv-bar0" x="332" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="332" y="50" width="89.9" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="332" y="68">cost 50 % · đắt nhất plan</text>
+<text class="pv-t pv-sm" x="332" y="82">thực 1 / ước 1 dòng</text>
+<text class="pv-t pv-mono" x="332" y="96">seek: ORG_FT=@ft</text>
+</g>
+<g>
+<rect class="pv-comp" x="324" y="126" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="332" y="143">Key Lookup</text>
+<text class="pv-t pv-mono" x="332" y="157">PK_COMPARE_DETAIL</text>
+<rect class="pv-bar0" x="332" y="164" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="332" y="164" width="89.9" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="332" y="182">cost 50 %</text>
+<text class="pv-t pv-sm" x="332" y="196">thực 1 / ước 1 dòng</text>
+</g>
+</svg>
+<!--/svg--></div><figcaption>Actual plan 03a: Index Seek trên IX_CMP_DETAIL_ORG_FT → Key Lookup vào clustered → Nested Loops ghép hai phía.</figcaption></figure><div class="table-wrap"><table class=""><thead><tr><th>Thuộc tính trong plan</th><th>Câu hỏi nó trả lời</th><th>Ví dụ trong lab</th></tr></thead><tbody><tr><td>Physical Operation</td><td>Engine dùng thuật toán nào?</td><td>03a: Index Seek, Key Lookup, Nested Loops</td></tr><tr><td>Estimated Number of Rows</td><td>Optimizer <i>nghĩ</i> có bao nhiêu dòng?</td><td>13m: ước 5.794 dòng</td></tr><tr><td>Actual Number of Rows</td><td>Toán tử thật sự trả ra bao nhiêu dòng?</td><td>13m: thực 500.000 dòng — lệch 86 lần</td></tr><tr><td>Actual Rows Read</td><td>Phải đọc bao nhiêu dòng để ra số dòng đó?</td><td>13n: đọc 620.004 dòng, trả 4 dòng</td></tr><tr><td>Number of Executions</td><td>Toán tử chạy bao nhiêu lần?</td><td>13k: Key Lookup chạy 500.000 lần</td></tr><tr><td>Seek Predicates</td><td>Điều kiện nào dùng để <i>định vị</i> trong index?</td><td>03a: <code>ORG_FT = @ft</code></td></tr><tr><td>Predicate</td><td>Điều kiện nào chỉ <i>kiểm tra</i> sau khi đã đọc dòng?</td><td>13n: <code>COMPARE_ID = @v</code> kiểm trên từng dòng của scan</td></tr><tr><td>Estimated Subtree Cost</td><td>Optimizer đánh giá chi phí ra sao (đơn vị trừu tượng, không phải giây)?</td><td>03a: 0,0066</td></tr></tbody></table></div><p>Hai cặp đáng nhìn trước tiên: <b>estimated / actual rows</b> (lệch nhiều lần thì plan được chọn cho một dữ liệu khác với thực tế) và <b>actual rows / actual rows read</b> (đọc nhiều mà trả ít nghĩa là điều kiện nằm ở Predicate, không dùng được để định vị).</p><h3 class="quiz-h">Tự kiểm tra</h3><div class="quiz"><details><summary>Actual Rows = 4 nhưng Actual Rows Read = 620.004 nói lên điều gì?</summary><p>Toán tử đọc cả bảng và lọc từng dòng: điều kiện là Predicate, không phải Seek Predicate — chưa có index (hoặc chưa dùng được index) cho điều kiện đó.</p></details><details><summary>Key Lookup có Number of Executions = 500.000 tốn bao nhiêu page?</summary><p>Mỗi lần là một seek ~3 page vào clustered, nên ~1,5 triệu logical reads (13k).</p></details></div><h2 id="optimizer-cardinality">Optimizer chọn plan theo estimated rows</h2><p><b>Query optimizer</b> (bộ tối ưu truy vấn) không chạy thử. Nó ước <b>cardinality</b> (số dòng qua mỗi toán tử) từ <b>statistics</b> (Phần 3), đưa vào cost model (chi phí I/O + estimated CPU) và chọn plan rẻ nhất trong số plan nó kịp thử. Plan chọn xong được lưu trong <b>plan cache</b> để dùng lại.</p><figure><div class="canvas"><!--svg:assets/fig-optimizer.svg-->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 260" role="img" aria-labelledby="fig-optimizer-t">
 <title id="fig-optimizer-t">Optimizer: viết lại query, ước tính số dòng từ statistics, tính cost mỗi toán tử, chọn plan rẻ nhất, lưu vào plan cache</title>
 <style>
@@ -68,232 +123,12 @@
 <text class="c-t c-s" x="685" y="109" text-anchor="middle">lần sau</text>
 <path class="c-ln" d="M620,95 L628,95" marker-end="url(#fig-optimizer-faint)"/>
 <rect class="c-box" x="20" y="158" width="720" height="88" rx="6"/>
-<text class="c-t c-s" x="32" y="178" text-anchor="start">Ước sai → plan sai: COMPARE_ID lấy từ header ước 5.794 dòng, thật 500.000 → 1.532.631 reads (13m).</text>
+<text class="c-t c-s" x="32" y="178" text-anchor="start">Ước sai → dễ chọn plan tệ: COMPARE_ID lấy từ header ước 5.794 dòng, thật 500.000 → 1.532.631 reads (13m).</text>
 <text class="c-t c-s" x="32" y="196" text-anchor="start">Cost là đơn vị trừu tượng (không phải giây); mỗi Key Lookup bị tính như một I/O ngẫu nhiên.</text>
 <text class="c-t c-s" x="32" y="214" text-anchor="start">Plan được cache theo câu đã parameterize: 760 dùng lại plan của 752 → 1.501.368 reads (13k).</text>
 <text class="c-t c-s" x="32" y="232" text-anchor="start">Việc của người tuning: index đúng, statistics đúng, rồi kiểm bằng số đo thật.</text>
 </svg>
-<!--/svg--></div><figcaption>Từ câu SQL tới plan: ước số dòng → cost → chọn → cache.</figcaption></figure><aside class="callout"><p><b>Ví dụ đã gặp:</b> ở <a href="lesson-query-tuning-1-index.html#v-04c">Phần 1 › INCLUDE, demo 04c</a>, chỉ thêm cột ORG_TRANS_AMOUNT là optimizer bỏ seek + 50 Key Lookup (165 reads) để scan clustered theo DETAIL_ID (4.205 reads). Đó là lựa chọn đúng với số dòng <i>ước tính</i> (row goal: TOP 50 giả định dòng khớp rải đều) nhưng sai với dữ liệu thật. Plan là lời giải cho dữ liệu ước tính: khi actual khác estimate nhiều lần, tìm nguồn sai ước tính trước khi thêm index.</p></aside><h3 id="row-goal-napas" data-extra>Row goal trên bảng NAPAS 2,96 triệu dòng</h3><p>Service phân trang NAPAS theo <code>COMPARE_ID = 930 ORDER BY DETAIL_ID</code> (không lọc trạng thái). Comment trong code nói đổi sang <code>ORDER BY COMPARE_ID, DETAIL_ID</code> đưa thời gian từ 9,4 s về 1 ms. Đo trên bản sao: cả hai cách (07n1, 07n2) đều scan clustered 87.879 reads, ~1.210 ms — vì <code>IX_COMPARE_STATUS_PAGE</code> có STATUS chen giữa COMPARE_ID và DETAIL_ID (không cho thứ tự DETAIL_ID khi không lọc STATUS), còn <code>IX_NAPAS_CMP_HDR</code> không phủ cột. Tắt row goal (<code>DISABLE_OPTIMIZER_ROWGOAL</code>, 07n3): seek + Sort 640 reads, 20 ms. Ép <code>IX_NAPAS_CMP_HDR</code> (07n4): 165 reads.</p><div class="demo"><p class="step">Mục tiêu</p><p>Trang 1 của lần đối soát NAPAS 930 (100.000 dòng, cuối bảng 2,96 triệu dòng), không lọc trạng thái — như service đang gọi.</p><p class="step">Khai báo dùng chung cho các câu dưới</p><pre><code class="language-sql">DECLARE @a BIGINT, @b VARCHAR(50), @v BIGINT, @m BIGINT;</code></pre><div class="pair"><section class="variant" id="v-07n1"><h4 class="v-t"><code>07n1</code> · NAPAS: TOP 50 ORDER BY DETAIL_ID</h4><pre><code class="language-sql">SELECT DETAIL_ID, RECONCILIATION_STATUS, VPB_DETAIL_ID,
-       MERCHANT_DETAIL_ID
-FROM recon.NAPAS_TRANSACTION_COMPARE_DETAIL
-WHERE COMPARE_ID IN (930)
-ORDER BY DETAIL_ID
-OFFSET 0 ROWS FETCH NEXT 50 ROWS ONLY
-OPTION (MAXDOP 1);</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-07n1.svg-->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 536 114" width="536" height="114" role="img" aria-label="Execution plan 07n1" class="plan-svg">
-<style>
-.pv-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c)}
-.pv-op{font-size:12.5px;font-weight:600}
-.pv-sm{font-size:10.5px;fill:var(--muted,#57635d)}
-.pv-mono{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10px;fill:var(--muted,#57635d)}
-.pv-head{font-size:13px;font-weight:600}
-.pv-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
-.pv-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
-.pv-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
-.pv-bar0{fill:var(--rule,#d6dcd8)}
-.pv-bar{fill:var(--faint,#7c8882)}
-.pv-barhot{fill:var(--crash,#be2a31)}
-.pv-hot{fill:var(--crash,#be2a31);font-weight:600}
-.pv-ln{stroke:var(--faint,#7c8882);fill:none;stroke-linecap:round}
-.pv-arrow{fill:var(--faint,#7c8882)}
-.pv-bg{fill:var(--surface,#ffffff)}
-.pv-warn{fill:var(--crash,#be2a31);font-size:11px;font-weight:600}
-</style>
-<rect class="pv-bg" x="0" y="0" width="536" height="114" rx="8"/>
-<path class="pv-ln" stroke-width="5.1" d="M324,42 H234.56370570251264 V42 H222.7"/>
-<path class="pv-arrow" d="M213,42 L225.2,34.4 L225.2,49.6 z"/>
-<text class="pv-t pv-mono" x="241.1" y="35.4">50 dòng</text>
-<g>
-<rect class="pv-box" x="16" y="12" width="196" height="92" rx="6"/>
-<text class="pv-t pv-op" x="24" y="29">Top</text>
-<rect class="pv-bar0" x="24" y="50" width="180" height="5" rx="2"/>
-<rect class="pv-bar" x="24" y="50" width="3.3" height="5" rx="2"/>
-<text class="pv-t pv-sm" x="24" y="68">cost 2 %</text>
-<text class="pv-t pv-sm" x="24" y="82">thực 50 / ước 50 dòng</text>
-</g>
-<g>
-<rect class="pv-box" x="324" y="12" width="196" height="92" rx="6"/>
-<text class="pv-t pv-op" x="332" y="29">Clustered Index Scan</text>
-<text class="pv-t pv-mono" x="332" y="43">PK_N_CMP_DETAIL</text>
-<rect class="pv-bar0" x="332" y="50" width="180" height="5" rx="2"/>
-<rect class="pv-barhot" x="332" y="50" width="176.7" height="5" rx="2"/>
-<text class="pv-t pv-sm pv-hot" x="332" y="68">cost 98 % · đắt nhất plan</text>
-<text class="pv-t pv-sm" x="332" y="82">thực 50 / ước 50 dòng</text>
-<text class="pv-t pv-mono" x="332" y="96">lọc: COMPARE_ID=930</text>
-</g>
-</svg>
-<!--/svg--></div><figcaption>Actual plan 07n1 — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> NAPAS_COMPARE_DETAIL 87.879 · CPU 892 ms · elapsed 1.210 ms · cost 0,0395 · Clustered Index Scan: ước 50 / thực 50 dòng</p><p class="v-note">ORDER BY DETAIL_ID + TOP: row goal → scan clustered theo DETAIL_ID tới khi gặp đủ dòng của 930: 87.879 reads, 1.210 ms.</p></section><section class="variant" id="v-07n2"><h4 class="v-t"><code>07n2</code> · NAPAS: ORDER BY COMPARE_ID, DETAIL_ID</h4><pre><code class="language-sql">SELECT DETAIL_ID, RECONCILIATION_STATUS, VPB_DETAIL_ID,
-       MERCHANT_DETAIL_ID
-FROM recon.NAPAS_TRANSACTION_COMPARE_DETAIL
-WHERE COMPARE_ID IN (930)
-ORDER BY COMPARE_ID, DETAIL_ID
-OFFSET 0 ROWS FETCH NEXT 50 ROWS ONLY
-OPTION (MAXDOP 1);</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-07n2.svg-->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 536 114" width="536" height="114" role="img" aria-label="Execution plan 07n2" class="plan-svg">
-<style>
-.pv-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c)}
-.pv-op{font-size:12.5px;font-weight:600}
-.pv-sm{font-size:10.5px;fill:var(--muted,#57635d)}
-.pv-mono{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10px;fill:var(--muted,#57635d)}
-.pv-head{font-size:13px;font-weight:600}
-.pv-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
-.pv-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
-.pv-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
-.pv-bar0{fill:var(--rule,#d6dcd8)}
-.pv-bar{fill:var(--faint,#7c8882)}
-.pv-barhot{fill:var(--crash,#be2a31)}
-.pv-hot{fill:var(--crash,#be2a31);font-weight:600}
-.pv-ln{stroke:var(--faint,#7c8882);fill:none;stroke-linecap:round}
-.pv-arrow{fill:var(--faint,#7c8882)}
-.pv-bg{fill:var(--surface,#ffffff)}
-.pv-warn{fill:var(--crash,#be2a31);font-size:11px;font-weight:600}
-</style>
-<rect class="pv-bg" x="0" y="0" width="536" height="114" rx="8"/>
-<path class="pv-ln" stroke-width="5.1" d="M324,42 H234.56370570251264 V42 H222.7"/>
-<path class="pv-arrow" d="M213,42 L225.2,34.4 L225.2,49.6 z"/>
-<text class="pv-t pv-mono" x="241.1" y="35.4">50 dòng</text>
-<g>
-<rect class="pv-box" x="16" y="12" width="196" height="92" rx="6"/>
-<text class="pv-t pv-op" x="24" y="29">Top</text>
-<rect class="pv-bar0" x="24" y="50" width="180" height="5" rx="2"/>
-<rect class="pv-bar" x="24" y="50" width="3.3" height="5" rx="2"/>
-<text class="pv-t pv-sm" x="24" y="68">cost 2 %</text>
-<text class="pv-t pv-sm" x="24" y="82">thực 50 / ước 50 dòng</text>
-</g>
-<g>
-<rect class="pv-box" x="324" y="12" width="196" height="92" rx="6"/>
-<text class="pv-t pv-op" x="332" y="29">Clustered Index Scan</text>
-<text class="pv-t pv-mono" x="332" y="43">PK_N_CMP_DETAIL</text>
-<rect class="pv-bar0" x="332" y="50" width="180" height="5" rx="2"/>
-<rect class="pv-barhot" x="332" y="50" width="176.7" height="5" rx="2"/>
-<text class="pv-t pv-sm pv-hot" x="332" y="68">cost 98 % · đắt nhất plan</text>
-<text class="pv-t pv-sm" x="332" y="82">thực 50 / ước 50 dòng</text>
-<text class="pv-t pv-mono" x="332" y="96">lọc: COMPARE_ID=930</text>
-</g>
-</svg>
-<!--/svg--></div><figcaption>Actual plan 07n2 — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> NAPAS_COMPARE_DETAIL 87.879 · CPU 741 ms · elapsed 868 ms · cost 0,0395 · Clustered Index Scan: ước 50 / thực 50 dòng</p><p class="v-note">Đổi sang ORDER BY COMPARE_ID, DETAIL_ID (cách sửa trong code): vẫn scan 87.879 reads, vì không index nào vừa cho thứ tự đó vừa phủ cột.</p></section></div><p class="step">So sánh 07n1 ↔ 07n2</p><!--metrics:07n1,07n2--><div class="table-wrap"><table class="metrics"><thead><tr><th>Demo</th><th>Toán tử chính (từ gốc plan)</th><th>Logical reads</th><th>CPU ms</th><th>Elapsed ms</th><th>Dòng ước / thực</th><th>Cost ước tính</th></tr></thead><tbody><tr><td><code>07n1</code></td><td>Top · Clustered Index Scan</td><td class="num">NAPAS_COMPARE_DETAIL 87.879</td><td class="num">892</td><td class="num">1.210</td><td class="num">50 / 50</td><td class="num">0,0395</td></tr><tr><td><code>07n2</code></td><td>Top · Clustered Index Scan</td><td class="num">NAPAS_COMPARE_DETAIL 87.879</td><td class="num">741</td><td class="num">868</td><td class="num">50 / 50</td><td class="num">0,0395</td></tr></tbody></table></div><!--/metrics--><div class="pair pair-stack"><section class="variant" id="v-07n3"><h4 class="v-t"><code>07n3</code> · NAPAS: tắt row goal</h4><pre><code class="language-sql">SELECT DETAIL_ID, RECONCILIATION_STATUS, VPB_DETAIL_ID,
-       MERCHANT_DETAIL_ID
-FROM recon.NAPAS_TRANSACTION_COMPARE_DETAIL
-WHERE COMPARE_ID IN (930)
-ORDER BY DETAIL_ID
-OFFSET 0 ROWS FETCH NEXT 50 ROWS ONLY
-OPTION (MAXDOP 1, USE HINT (&#x27;DISABLE_OPTIMIZER_ROWGOAL&#x27;));</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-07n3.svg-->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 536 114" width="536" height="114" role="img" aria-label="Execution plan 07n3" class="plan-svg">
-<style>
-.pv-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c)}
-.pv-op{font-size:12.5px;font-weight:600}
-.pv-sm{font-size:10.5px;fill:var(--muted,#57635d)}
-.pv-mono{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10px;fill:var(--muted,#57635d)}
-.pv-head{font-size:13px;font-weight:600}
-.pv-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
-.pv-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
-.pv-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
-.pv-bar0{fill:var(--rule,#d6dcd8)}
-.pv-bar{fill:var(--faint,#7c8882)}
-.pv-barhot{fill:var(--crash,#be2a31)}
-.pv-hot{fill:var(--crash,#be2a31);font-weight:600}
-.pv-ln{stroke:var(--faint,#7c8882);fill:none;stroke-linecap:round}
-.pv-arrow{fill:var(--faint,#7c8882)}
-.pv-bg{fill:var(--surface,#ffffff)}
-.pv-warn{fill:var(--crash,#be2a31);font-size:11px;font-weight:600}
-</style>
-<rect class="pv-bg" x="0" y="0" width="536" height="114" rx="8"/>
-<path class="pv-ln" stroke-width="12.7" d="M324,42 H238.35000499436157 V42 H232.2"/>
-<path class="pv-arrow" d="M213,42 L236.1,27.6 L236.1,56.4 z"/>
-<text class="pv-t pv-mono" x="248.7" y="31.6">100.000 dòng</text>
-<g>
-<rect class="pv-box" x="16" y="12" width="196" height="92" rx="6"/>
-<text class="pv-t pv-op" x="24" y="29">Sort (Top N)</text>
-<rect class="pv-bar0" x="24" y="50" width="180" height="5" rx="2"/>
-<rect class="pv-barhot" x="24" y="50" width="167.7" height="5" rx="2"/>
-<text class="pv-t pv-sm pv-hot" x="24" y="68">cost 93 % · đắt nhất plan</text>
-<text class="pv-t pv-sm" x="24" y="82">thực 50 / ước 100.000 dòng</text>
-</g>
-<g>
-<rect class="pv-ok" x="324" y="12" width="196" height="92" rx="6"/>
-<text class="pv-t pv-op" x="332" y="29">Index Seek</text>
-<text class="pv-t pv-mono" x="332" y="43">IX_COMPARE_STATUS_PAGE</text>
-<rect class="pv-bar0" x="332" y="50" width="180" height="5" rx="2"/>
-<rect class="pv-bar" x="332" y="50" width="12.3" height="5" rx="2"/>
-<text class="pv-t pv-sm" x="332" y="68">cost 7 %</text>
-<text class="pv-t pv-sm" x="332" y="82">thực 100.000 / ước 100.000 dòng</text>
-<text class="pv-t pv-mono" x="332" y="96">seek: COMPARE_ID=930</text>
-</g>
-</svg>
-<!--/svg--></div><figcaption>Actual plan 07n3 — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> NAPAS_COMPARE_DETAIL 640 · CPU 17 ms · elapsed 20 ms · cost 8,1962 · Index Seek: ước 100.000 / thực 100.000 dòng</p><p class="v-note">Tắt row goal: optimizer tính đủ 100.000 dòng → seek IX_NAPAS_CMP_HDR + Sort, 640 reads, 20 ms.</p></section><section class="variant" id="v-07n4"><h4 class="v-t"><code>07n4</code> · NAPAS: ép IX_NAPAS_CMP_HDR</h4><pre><code class="language-sql">SELECT DETAIL_ID, RECONCILIATION_STATUS, VPB_DETAIL_ID,
-       MERCHANT_DETAIL_ID
-FROM recon.NAPAS_TRANSACTION_COMPARE_DETAIL WITH (INDEX(IX_NAPAS_CMP_HDR))
-WHERE COMPARE_ID IN (930)
-ORDER BY DETAIL_ID
-OFFSET 0 ROWS FETCH NEXT 50 ROWS ONLY
-OPTION (MAXDOP 1);</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-07n4.svg-->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 844 228" width="844" height="228" role="img" aria-label="Execution plan 07n4" class="plan-svg">
-<style>
-.pv-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c)}
-.pv-op{font-size:12.5px;font-weight:600}
-.pv-sm{font-size:10.5px;fill:var(--muted,#57635d)}
-.pv-mono{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10px;fill:var(--muted,#57635d)}
-.pv-head{font-size:13px;font-weight:600}
-.pv-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
-.pv-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
-.pv-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
-.pv-bar0{fill:var(--rule,#d6dcd8)}
-.pv-bar{fill:var(--faint,#7c8882)}
-.pv-barhot{fill:var(--crash,#be2a31)}
-.pv-hot{fill:var(--crash,#be2a31);font-weight:600}
-.pv-ln{stroke:var(--faint,#7c8882);fill:none;stroke-linecap:round}
-.pv-arrow{fill:var(--faint,#7c8882)}
-.pv-bg{fill:var(--surface,#ffffff)}
-.pv-warn{fill:var(--crash,#be2a31);font-size:11px;font-weight:600}
-</style>
-<rect class="pv-bg" x="0" y="0" width="844" height="228" rx="8"/>
-<path class="pv-ln" stroke-width="5.1" d="M324,42 H234.56370570251264 V42 H222.7"/>
-<path class="pv-arrow" d="M213,42 L225.2,34.4 L225.2,49.6 z"/>
-<text class="pv-t pv-mono" x="241.1" y="35.4">50 dòng</text>
-<path class="pv-ln" stroke-width="5.1" d="M632,42 H542.5637057025126 V42 H530.7"/>
-<path class="pv-arrow" d="M521,42 L533.2,34.4 L533.2,49.6 z"/>
-<text class="pv-t pv-mono" x="549.1" y="35.4">50 dòng</text>
-<path class="pv-ln" stroke-width="5.1" d="M632,156 H542.5637057025126 V54 H530.7"/>
-<path class="pv-arrow" d="M521,54 L533.2,46.4 L533.2,61.6 z"/>
-<text class="pv-t pv-mono" x="549.1" y="149.4">50 dòng</text>
-<g>
-<rect class="pv-box" x="16" y="12" width="196" height="92" rx="6"/>
-<text class="pv-t pv-op" x="24" y="29">Top</text>
-<rect class="pv-bar0" x="24" y="50" width="180" height="5" rx="2"/>
-<rect class="pv-bar" x="24" y="50" width="1.5" height="5" rx="2"/>
-<text class="pv-t pv-sm" x="24" y="68">cost &lt;1 %</text>
-<text class="pv-t pv-sm" x="24" y="82">thực 50 / ước 50 dòng</text>
-</g>
-<g>
-<rect class="pv-box" x="324" y="12" width="196" height="92" rx="6"/>
-<text class="pv-t pv-op" x="332" y="29">Nested Loops (Inner Join)</text>
-<rect class="pv-bar0" x="332" y="50" width="180" height="5" rx="2"/>
-<rect class="pv-bar" x="332" y="50" width="1.5" height="5" rx="2"/>
-<text class="pv-t pv-sm" x="332" y="68">cost &lt;1 %</text>
-<text class="pv-t pv-sm" x="332" y="82">thực 50 / ước 50 dòng</text>
-</g>
-<g>
-<rect class="pv-ok" x="632" y="12" width="196" height="92" rx="6"/>
-<text class="pv-t pv-op" x="640" y="29">Index Seek</text>
-<text class="pv-t pv-mono" x="640" y="43">N_COMPARE_DETAIL.IX_N_CMP_HDR</text>
-<rect class="pv-bar0" x="640" y="50" width="180" height="5" rx="2"/>
-<rect class="pv-bar" x="640" y="50" width="3.7" height="5" rx="2"/>
-<text class="pv-t pv-sm" x="640" y="68">cost 2 %</text>
-<text class="pv-t pv-sm" x="640" y="82">thực 50 / ước 50 dòng</text>
-<text class="pv-t pv-mono" x="640" y="96">seek: COMPARE_ID=930</text>
-</g>
-<g>
-<rect class="pv-comp" x="632" y="126" width="196" height="92" rx="6"/>
-<text class="pv-t pv-op" x="640" y="143">Key Lookup</text>
-<text class="pv-t pv-mono" x="640" y="157">PK_N_CMP_DETAIL</text>
-<rect class="pv-bar0" x="640" y="164" width="180" height="5" rx="2"/>
-<rect class="pv-barhot" x="640" y="164" width="176.1" height="5" rx="2"/>
-<text class="pv-t pv-sm pv-hot" x="640" y="182">cost 98 % · đắt nhất plan</text>
-<text class="pv-t pv-sm" x="640" y="196">thực 50 / ước 51,0 dòng</text>
-<text class="pv-t pv-mono" x="640" y="210">chạy 50 lần</text>
-</g>
-</svg>
-<!--/svg--></div><figcaption>Actual plan 07n4 — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> NAPAS_COMPARE_DETAIL 165 · CPU 1 ms · elapsed 0 ms · cost 0,1679 · Index Seek: ước 50 / thực 50 dòng</p><p class="v-note">Ép IX_NAPAS_CMP_HDR (COMPARE_ID): key đã theo DETAIL_ID trong mỗi COMPARE_ID, 50 Key Lookup, 165 reads.</p></section></div><p class="step">So sánh 07n3 ↔ 07n4</p><!--metrics:07n3,07n4--><div class="table-wrap"><table class="metrics"><thead><tr><th>Demo</th><th>Toán tử chính (từ gốc plan)</th><th>Logical reads</th><th>CPU ms</th><th>Elapsed ms</th><th>Dòng ước / thực</th><th>Cost ước tính</th></tr></thead><tbody><tr><td><code>07n3</code></td><td>Sort · Index Seek</td><td class="num">NAPAS_COMPARE_DETAIL 640</td><td class="num">17</td><td class="num">20</td><td class="num">100.000 / 50</td><td class="num">8,1962</td></tr><tr><td><code>07n4</code></td><td>Top · Nested Loops · Index Seek · Key Lookup</td><td class="num">NAPAS_COMPARE_DETAIL 165</td><td class="num">1</td><td class="num">0</td><td class="num">50 / 50</td><td class="num">0,1679</td></tr></tbody></table></div><!--/metrics--><p class="step">Bài học</p><p>Đổi ORDER BY không đủ khi query không lọc trạng thái: cần index (COMPARE_ID, DETAIL_ID) phủ đủ cột, hoặc tắt row goal cho query này.</p></div><aside class="callout warn"><span class="tag">Phát hiện cho service</span><p>Đổi ORDER BY không đủ khi query không lọc trạng thái. Cần index (COMPARE_ID, DETAIL_ID) phủ đủ cột, hoặc gợi ý tắt row goal cho query này. Đây là đề xuất, chưa đụng DB thật.</p></aside><h3 class="quiz-h">Tự kiểm tra</h3><div class="quiz"><details><summary>Vì sao TOP 50 có thể làm optimizer chọn scan?</summary><p>Row goal: nó tính chi phí để ra 50 dòng đầu, giả định dòng khớp phân bố đều; nếu dòng khớp dồn ở cuối thì giả định sai.</p></details><details><summary>Cost trong plan có phải là giây không?</summary><p>Không. Là đơn vị trừu tượng của cost model; chỉ dùng để so plan với nhau.</p></details></div><h2 id="sargability">SARGability: giữ cột nguyên dạng để seek</h2><p>Index sắp theo <i>giá trị của cột</i>. Điều kiện so cột trần với một giá trị (<b>SARGable</b> — dùng được làm search argument) cho phép tìm nhị phân tới đầu range. Bọc cột trong hàm, hoặc để SQL Server phải đổi kiểu cột, thì nó phải tính cho mọi key. Thêm index lab <code>lab_ix_trans_date (ORG_TRANS_DATE)</code> để thử.</p><figure><div class="canvas"><!--svg:assets/fig-sarg.svg-->
+<!--/svg--></div><figcaption>Từ câu SQL tới plan: ước số dòng → cost → chọn → cache.</figcaption></figure><aside class="callout"><p><b>Ví dụ đã gặp:</b> ở <a href="lesson-query-tuning-1-index.html#v-04c">Phần 1 › INCLUDE, demo 04c</a>, chỉ thêm cột ORG_TRANS_AMOUNT là optimizer bỏ seek + 50 Key Lookup (165 reads) để scan clustered theo DETAIL_ID (4.205 reads). Đó là lựa chọn đúng với số dòng <i>ước tính</i> (row goal: TOP 50 giả định dòng khớp rải đều) nhưng sai với dữ liệu thật. Plan là lời giải cho dữ liệu ước tính: khi actual khác estimate nhiều lần, tìm nguồn sai ước tính trước khi thêm index.</p></aside><h3 class="quiz-h">Tự kiểm tra</h3><div class="quiz"><details><summary>Vì sao TOP 50 có thể làm optimizer chọn scan?</summary><p>Row goal: nó tính chi phí để ra 50 dòng đầu, giả định dòng khớp phân bố đều; nếu dòng khớp dồn ở cuối thì giả định sai.</p></details><details><summary>Cost trong plan có phải là giây không?</summary><p>Không. Là đơn vị trừu tượng của cost model; chỉ dùng để so plan với nhau.</p></details></div><h2 id="sargability">SARGability: giữ cột nguyên dạng để seek</h2><p>Index sắp theo <i>giá trị của cột</i>. Điều kiện so cột trần với một giá trị (<b>SARGable</b> — dùng được làm search argument) cho phép tìm nhị phân tới đầu range. Bọc cột trong hàm, hoặc để SQL Server phải đổi kiểu cột, thì nó phải tính cho mọi key. Thêm index lab <code>lab_ix_trans_date (ORG_TRANS_DATE)</code> để thử.</p><figure><div class="canvas"><!--svg:assets/fig-sarg.svg-->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" role="img" aria-labelledby="fig-sarg-t">
 <title id="fig-sarg-t">Điều kiện trên cột trần dùng được thứ tự của index; bọc cột trong hàm hoặc đổi kiểu cột thì phải tính cho mọi key</title>
 <style>
@@ -916,7 +751,7 @@ OPTION (MAXDOP 1);</code></pre><figure class="v-plan"><div class="canvas"><!--sv
 <text class="pv-t pv-mono" x="640" y="117">lọc: CONV_IMPL(nvarchar200…</text>
 </g>
 </svg>
-<!--/svg--></div><figcaption>Actual plan 08h — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 2.776 · CPU 54 ms · elapsed 63 ms · cost 3,0878 · Index Scan: ước 1,0 / thực 1 dòng</p><p class="v-note">Cột VARCHAR, tham số NVARCHAR (JDBC mặc định): NVARCHAR có độ ưu tiên kiểu cao hơn nên SQL Server đổi <i>cột</i> (CONVERT_IMPLICIT) → scan 2.776 reads.</p></section><section class="variant" id="v-08i"><h4 class="v-t"><code>08i</code> · CAST tham số về VARCHAR: seek</h4><pre><code class="language-sql">SELECT COUNT(*)
+<!--/svg--></div><figcaption>Actual plan 08h — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 2.776 · CPU 54 ms · elapsed 63 ms · cost 3,0878 · Index Scan: ước 1,0 / thực 1 dòng</p><p class="v-note">Cột VARCHAR, tham số NVARCHAR (JDBC mặc định): NVARCHAR có độ ưu tiên kiểu cao hơn nên SQL Server đổi <i>cột</i> (CONVERT_IMPLICIT) → scan 2.776 reads. Kết quả này còn tuỳ collation của cột: có collation cho phép optimizer vẫn seek qua một range tính động, nên luôn kiểm plan thay vì nhớ quy tắc.</p></section><section class="variant" id="v-08i"><h4 class="v-t"><code>08i</code> · CAST tham số về VARCHAR: seek</h4><pre><code class="language-sql">SELECT COUNT(*)
 FROM recon.TRANSACTION_COMPARE_DETAIL
 WHERE ORG_FT = CAST(@nft AS VARCHAR(200));</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-08i.svg-->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 844 114" width="844" height="114" role="img" aria-label="Execution plan 08i" class="plan-svg">
@@ -1119,7 +954,7 @@ WHERE CONTAINS(TAG, @term);</code></pre><figure class="v-plan"><div class="canva
 <text class="pv-t pv-mono" x="948" y="210">seek: docid=FulltextMatch.…</text>
 </g>
 </svg>
-<!--/svg--></div><figcaption>Actual plan 08k — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 3 · CPU 0 ms · elapsed 1 ms · cost 0,0066 · Clustered Index Seek: ước 1 / thực 1 dòng</p><p class="v-note">Full-text index (danh sách từ → dòng): 3 reads, 1 ms.</p></section></div><p class="step">So sánh 08j ↔ 08k</p><!--metrics:08j,08k--><div class="table-wrap"><table class="metrics"><thead><tr><th>Demo</th><th>Toán tử chính (từ gốc plan)</th><th>Logical reads</th><th>CPU ms</th><th>Elapsed ms</th><th>Dòng ước / thực</th><th>Cost ước tính</th></tr></thead><tbody><tr><td><code>08j</code></td><td>Stream Aggregate · Filter · Clustered Index Scan</td><td class="num">COMPARE_DETAIL 25.770</td><td class="num">3.176</td><td class="num">3.754</td><td class="num">620.004 / 620.004</td><td class="num">20,3103</td></tr><tr><td><code>08k</code></td><td>Stream Aggregate · Nested Loops · Table-valued function · Clustered Index Seek</td><td class="num">COMPARE_DETAIL 3</td><td class="num">0</td><td class="num">1</td><td class="num">1 / 1</td><td class="num">0,0066</td></tr></tbody></table></div><!--/metrics--><p class="step">Bài học</p><p>Ở Java: <code>sendStringParametersAsUnicode=false</code> hoặc CAST tham số về VARCHAR. Tìm “chứa từ” trong văn bản dài thì dùng full-text.</p></div><aside class="callout warn"><span class="tag">Hiểu lầm thường gặp</span><p>“Plan có chữ Seek là ổn.” — 08g là Index Seek đọc cả index. Luôn xem số dòng/page thực, không chỉ tên toán tử.</p></aside><h3 class="quiz-h">Tự kiểm tra</h3><div class="quiz"><details><summary>Vì sao CONVERT_IMPLICIT nằm ở cột chứ không ở tham số?</summary><p>Quy tắc ưu tiên kiểu dữ liệu: NVARCHAR cao hơn VARCHAR, nên vế VARCHAR (cột) bị đổi lên — mọi key phải đổi trước khi so.</p></details><details><summary>LIKE &#x27;FT26%&#x27; có seek được không? LIKE &#x27;%123&#x27; thì sao?</summary><p>Tiền tố cố định thì có (range [FT26, FT27)). Hậu tố thì không có điểm bắt đầu — phải đọc hết.</p></details></div><h2 id="doc-plan">Đọc execution plan: query thật của màn hình chi tiết</h2><p>Plan là cây toán tử. Như trong SSMS, dữ liệu chảy từ <b>phải sang trái</b>: gốc (SELECT) ở bên trái. Lá đọc bảng/index, mỗi toán tử nhận dòng từ con, trả lên cha. Toán tử bên trái <i>kéo</i> từng dòng (mô hình iterator), nên <code>Top</code> có thể dừng cả cây sớm. Mỗi hộp có số dòng ước/thực, số lần chạy, cost %.</p><figure><div class="canvas"><!--svg:assets/fig-logical-order.svg-->
+<!--/svg--></div><figcaption>Actual plan 08k — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 3 · CPU 0 ms · elapsed 1 ms · cost 0,0066 · Clustered Index Seek: ước 1 / thực 1 dòng</p><p class="v-note">Full-text index (danh sách từ → dòng): 3 reads, 1 ms.</p></section></div><p class="step">So sánh 08j ↔ 08k</p><!--metrics:08j,08k--><div class="table-wrap"><table class="metrics"><thead><tr><th>Demo</th><th>Toán tử chính (từ gốc plan)</th><th>Logical reads</th><th>CPU ms</th><th>Elapsed ms</th><th>Dòng ước / thực</th><th>Cost ước tính</th></tr></thead><tbody><tr><td><code>08j</code></td><td>Stream Aggregate · Filter · Clustered Index Scan</td><td class="num">COMPARE_DETAIL 25.770</td><td class="num">3.176</td><td class="num">3.754</td><td class="num">620.004 / 620.004</td><td class="num">20,3103</td></tr><tr><td><code>08k</code></td><td>Stream Aggregate · Nested Loops · Table-valued function · Clustered Index Seek</td><td class="num">COMPARE_DETAIL 3</td><td class="num">0</td><td class="num">1</td><td class="num">1 / 1</td><td class="num">0,0066</td></tr></tbody></table></div><!--/metrics--><p class="step">Bài học</p><p>Ở Java: <code>sendStringParametersAsUnicode=false</code> hoặc CAST tham số về VARCHAR. Tìm theo từ trong văn bản dài thì cân nhắc full-text — nhưng full-text tìm theo từ / tiền tố của từ, không tìm chuỗi con bất kỳ như <code>LIKE '%…%'</code>, nên chỉ thay được khi nghiệp vụ thật sự là tìm từ.</p></div><aside class="callout warn"><span class="tag">Hiểu lầm thường gặp</span><p>“Plan có chữ Seek là ổn.” — 08g là Index Seek đọc cả index. Luôn xem số dòng/page thực, không chỉ tên toán tử.</p></aside><h3 class="quiz-h">Tự kiểm tra</h3><div class="quiz"><details><summary>Vì sao CONVERT_IMPLICIT nằm ở cột chứ không ở tham số?</summary><p>Quy tắc ưu tiên kiểu dữ liệu: NVARCHAR cao hơn VARCHAR, nên vế VARCHAR (cột) bị đổi lên — mọi key phải đổi trước khi so.</p></details><details><summary>LIKE &#x27;FT26%&#x27; có seek được không? LIKE &#x27;%123&#x27; thì sao?</summary><p>Tiền tố cố định thì có (range [FT26, FT27)). Hậu tố thì không có điểm bắt đầu — phải đọc hết.</p></details></div><h2 id="doc-plan">Đọc execution plan: query thật của màn hình chi tiết</h2><p>Plan là cây toán tử. Như trong SSMS, dữ liệu chảy từ <b>phải sang trái</b>: gốc (SELECT) ở bên trái. Lá đọc bảng/index, mỗi toán tử nhận dòng từ con, trả lên cha. Toán tử bên trái <i>kéo</i> từng dòng (mô hình iterator), nên <code>Top</code> có thể dừng cả cây sớm. Mỗi hộp có số dòng ước/thực, số lần chạy, cost %.</p><figure><div class="canvas"><!--svg:assets/fig-logical-order.svg-->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" role="img" aria-labelledby="fig-logical-order-t">
 <title id="fig-logical-order-t">Thứ tự logic của câu SELECT và các toán tử trong plan 09a (trang 1 màn hình chi tiết), đọc phải sang trái</title>
 <style>
@@ -1202,7 +1037,7 @@ WHERE CONTAINS(TAG, @term);</code></pre><figure class="v-plan"><div class="canva
 <text class="c-t c-s" x="32" y="246" text-anchor="start">Tổng 1215 reads, 3 ms. Trang 400 (09b) đổi hẳn plan: Hash Join + Sort chạy parallel, 24.307 reads.</text>
 <text class="c-t c-s" x="32" y="264" text-anchor="start">Đọc plan: bắt đầu từ toán tử phải-dưới, theo mũi tên sang trái; so “thực / ước” ở từng hộp.</text>
 </svg>
-<!--/svg--></div><figcaption>Thứ tự logic của câu SELECT và các toán tử của plan 09a.</figcaption></figure><div class="demo"><p class="step">Mục tiêu</p><p>Query <code>listCompareDetail</code> của service (LEFT JOIN hai phía nguồn, OFFSET/FETCH) — trang 1 và trang 400, cộng hai cách đếm tổng.</p><p class="step">Khai báo dùng chung cho các câu dưới</p><pre><code class="language-sql">DECLARE @a BIGINT, @st VARCHAR(50), @ts VARCHAR(50), @rv VARCHAR(50), @vft VARCHAR(200), @vamt DECIMAL(18,5), @mtr VARCHAR(200), @mamt DECIMAL(18,5), @n BIGINT;</code></pre><div class="pair pair-stack"><section class="variant" id="v-09a"><h4 class="v-t"><code>09a</code> · trang 1 màn hình chi tiết + 2 phía</h4><pre><code class="language-sql">SELECT comDe.DETAIL_ID, comDe.RECONCILIATION_STATUS, comDe.TRANS_STATUS,
+<!--/svg--></div><figcaption>Thứ tự logic của câu SELECT và các toán tử của plan 09a.</figcaption></figure><div class="predict"><p class="step">Đoán trước</p><p>Trang 1 và trang 400 (<code>OFFSET 19950</code>) của màn hình chi tiết đều trả 50 dòng. Trang 400 đọc bao nhiêu page so với trang 1? SQL Server có nhảy thẳng tới dòng thứ 19.951 được không?</p><details><summary>Xem kết quả</summary><p>Trang 1: 1.215 reads; trang 400: 24.307 reads (~20 lần). OFFSET không nhảy được: engine vẫn phải sinh rồi bỏ đi 19.950 dòng, và với số dòng lớn như vậy optimizer đổi hẳn sang Hash Join + Sort. Keyset pagination (<code>WHERE DETAIL_ID &gt; @last</code>) giữ chi phí như trang 1. Chi tiết ở 09a/09b dưới.</p></details></div><div class="demo"><p class="step">Mục tiêu</p><p>Query <code>listCompareDetail</code> của service (LEFT JOIN hai phía nguồn, OFFSET/FETCH) — trang 1 và trang 400, cộng hai cách đếm tổng.</p><p class="step">Khai báo dùng chung cho các câu dưới</p><pre><code class="language-sql">DECLARE @a BIGINT, @st VARCHAR(50), @ts VARCHAR(50), @rv VARCHAR(50), @vft VARCHAR(200), @vamt DECIMAL(18,5), @mtr VARCHAR(200), @mamt DECIMAL(18,5), @n BIGINT;</code></pre><div class="pair pair-stack"><section class="variant" id="v-09a"><h4 class="v-t"><code>09a</code> · trang 1 màn hình chi tiết + 2 phía</h4><pre><code class="language-sql">SELECT comDe.DETAIL_ID, comDe.RECONCILIATION_STATUS, comDe.TRANS_STATUS,
        comDe.REVERT_STATUS, vpbDe.FT_TRANSACTION, vpbDe.TRANS_AMOUNT,
        merDe.TRACE_CODE, merDe.TRANS_AMOUNT
 FROM recon.TRANSACTION_COMPARE_DETAIL comDe WITH (NOLOCK)
@@ -3614,5 +3449,225 @@ OPTION (MAXDOP 1);</code></pre><figure class="v-plan"><div class="canvas"><!--sv
 <text class="pv-t pv-sm" x="1872" y="82">thực 620.004 / ước 620.004 dòng</text>
 </g>
 </svg>
-<!--/svg--></div><figcaption>Actual plan 12f — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 25.770 · CPU 122 ms · elapsed 154 ms · cost 45,9486 · Clustered Index Scan: ước 620.004 / thực 620.004 dòng</p><p class="v-note">Cả bảng, window MAX() OVER (PARTITION BY ngày): 154 ms.</p></section><p class="step">Bài học</p><p>Viết dạng tính-một-lần (CTE/JOIN hoặc window) để không phụ thuộc vào việc optimizer có gỡ được tương quan hay không. CTE không tự lưu kết quả — lợi ích đến từ GROUP BY trước JOIN.</p></div><h3 class="quiz-h">Tự kiểm tra</h3><div class="quiz"><details><summary>Row Count Spool trong 12a làm gì?</summary><p>Lưu kết quả bên trong cho giá trị ngoài vừa gặp; dòng ngoài kế tiếp trùng giá trị thì dùng lại, khác thì chạy lại.</p></details><details><summary>Vì sao 12b nhanh dù cùng câu SQL với 12a?</summary><p>Compat 160 cho optimizer viết lại subquery thành join + aggregate (decorrelation), y như CTE.</p></details></div><p class="next">Tiếp theo: <a href="lesson-query-tuning-3-stats.html">Phần 3. Statistics, procedure, UDF, checklist →</a></p></article><aside class="toc" aria-label="Trên trang này"><h2>Trên trang này</h2><ol></ol></aside></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/sql.min.js"></script><script>window.hljs && hljs.highlightAll();</script><script src="assets/sqltuning.js"></script></body></html>
+<!--/svg--></div><figcaption>Actual plan 12f — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 25.770 · CPU 122 ms · elapsed 154 ms · cost 45,9486 · Clustered Index Scan: ước 620.004 / thực 620.004 dòng</p><p class="v-note">Cả bảng, window MAX() OVER (PARTITION BY ngày): 154 ms.</p></section><p class="step">Bài học</p><p>Viết dạng tính-một-lần (CTE/JOIN hoặc window) để không phụ thuộc vào việc optimizer có gỡ được tương quan hay không. CTE không tự lưu kết quả — lợi ích đến từ GROUP BY trước JOIN.</p></div><h3 class="quiz-h">Tự kiểm tra</h3><div class="quiz"><details><summary>Row Count Spool trong 12a làm gì?</summary><p>Lưu kết quả bên trong cho giá trị ngoài vừa gặp; dòng ngoài kế tiếp trùng giá trị thì dùng lại, khác thì chạy lại.</p></details><details><summary>Vì sao 12b nhanh dù cùng câu SQL với 12a?</summary><p>Compat 160 cho optimizer viết lại subquery thành join + aggregate (decorrelation), y như CTE.</p></details></div><h2 id="row-goal-napas">Case study: row goal khi phân trang NAPAS</h2><p>Case này dùng cùng lúc những gì đã học: composite index (Phần 1), Key Lookup, estimated rows và row goal, Sort. Bảng NAPAS 2,96 triệu dòng, query thật của service.</p><div class="predict"><p class="step">Đoán trước</p><p>Service phân trang NAPAS theo <code>COMPARE_ID = 930 ORDER BY DETAIL_ID</code>, lấy 50 dòng. Comment trong code nói đổi sang <code>ORDER BY COMPARE_ID, DETAIL_ID</code> đưa thời gian từ 9,4 s về 1 ms. Trên bản sao, cách sửa đó giảm được bao nhiêu logical reads?</p><details><summary>Xem kết quả</summary><p>Không giảm: cả hai cách đều 87.879 reads. Đoạn dưới giải thích vì sao và cách nào thật sự giảm.</p></details></div><p>Service phân trang NAPAS theo <code>COMPARE_ID = 930 ORDER BY DETAIL_ID</code> (không lọc trạng thái). Comment trong code nói đổi sang <code>ORDER BY COMPARE_ID, DETAIL_ID</code> đưa thời gian từ 9,4 s về 1 ms. Đo trên bản sao: cả hai cách (07n1, 07n2) đều scan clustered 87.879 reads, ~1.210 ms — vì <code>IX_COMPARE_STATUS_PAGE</code> có STATUS chen giữa COMPARE_ID và DETAIL_ID (không cho thứ tự DETAIL_ID khi không lọc STATUS), còn <code>IX_NAPAS_CMP_HDR</code> không phủ cột. Tắt row goal (<code>DISABLE_OPTIMIZER_ROWGOAL</code>, 07n3): seek + Sort 640 reads, 20 ms. Ép <code>IX_NAPAS_CMP_HDR</code> (07n4): 165 reads.</p><div class="demo"><p class="step">Mục tiêu</p><p>Trang 1 của lần đối soát NAPAS 930 (100.000 dòng, cuối bảng 2,96 triệu dòng), không lọc trạng thái — như service đang gọi.</p><p class="step">Khai báo dùng chung cho các câu dưới</p><pre><code class="language-sql">DECLARE @a BIGINT, @b VARCHAR(50), @v BIGINT, @m BIGINT;</code></pre><div class="pair"><section class="variant" id="v-07n1"><h4 class="v-t"><code>07n1</code> · NAPAS: TOP 50 ORDER BY DETAIL_ID</h4><pre><code class="language-sql">SELECT DETAIL_ID, RECONCILIATION_STATUS, VPB_DETAIL_ID,
+       MERCHANT_DETAIL_ID
+FROM recon.NAPAS_TRANSACTION_COMPARE_DETAIL
+WHERE COMPARE_ID IN (930)
+ORDER BY DETAIL_ID
+OFFSET 0 ROWS FETCH NEXT 50 ROWS ONLY
+OPTION (MAXDOP 1);</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-07n1.svg-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 536 114" width="536" height="114" role="img" aria-label="Execution plan 07n1" class="plan-svg">
+<style>
+.pv-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c)}
+.pv-op{font-size:12.5px;font-weight:600}
+.pv-sm{font-size:10.5px;fill:var(--muted,#57635d)}
+.pv-mono{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10px;fill:var(--muted,#57635d)}
+.pv-head{font-size:13px;font-weight:600}
+.pv-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.pv-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.pv-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.pv-bar0{fill:var(--rule,#d6dcd8)}
+.pv-bar{fill:var(--faint,#7c8882)}
+.pv-barhot{fill:var(--crash,#be2a31)}
+.pv-hot{fill:var(--crash,#be2a31);font-weight:600}
+.pv-ln{stroke:var(--faint,#7c8882);fill:none;stroke-linecap:round}
+.pv-arrow{fill:var(--faint,#7c8882)}
+.pv-bg{fill:var(--surface,#ffffff)}
+.pv-warn{fill:var(--crash,#be2a31);font-size:11px;font-weight:600}
+</style>
+<rect class="pv-bg" x="0" y="0" width="536" height="114" rx="8"/>
+<path class="pv-ln" stroke-width="5.1" d="M324,42 H234.56370570251264 V42 H222.7"/>
+<path class="pv-arrow" d="M213,42 L225.2,34.4 L225.2,49.6 z"/>
+<text class="pv-t pv-mono" x="241.1" y="35.4">50 dòng</text>
+<g>
+<rect class="pv-box" x="16" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="24" y="29">Top</text>
+<rect class="pv-bar0" x="24" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="24" y="50" width="3.3" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="24" y="68">cost 2 %</text>
+<text class="pv-t pv-sm" x="24" y="82">thực 50 / ước 50 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="324" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="332" y="29">Clustered Index Scan</text>
+<text class="pv-t pv-mono" x="332" y="43">PK_N_CMP_DETAIL</text>
+<rect class="pv-bar0" x="332" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-barhot" x="332" y="50" width="176.7" height="5" rx="2"/>
+<text class="pv-t pv-sm pv-hot" x="332" y="68">cost 98 % · đắt nhất plan</text>
+<text class="pv-t pv-sm" x="332" y="82">thực 50 / ước 50 dòng</text>
+<text class="pv-t pv-mono" x="332" y="96">lọc: COMPARE_ID=930</text>
+</g>
+</svg>
+<!--/svg--></div><figcaption>Actual plan 07n1 — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> NAPAS_COMPARE_DETAIL 87.879 · CPU 892 ms · elapsed 1.210 ms · cost 0,0395 · Clustered Index Scan: ước 50 / thực 50 dòng</p><p class="v-note">ORDER BY DETAIL_ID + TOP: row goal → scan clustered theo DETAIL_ID tới khi gặp đủ dòng của 930: 87.879 reads, 1.210 ms.</p></section><section class="variant" id="v-07n2"><h4 class="v-t"><code>07n2</code> · NAPAS: ORDER BY COMPARE_ID, DETAIL_ID</h4><pre><code class="language-sql">SELECT DETAIL_ID, RECONCILIATION_STATUS, VPB_DETAIL_ID,
+       MERCHANT_DETAIL_ID
+FROM recon.NAPAS_TRANSACTION_COMPARE_DETAIL
+WHERE COMPARE_ID IN (930)
+ORDER BY COMPARE_ID, DETAIL_ID
+OFFSET 0 ROWS FETCH NEXT 50 ROWS ONLY
+OPTION (MAXDOP 1);</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-07n2.svg-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 536 114" width="536" height="114" role="img" aria-label="Execution plan 07n2" class="plan-svg">
+<style>
+.pv-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c)}
+.pv-op{font-size:12.5px;font-weight:600}
+.pv-sm{font-size:10.5px;fill:var(--muted,#57635d)}
+.pv-mono{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10px;fill:var(--muted,#57635d)}
+.pv-head{font-size:13px;font-weight:600}
+.pv-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.pv-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.pv-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.pv-bar0{fill:var(--rule,#d6dcd8)}
+.pv-bar{fill:var(--faint,#7c8882)}
+.pv-barhot{fill:var(--crash,#be2a31)}
+.pv-hot{fill:var(--crash,#be2a31);font-weight:600}
+.pv-ln{stroke:var(--faint,#7c8882);fill:none;stroke-linecap:round}
+.pv-arrow{fill:var(--faint,#7c8882)}
+.pv-bg{fill:var(--surface,#ffffff)}
+.pv-warn{fill:var(--crash,#be2a31);font-size:11px;font-weight:600}
+</style>
+<rect class="pv-bg" x="0" y="0" width="536" height="114" rx="8"/>
+<path class="pv-ln" stroke-width="5.1" d="M324,42 H234.56370570251264 V42 H222.7"/>
+<path class="pv-arrow" d="M213,42 L225.2,34.4 L225.2,49.6 z"/>
+<text class="pv-t pv-mono" x="241.1" y="35.4">50 dòng</text>
+<g>
+<rect class="pv-box" x="16" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="24" y="29">Top</text>
+<rect class="pv-bar0" x="24" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="24" y="50" width="3.3" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="24" y="68">cost 2 %</text>
+<text class="pv-t pv-sm" x="24" y="82">thực 50 / ước 50 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="324" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="332" y="29">Clustered Index Scan</text>
+<text class="pv-t pv-mono" x="332" y="43">PK_N_CMP_DETAIL</text>
+<rect class="pv-bar0" x="332" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-barhot" x="332" y="50" width="176.7" height="5" rx="2"/>
+<text class="pv-t pv-sm pv-hot" x="332" y="68">cost 98 % · đắt nhất plan</text>
+<text class="pv-t pv-sm" x="332" y="82">thực 50 / ước 50 dòng</text>
+<text class="pv-t pv-mono" x="332" y="96">lọc: COMPARE_ID=930</text>
+</g>
+</svg>
+<!--/svg--></div><figcaption>Actual plan 07n2 — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> NAPAS_COMPARE_DETAIL 87.879 · CPU 741 ms · elapsed 868 ms · cost 0,0395 · Clustered Index Scan: ước 50 / thực 50 dòng</p><p class="v-note">Đổi sang ORDER BY COMPARE_ID, DETAIL_ID (cách sửa trong code): vẫn scan 87.879 reads, vì không index nào vừa cho thứ tự đó vừa phủ cột.</p></section></div><p class="step">So sánh 07n1 ↔ 07n2</p><!--metrics:07n1,07n2--><div class="table-wrap"><table class="metrics"><thead><tr><th>Demo</th><th>Toán tử chính (từ gốc plan)</th><th>Logical reads</th><th>CPU ms</th><th>Elapsed ms</th><th>Dòng ước / thực</th><th>Cost ước tính</th></tr></thead><tbody><tr><td><code>07n1</code></td><td>Top · Clustered Index Scan</td><td class="num">NAPAS_COMPARE_DETAIL 87.879</td><td class="num">892</td><td class="num">1.210</td><td class="num">50 / 50</td><td class="num">0,0395</td></tr><tr><td><code>07n2</code></td><td>Top · Clustered Index Scan</td><td class="num">NAPAS_COMPARE_DETAIL 87.879</td><td class="num">741</td><td class="num">868</td><td class="num">50 / 50</td><td class="num">0,0395</td></tr></tbody></table></div><!--/metrics--><div class="pair pair-stack"><section class="variant" id="v-07n3"><h4 class="v-t"><code>07n3</code> · NAPAS: tắt row goal</h4><pre><code class="language-sql">SELECT DETAIL_ID, RECONCILIATION_STATUS, VPB_DETAIL_ID,
+       MERCHANT_DETAIL_ID
+FROM recon.NAPAS_TRANSACTION_COMPARE_DETAIL
+WHERE COMPARE_ID IN (930)
+ORDER BY DETAIL_ID
+OFFSET 0 ROWS FETCH NEXT 50 ROWS ONLY
+OPTION (MAXDOP 1, USE HINT (&#x27;DISABLE_OPTIMIZER_ROWGOAL&#x27;));</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-07n3.svg-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 536 114" width="536" height="114" role="img" aria-label="Execution plan 07n3" class="plan-svg">
+<style>
+.pv-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c)}
+.pv-op{font-size:12.5px;font-weight:600}
+.pv-sm{font-size:10.5px;fill:var(--muted,#57635d)}
+.pv-mono{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10px;fill:var(--muted,#57635d)}
+.pv-head{font-size:13px;font-weight:600}
+.pv-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.pv-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.pv-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.pv-bar0{fill:var(--rule,#d6dcd8)}
+.pv-bar{fill:var(--faint,#7c8882)}
+.pv-barhot{fill:var(--crash,#be2a31)}
+.pv-hot{fill:var(--crash,#be2a31);font-weight:600}
+.pv-ln{stroke:var(--faint,#7c8882);fill:none;stroke-linecap:round}
+.pv-arrow{fill:var(--faint,#7c8882)}
+.pv-bg{fill:var(--surface,#ffffff)}
+.pv-warn{fill:var(--crash,#be2a31);font-size:11px;font-weight:600}
+</style>
+<rect class="pv-bg" x="0" y="0" width="536" height="114" rx="8"/>
+<path class="pv-ln" stroke-width="12.7" d="M324,42 H238.35000499436157 V42 H232.2"/>
+<path class="pv-arrow" d="M213,42 L236.1,27.6 L236.1,56.4 z"/>
+<text class="pv-t pv-mono" x="248.7" y="31.6">100.000 dòng</text>
+<g>
+<rect class="pv-box" x="16" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="24" y="29">Sort (Top N)</text>
+<rect class="pv-bar0" x="24" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-barhot" x="24" y="50" width="167.7" height="5" rx="2"/>
+<text class="pv-t pv-sm pv-hot" x="24" y="68">cost 93 % · đắt nhất plan</text>
+<text class="pv-t pv-sm" x="24" y="82">thực 50 / ước 100.000 dòng</text>
+</g>
+<g>
+<rect class="pv-ok" x="324" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="332" y="29">Index Seek</text>
+<text class="pv-t pv-mono" x="332" y="43">IX_COMPARE_STATUS_PAGE</text>
+<rect class="pv-bar0" x="332" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="332" y="50" width="12.3" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="332" y="68">cost 7 %</text>
+<text class="pv-t pv-sm" x="332" y="82">thực 100.000 / ước 100.000 dòng</text>
+<text class="pv-t pv-mono" x="332" y="96">seek: COMPARE_ID=930</text>
+</g>
+</svg>
+<!--/svg--></div><figcaption>Actual plan 07n3 — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> NAPAS_COMPARE_DETAIL 640 · CPU 17 ms · elapsed 20 ms · cost 8,1962 · Index Seek: ước 100.000 / thực 100.000 dòng</p><p class="v-note">Tắt row goal: optimizer tính đủ 100.000 dòng → seek IX_NAPAS_CMP_HDR + Sort, 640 reads, 20 ms.</p></section><section class="variant" id="v-07n4"><h4 class="v-t"><code>07n4</code> · NAPAS: ép IX_NAPAS_CMP_HDR</h4><pre><code class="language-sql">SELECT DETAIL_ID, RECONCILIATION_STATUS, VPB_DETAIL_ID,
+       MERCHANT_DETAIL_ID
+FROM recon.NAPAS_TRANSACTION_COMPARE_DETAIL WITH (INDEX(IX_NAPAS_CMP_HDR))
+WHERE COMPARE_ID IN (930)
+ORDER BY DETAIL_ID
+OFFSET 0 ROWS FETCH NEXT 50 ROWS ONLY
+OPTION (MAXDOP 1);</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-07n4.svg-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 844 228" width="844" height="228" role="img" aria-label="Execution plan 07n4" class="plan-svg">
+<style>
+.pv-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c)}
+.pv-op{font-size:12.5px;font-weight:600}
+.pv-sm{font-size:10.5px;fill:var(--muted,#57635d)}
+.pv-mono{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10px;fill:var(--muted,#57635d)}
+.pv-head{font-size:13px;font-weight:600}
+.pv-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.pv-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.pv-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.pv-bar0{fill:var(--rule,#d6dcd8)}
+.pv-bar{fill:var(--faint,#7c8882)}
+.pv-barhot{fill:var(--crash,#be2a31)}
+.pv-hot{fill:var(--crash,#be2a31);font-weight:600}
+.pv-ln{stroke:var(--faint,#7c8882);fill:none;stroke-linecap:round}
+.pv-arrow{fill:var(--faint,#7c8882)}
+.pv-bg{fill:var(--surface,#ffffff)}
+.pv-warn{fill:var(--crash,#be2a31);font-size:11px;font-weight:600}
+</style>
+<rect class="pv-bg" x="0" y="0" width="844" height="228" rx="8"/>
+<path class="pv-ln" stroke-width="5.1" d="M324,42 H234.56370570251264 V42 H222.7"/>
+<path class="pv-arrow" d="M213,42 L225.2,34.4 L225.2,49.6 z"/>
+<text class="pv-t pv-mono" x="241.1" y="35.4">50 dòng</text>
+<path class="pv-ln" stroke-width="5.1" d="M632,42 H542.5637057025126 V42 H530.7"/>
+<path class="pv-arrow" d="M521,42 L533.2,34.4 L533.2,49.6 z"/>
+<text class="pv-t pv-mono" x="549.1" y="35.4">50 dòng</text>
+<path class="pv-ln" stroke-width="5.1" d="M632,156 H542.5637057025126 V54 H530.7"/>
+<path class="pv-arrow" d="M521,54 L533.2,46.4 L533.2,61.6 z"/>
+<text class="pv-t pv-mono" x="549.1" y="149.4">50 dòng</text>
+<g>
+<rect class="pv-box" x="16" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="24" y="29">Top</text>
+<rect class="pv-bar0" x="24" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="24" y="50" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="24" y="68">cost &lt;1 %</text>
+<text class="pv-t pv-sm" x="24" y="82">thực 50 / ước 50 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="324" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="332" y="29">Nested Loops (Inner Join)</text>
+<rect class="pv-bar0" x="332" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="332" y="50" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="332" y="68">cost &lt;1 %</text>
+<text class="pv-t pv-sm" x="332" y="82">thực 50 / ước 50 dòng</text>
+</g>
+<g>
+<rect class="pv-ok" x="632" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="640" y="29">Index Seek</text>
+<text class="pv-t pv-mono" x="640" y="43">N_COMPARE_DETAIL.IX_N_CMP_HDR</text>
+<rect class="pv-bar0" x="640" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="640" y="50" width="3.7" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="640" y="68">cost 2 %</text>
+<text class="pv-t pv-sm" x="640" y="82">thực 50 / ước 50 dòng</text>
+<text class="pv-t pv-mono" x="640" y="96">seek: COMPARE_ID=930</text>
+</g>
+<g>
+<rect class="pv-comp" x="632" y="126" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="640" y="143">Key Lookup</text>
+<text class="pv-t pv-mono" x="640" y="157">PK_N_CMP_DETAIL</text>
+<rect class="pv-bar0" x="640" y="164" width="180" height="5" rx="2"/>
+<rect class="pv-barhot" x="640" y="164" width="176.1" height="5" rx="2"/>
+<text class="pv-t pv-sm pv-hot" x="640" y="182">cost 98 % · đắt nhất plan</text>
+<text class="pv-t pv-sm" x="640" y="196">thực 50 / ước 51,0 dòng</text>
+<text class="pv-t pv-mono" x="640" y="210">chạy 50 lần</text>
+</g>
+</svg>
+<!--/svg--></div><figcaption>Actual plan 07n4 — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> NAPAS_COMPARE_DETAIL 165 · CPU 1 ms · elapsed 0 ms · cost 0,1679 · Index Seek: ước 50 / thực 50 dòng</p><p class="v-note">Ép IX_NAPAS_CMP_HDR (COMPARE_ID): key đã theo DETAIL_ID trong mỗi COMPARE_ID, 50 Key Lookup, 165 reads.</p></section></div><p class="step">So sánh 07n3 ↔ 07n4</p><!--metrics:07n3,07n4--><div class="table-wrap"><table class="metrics"><thead><tr><th>Demo</th><th>Toán tử chính (từ gốc plan)</th><th>Logical reads</th><th>CPU ms</th><th>Elapsed ms</th><th>Dòng ước / thực</th><th>Cost ước tính</th></tr></thead><tbody><tr><td><code>07n3</code></td><td>Sort · Index Seek</td><td class="num">NAPAS_COMPARE_DETAIL 640</td><td class="num">17</td><td class="num">20</td><td class="num">100.000 / 50</td><td class="num">8,1962</td></tr><tr><td><code>07n4</code></td><td>Top · Nested Loops · Index Seek · Key Lookup</td><td class="num">NAPAS_COMPARE_DETAIL 165</td><td class="num">1</td><td class="num">0</td><td class="num">50 / 50</td><td class="num">0,1679</td></tr></tbody></table></div><!--/metrics--><p class="step">Bài học</p><p>Đổi ORDER BY không đủ khi query không lọc trạng thái: cần index (COMPARE_ID, DETAIL_ID) phủ đủ cột, hoặc tắt row goal cho query này.</p></div><aside class="callout warn"><span class="tag">Phát hiện cho service</span><p>Đổi ORDER BY không đủ khi query không lọc trạng thái. Cần index (COMPARE_ID, DETAIL_ID) phủ đủ cột, hoặc gợi ý tắt row goal cho query này. Đây là đề xuất, chưa đụng DB thật.</p></aside><h3 class="quiz-h">Tự kiểm tra</h3><div class="quiz"><details><summary>Vì sao đổi ORDER BY sang COMPARE_ID, DETAIL_ID không giúp ở bản sao?</summary><p>Không index nào vừa cho đúng thứ tự đó vừa phủ đủ cột: IX_COMPARE_STATUS_PAGE có STATUS chen giữa, IX_NAPAS_CMP_HDR thiếu cột nên cần lookup.</p></details><details><summary>Tắt row goal làm gì với ước tính?</summary><p>Optimizer tính chi phí cho toàn bộ dòng khớp (100.000) thay vì 50 dòng đầu, nên seek + Sort trở nên rẻ hơn scan dừng sớm.</p></details></div><p class="next">Tiếp theo: <a href="lesson-query-tuning-3-stats.html">Phần 3. Statistics, procedure, UDF, checklist →</a></p></article><aside class="toc" aria-label="Trên trang này"><h2>Trên trang này</h2><ol></ol></aside></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/sql.min.js"></script><script>window.hljs && hljs.highlightAll();</script><script src="assets/sqltuning.js"></script><script src="assets/sims.js"></script></body></html>

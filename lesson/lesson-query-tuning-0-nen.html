@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Một câu SQL chạy thế nào, và đọc các con số đo</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600&family=JetBrains+Mono:wght@400;600&display=swap&subset=vietnamese">
+<link rel="stylesheet" href="assets/lesson.css"><script src="assets/theme.js"></script><link rel="stylesheet" href="assets/sqltuning.css"></head>
+<body data-slug="sql-tuning-0"><header class="bar"><button class="nav-toggle" type="button" aria-expanded="false" aria-controls="course">Mục lục</button><a class="brand" href="lesson-query-tuning.html">Tuning query SQL Server <span>· Phần 0</span></a><span class="spacer"></span><button class="toc-btn" type="button" aria-expanded="false">Trên trang này</button><a class="back" href="lesson-query-tuning.html">Mục lục khoá →</a></header>
+<div class="shell"><nav class="course" id="course" aria-label="Các phần"><h2>Bài giảng</h2><ul><li><a href="lesson-query-tuning.html">Mục lục và cách đọc</a></li><li class="here"><a href="lesson-query-tuning-0-nen.html">Phần 0. Một câu SQL chạy thế nào</a></li><li><a href="lesson-query-tuning-1-index.html">Phần 1. Index từ bên trong</a></li><li><a href="lesson-query-tuning-2-plan.html">Phần 2. Optimizer và execution plan</a></li><li><a href="lesson-query-tuning-3-stats.html">Phần 3. Statistics, procedure, UDF, checklist</a></li></ul></nav><article>
+<p class="kicker"><b>Phần 0 / 3</b><span>SQL Server 2022 · T-SQL</span><span>Dữ liệu đối soát thật</span></p><h1>Một câu SQL chạy thế nào, và đọc các con số đo</h1><p class="lead">Trước khi vào page và index: một câu SQL đi qua những khối nào trong SQL Server, dữ liệu được đọc theo đơn vị nào, và logical reads, CPU, elapsed, cost, estimated rows nói lên điều gì.</p><div class="source">Mọi số đo chạy thật trên <b>bản sao dữ liệu đối soát</b> <code>TUNING_LAB.recon.*</code> (sao từ DB <code>RECONCILIATION</code>, SQL Server 2022 trên mini PC); bảng số đo sinh từ <code>lab/results/*.json</code>, plan từ <code>lab/plans/*.sqlplan</code>. Logical reads ổn định giữa các lần chạy; CPU/elapsed dao động theo tải máy dùng chung. Không có giá trị nghiệp vụ từng dòng trong bài: mã giao dịch hiển thị dạng <code>FT26…***</code>.</div><div class="tldr"><p class="tldr-t">Tóm tắt phần này</p><ul><li>Một câu SQL đi qua parse → optimizer (dựa vào statistics, plan cache) → execution engine → storage engine → buffer pool; mỗi phần của bài học một khối.</li><li>Đơn vị đọc là page 8 KB. Logical reads đếm số lần đọc page trong buffer pool (một page có thể bị đọc nhiều lần); physical reads chỉ khi page chưa có trong RAM.</li><li>CPU time, elapsed time, estimated cost và estimated/actual rows trả lời những câu hỏi khác nhau — đọc đúng từng số trước khi kết luận query nhanh hay chậm.</li></ul></div><h2 id="cau-hoi-mo-dau">Câu hỏi mở đầu: 3 page hay 27.029 page?</h2><p>Hai câu dưới chạy trên cùng bảng chi tiết đối soát 620.004 dòng, cùng trả về một con số. Câu thứ nhất lọc theo khoá chính, câu thứ hai lọc theo ngày giao dịch.</p><pre><code class="language-sql">SELECT DETAIL_ID, COMPARE_ID, RECONCILIATION_STATUS, ORG_TRANS_AMOUNT
+FROM recon.TRANSACTION_COMPARE_DETAIL
+WHERE DETAIL_ID = 1000;</code></pre><pre><code class="language-sql">SELECT COUNT(*) AS n, SUM(ORG_TRANS_AMOUNT) AS amount
+FROM recon.TRANSACTION_COMPARE_DETAIL
+WHERE ORG_TRANS_DATE &gt;= &#x27;2026-07-13&#x27;
+  AND ORG_TRANS_DATE &lt; &#x27;2026-07-14&#x27;;</code></pre><div class="predict"><p class="step">Đoán trước</p><p>Mỗi câu đọc bao nhiêu page 8 KB? Câu nào nhanh hơn, và nhanh hơn bao nhiêu lần?</p><details><summary>Xem kết quả</summary><p><b>3 page</b> và <b>27.029 page</b> — gấp 9.010 lần. Hai câu khác nhau về điều kiện và mục đích, nên đây không phải phép so “seek tốt, scan xấu”; nó là câu hỏi mà cả bài sẽ trả lời:</p><ul><li>SQL Server lưu dữ liệu ở đâu, đọc theo đơn vị nào? — mục dưới và <a href="lesson-query-tuning-1-index.html#page-8kb">Phần 1</a></li><li>Index giúp tìm đúng page thế nào? — <a href="lesson-query-tuning-1-index.html#b-tree">Phần 1 › B-tree</a></li><li>Vì sao có index mà SQL Server vẫn không dùng? — <a href="lesson-query-tuning-1-index.html#tipping-point">tipping point</a>, <a href="lesson-query-tuning-2-plan.html#sargability">SARGability</a></li><li>Ai quyết định cách đọc, dựa vào đâu? — <a href="lesson-query-tuning-2-plan.html#optimizer-cardinality">Phần 2</a>, <a href="lesson-query-tuning-3-stats.html#statistics">Phần 3</a></li></ul><!--metrics:02a,02b--><div class="table-wrap"><table class="metrics"><thead><tr><th>Demo</th><th>Toán tử chính (từ gốc plan)</th><th>Logical reads</th><th>CPU ms</th><th>Elapsed ms</th><th>Dòng ước / thực</th><th>Cost ước tính</th></tr></thead><tbody><tr><td><code>02a</code></td><td>Clustered Index Seek</td><td class="num">COMPARE_DETAIL 3</td><td class="num">0</td><td class="num">0</td><td class="num">1 / 1</td><td class="num">0,0033</td></tr><tr><td><code>02b</code></td><td>Stream Aggregate · Parallelism · Clustered Index Scan</td><td class="num">COMPARE_DETAIL 27.029</td><td class="num">115</td><td class="num">20</td><td class="num">5.013 / 10.000</td><td class="num">19,2314</td></tr></tbody></table></div><!--/metrics--><figure><div class="canvas"><!--svg:assets/fig-seek-scan.svg-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 250" role="img" aria-labelledby="fig-seek-scan-t">
+<title id="fig-seek-scan-t">Seek đi từ root xuống một page lá; scan đọc lần lượt mọi page lá</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-seek-scan-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-seek-scan-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-seek-scan-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-seek-scan-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="760" height="250" rx="8"/>
+<text class="c-t c-b" x="16" y="24" text-anchor="start">Seek vs Scan trên recon.TRANSACTION_COMPARE_DETAIL (620.004 dòng)</text>
+<rect class="c-ok" x="20" y="44" width="350" height="190" rx="6"/>
+<text class="c-t c-b" x="195" y="64" text-anchor="middle">Clustered Index Seek (02a)</text>
+<rect class="c-box" x="155.0" y="84" width="80" height="26" rx="3"/>
+<text class="c-t c-m" x="195" y="101" text-anchor="middle">root</text>
+<rect class="c-box" x="135.0" y="124" width="120" height="26" rx="3"/>
+<text class="c-t c-m" x="195" y="141" text-anchor="middle">tầng 1</text>
+<path class="c-lok" d="M195,110 L195,122" marker-end="url(#fig-seek-scan-ok)"/>
+<rect class="c-box" x="95.0" y="164" width="200" height="26" rx="3"/>
+<text class="c-t c-m" x="195" y="181" text-anchor="middle">page lá chứa 1000</text>
+<path class="c-lok" d="M195,150 L195,162" marker-end="url(#fig-seek-scan-ok)"/>
+<text class="c-t c-s" x="195" y="216" text-anchor="middle">WHERE DETAIL_ID = 1000 → 3 logical reads</text>
+<rect class="c-comp" x="390" y="44" width="350" height="190" rx="6"/>
+<text class="c-t c-b" x="565" y="64" text-anchor="middle">Clustered Index Scan (02b, 03t_*_scan)</text>
+<rect class="c-box" x="404.0" y="120" width="20" height="30" rx="2"/>
+<rect class="c-box" x="427.5" y="120" width="20" height="30" rx="2"/>
+<rect class="c-box" x="451.0" y="120" width="20" height="30" rx="2"/>
+<rect class="c-box" x="474.5" y="120" width="20" height="30" rx="2"/>
+<rect class="c-box" x="498.0" y="120" width="20" height="30" rx="2"/>
+<rect class="c-box" x="521.5" y="120" width="20" height="30" rx="2"/>
+<rect class="c-box" x="545.0" y="120" width="20" height="30" rx="2"/>
+<rect class="c-box" x="568.5" y="120" width="20" height="30" rx="2"/>
+<rect class="c-box" x="592.0" y="120" width="20" height="30" rx="2"/>
+<rect class="c-box" x="615.5" y="120" width="20" height="30" rx="2"/>
+<rect class="c-box" x="639.0" y="120" width="20" height="30" rx="2"/>
+<rect class="c-box" x="662.5" y="120" width="20" height="30" rx="2"/>
+<rect class="c-box" x="686.0" y="120" width="20" height="30" rx="2"/>
+<rect class="c-box" x="709.5" y="120" width="20" height="30" rx="2"/>
+<path class="c-lcomp" d="M404,165 L726,165" marker-end="url(#fig-seek-scan-comp)"/>
+<text class="c-t c-s" x="565" y="104" text-anchor="middle">đọc mọi page lá theo chuỗi Next</text>
+<text class="c-t c-s" x="565" y="196" text-anchor="middle">lọc ORG_TRANS_DATE (chưa có index) → 25.770 reads</text>
+<text class="c-t c-s" x="565" y="214" text-anchor="middle">(bản parallel 02b: 27.029 reads, 16 thread)</text>
+</svg>
+<!--/svg--></div><figcaption>Seek đi theo cây (vài page), scan đọc mọi page lá — nguồn gốc của 3 và 27.029.</figcaption></figure></details></div><h2 id="hanh-trinh">Hành trình của một câu SQL</h2><p>Service Spring Boot gửi câu SQL và tham số qua JDBC. Bên trong SQL Server, câu đó đi qua các khối dưới đây. Bài học từng khối một, nên hình này là bản đồ để biết mình đang ở đâu.</p><figure><div class="canvas"><!--svg:assets/fig-journey.svg-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 376" role="img" aria-labelledby="fig-journey-t">
+<title id="fig-journey-t">Hành trình một câu SQL: ứng dụng gửi câu lệnh, optimizer chọn plan dựa vào statistics và plan cache, execution engine chạy plan, storage engine đọc page qua buffer pool</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-journey-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-journey-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-journey-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-journey-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="760" height="376" rx="8"/>
+<text class="c-t c-b" x="16" y="22" text-anchor="start">Một câu SELECT đi qua những khối nào trong SQL Server (mô hình đơn giản hoá)</text>
+<rect class="c-box" x="20" y="46" width="165" height="84" rx="6"/>
+<text class="c-t c-b" x="32" y="68" text-anchor="start">Ứng dụng</text>
+<text class="c-t c-s" x="32" y="89" text-anchor="start">Spring Boot + JDBC</text>
+<text class="c-t c-s" x="32" y="105" text-anchor="start">gửi SQL + tham số</text>
+<rect class="c-box" x="205" y="46" width="165" height="84" rx="6"/>
+<text class="c-t c-b" x="217" y="68" text-anchor="start">Parse + bind</text>
+<text class="c-t c-s" x="217" y="89" text-anchor="start">cú pháp, tên bảng,</text>
+<text class="c-t c-s" x="217" y="105" text-anchor="start">cột, kiểu dữ liệu</text>
+<rect class="c-comp" x="390" y="46" width="165" height="84" rx="6"/>
+<text class="c-t c-b" x="402" y="68" text-anchor="start">Query optimizer</text>
+<text class="c-t c-s" x="402" y="89" text-anchor="start">ước số dòng → cost</text>
+<text class="c-t c-s" x="402" y="105" text-anchor="start">→ chọn plan</text>
+<text class="c-t c-m" x="555" y="41" text-anchor="end">Phần 2</text>
+<rect class="c-comp" x="575" y="46" width="165" height="84" rx="6"/>
+<text class="c-t c-b" x="587" y="68" text-anchor="start">Execution engine</text>
+<text class="c-t c-s" x="587" y="89" text-anchor="start">chạy từng toán tử</text>
+<text class="c-t c-s" x="587" y="105" text-anchor="start">theo plan</text>
+<text class="c-t c-m" x="740" y="41" text-anchor="end">Phần 2</text>
+<path class="c-lok" d="M185,88 L203,88" marker-end="url(#fig-journey-ok)"/>
+<path class="c-lok" d="M370,88 L388,88" marker-end="url(#fig-journey-ok)"/>
+<path class="c-lok" d="M555,88 L573,88" marker-end="url(#fig-journey-ok)"/>
+<rect class="c-box" x="330" y="160" width="150" height="56" rx="6"/>
+<text class="c-t c-b" x="342" y="181" text-anchor="start">Statistics</text>
+<text class="c-t c-m" x="480" y="155" text-anchor="end">Phần 3</text>
+<text class="c-t c-s" x="342" y="202" text-anchor="start">phân bố giá trị cột</text>
+<rect class="c-box" x="500" y="160" width="150" height="56" rx="6"/>
+<text class="c-t c-b" x="512" y="181" text-anchor="start">Plan cache</text>
+<text class="c-t c-m" x="650" y="155" text-anchor="end">Phần 3</text>
+<text class="c-t c-s" x="512" y="202" text-anchor="start">plan đã compile</text>
+<path class="c-ln" d="M420,160 L440,132" marker-end="url(#fig-journey-faint)"/>
+<path class="c-ln" d="M560,160 L520,132" marker-end="url(#fig-journey-faint)"/>
+<rect class="c-ok" x="575" y="248" width="165" height="84" rx="6"/>
+<text class="c-t c-b" x="587" y="270" text-anchor="start">Storage engine</text>
+<text class="c-t c-s" x="587" y="291" text-anchor="start">seek, scan, lookup</text>
+<text class="c-t c-s" x="587" y="307" text-anchor="start">trên B-tree</text>
+<text class="c-t c-m" x="740" y="243" text-anchor="end">Phần 1</text>
+<rect class="c-ok" x="390" y="248" width="165" height="84" rx="6"/>
+<text class="c-t c-b" x="402" y="270" text-anchor="start">Buffer pool (RAM)</text>
+<text class="c-t c-s" x="402" y="291" text-anchor="start">page 8 KB đã nạp</text>
+<text class="c-t c-s" x="402" y="307" text-anchor="start">→ logical read</text>
+<text class="c-t c-m" x="555" y="243" text-anchor="end">Phần 0–1</text>
+<rect class="c-box" x="205" y="248" width="165" height="84" rx="6"/>
+<text class="c-t c-b" x="217" y="270" text-anchor="start">Data file (đĩa)</text>
+<text class="c-t c-s" x="217" y="291" text-anchor="start">page chưa có trong RAM</text>
+<text class="c-t c-s" x="217" y="307" text-anchor="start">→ physical read</text>
+<text class="c-t c-m" x="370" y="243" text-anchor="end">Phần 0</text>
+<path class="c-lok" d="M657,130 L657,246" marker-end="url(#fig-journey-ok)"/>
+<path class="c-lok" d="M575,290 L557,290" marker-end="url(#fig-journey-ok)"/>
+<path class="c-ln" d="M390,290 L372,290" marker-end="url(#fig-journey-faint)"/>
+<text class="c-t c-s" x="20" y="270" text-anchor="start">Kết quả đi ngược lại:</text>
+<text class="c-t c-s" x="20" y="289" text-anchor="start">toán tử → ứng dụng</text>
+<text class="c-t c-s" x="20" y="358" text-anchor="start">Logical reads đếm số lần đọc page trong buffer pool; physical reads chỉ xảy ra khi page chưa nằm trong RAM.</text>
+</svg>
+<!--/svg--></div><figcaption>Mô hình đơn giản hoá: Phần 1 học storage engine và index, Phần 2 học optimizer và plan, Phần 3 học statistics và plan cache — đầu vào của optimizer.</figcaption></figure><ol><li><b>Parse + bind</b>: kiểm cú pháp, tìm bảng, cột, kiểu dữ liệu. Lỗi “Invalid column name” sinh ra ở đây.</li><li><b>Query optimizer</b>: <i>chưa chạy gì cả</i>. Nó ước mỗi bước sẽ có bao nhiêu dòng (dựa vào <b>statistics</b>), tính cost cho các cách làm, chọn cách rẻ nhất — đó là <b>execution plan</b>. Plan được lưu vào <b>plan cache</b> để lần sau khỏi compile lại.</li><li><b>Execution engine</b>: chạy plan, mỗi toán tử (Index Seek, Nested Loops, Sort…) kéo dòng từ toán tử con.</li><li><b>Storage engine</b>: thực hiện seek, scan, lookup trên B-tree của index; mọi lần đọc đi qua <b>buffer pool</b>.</li></ol><p>Hai giai đoạn này tách biệt là chìa khoá của cả bài: <b>quyết định cách chạy</b> (dựa vào ước tính) và <b>chạy thật</b> (trên dữ liệu thật). Vì vậy index đúng mà plan vẫn tệ được, cost ước tính thấp mà chạy vẫn lâu được, và cùng một câu có thể nhanh với tham số này, chậm với tham số khác.</p><h3 class="quiz-h">Tự kiểm tra</h3><div class="quiz"><details><summary>Optimizer có chạy thử query để biết số dòng không?</summary><p>Không. Nó ước từ statistics; chạy thật là việc của execution engine, sau khi plan đã chọn xong.</p></details><details><summary>Lần chạy thứ hai của cùng một câu có qua optimizer không?</summary><p>Thường là không: plan lấy từ plan cache (trừ khi plan bị đẩy ra, stats đổi, hoặc có RECOMPILE).</p></details></div><h2 id="buffer-pool">Page, buffer pool và data file</h2><p>Dữ liệu nằm trong data file trên đĩa, chia thành <b>page</b> 8 KB. Muốn đọc một dòng, SQL Server phải có page chứa nó trong <b>buffer pool</b> (vùng RAM). Mỗi lần một toán tử cần một page, đó là một <b>logical read</b>. Nếu page chưa có trong RAM thì phải đọc từ đĩa trước — <b>physical read</b>. Khi scan, SQL Server đoán trước các page sắp cần và nạp sẵn theo khối — <b>read-ahead</b>.</p><figure><div class="canvas"><!--svg:assets/fig-extent.svg-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 220" role="img" aria-labelledby="fig-extent-t">
+<title id="fig-extent-t">Extent = 8 page liền nhau (64 KB); trang IAM ghi extent nào thuộc index nào</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-extent-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-extent-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-extent-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-extent-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="760" height="220" rx="8"/>
+<text class="c-t c-b" x="16" y="24" text-anchor="start">Page gom thành extent; IAM cho biết extent nào thuộc index nào</text>
+<rect class="c-ok" x="20" y="44" width="34" height="34" rx="3"/>
+<rect class="c-ok" x="58" y="44" width="34" height="34" rx="3"/>
+<rect class="c-ok" x="96" y="44" width="34" height="34" rx="3"/>
+<rect class="c-ok" x="134" y="44" width="34" height="34" rx="3"/>
+<rect class="c-ok" x="20" y="82" width="34" height="34" rx="3"/>
+<rect class="c-ok" x="58" y="82" width="34" height="34" rx="3"/>
+<rect class="c-ok" x="96" y="82" width="34" height="34" rx="3"/>
+<rect class="c-ok" x="134" y="82" width="34" height="34" rx="3"/>
+<text class="c-t c-s" x="96" y="136" text-anchor="middle">extent 0: 8 page = 64 KB</text>
+<rect class="c-ok" x="190" y="44" width="34" height="34" rx="3"/>
+<rect class="c-ok" x="228" y="44" width="34" height="34" rx="3"/>
+<rect class="c-ok" x="266" y="44" width="34" height="34" rx="3"/>
+<rect class="c-ok" x="304" y="44" width="34" height="34" rx="3"/>
+<rect class="c-ok" x="190" y="82" width="34" height="34" rx="3"/>
+<rect class="c-ok" x="228" y="82" width="34" height="34" rx="3"/>
+<rect class="c-ok" x="266" y="82" width="34" height="34" rx="3"/>
+<rect class="c-ok" x="304" y="82" width="34" height="34" rx="3"/>
+<text class="c-t c-s" x="266" y="136" text-anchor="middle">extent 1: 8 page = 64 KB</text>
+<rect class="c-box" x="360" y="44" width="34" height="34" rx="3"/>
+<rect class="c-box" x="398" y="44" width="34" height="34" rx="3"/>
+<rect class="c-box" x="436" y="44" width="34" height="34" rx="3"/>
+<rect class="c-box" x="474" y="44" width="34" height="34" rx="3"/>
+<rect class="c-box" x="360" y="82" width="34" height="34" rx="3"/>
+<rect class="c-box" x="398" y="82" width="34" height="34" rx="3"/>
+<rect class="c-box" x="436" y="82" width="34" height="34" rx="3"/>
+<rect class="c-box" x="474" y="82" width="34" height="34" rx="3"/>
+<text class="c-t c-s" x="436" y="136" text-anchor="middle">extent 2: 8 page = 64 KB</text>
+<rect class="c-comp" x="540" y="44" width="200" height="76" rx="6"/>
+<text class="c-t c-m" x="552" y="64" text-anchor="start">IAM page: bitmap extent</text>
+<text class="c-t c-m" x="552" y="82" text-anchor="start">extent 0 ✓  extent 1 ✓  extent 2 ✗</text>
+<text class="c-t c-m" x="552" y="100" text-anchor="start">→ thuộc PK_TRANSACTION_…</text>
+<text class="c-t c-s" x="20" y="166" text-anchor="start">Leaf level PK_TRANSACTION_COMPARE_DETAIL: 25.713 page ≈ 3.214 extent ≈ 201 MB.</text>
+<text class="c-t c-s" x="20" y="184" text-anchor="start">Scan theo thứ tự cấp phát đọc từng extent 64 KB (read-ahead); seek thì vẫn đi theo B-tree từng page.</text>
+</svg>
+<!--/svg--></div><figcaption>Page 8 KB là đơn vị đọc; 8 page liền nhau là một extent — khối mà read-ahead thường nạp một lần.</figcaption></figure><ul><li>Lần đầu chạy 03a (tìm một mã giao dịch) trên cache lạnh: 6 logical reads, trong đó 3 page phải đọc từ đĩa.</li><li>Scan cả bảng ở 05a: 25.770 logical reads, 7.826 page được nạp trước bằng read-ahead.</li><li>Logical reads là số <b>lượt</b> đọc page, không phải số page khác nhau. 05a2 ép 580.201 Key Lookup: <b>1.778.318</b> logical reads, trong khi cả bảng chỉ có 25.770 page — mỗi lookup đi lại 3 page của cây, cùng một page bị đọc nhiều lần.</li></ul><aside class="callout warn"><span class="tag">Hiểu lầm thường gặp</span><p>“Logical reads không tốn gì vì đọc từ RAM.” — Mỗi lượt vẫn tốn CPU (khoá page, tìm trong page). 1,7 triệu lượt đọc RAM của 05a2 tốn CPU 514 ms, so với 101 ms của scan.</p></aside><h3 class="quiz-h">Tự kiểm tra</h3><div class="quiz"><details><summary>Chạy cùng một câu hai lần liền, physical reads lần hai thường bằng bao nhiêu? Logical reads thì sao?</summary><p>Physical thường về 0 vì page đã nằm trong buffer pool; logical reads giữ nguyên vì plan vẫn đọc đúng chừng ấy page.</p></details><details><summary>Vì sao logical reads có thể lớn hơn số page của bảng?</summary><p>Vì nó đếm lượt đọc: Key Lookup hay Nested Loops đọc lại cùng một page nhiều lần.</p></details></div><h2 id="chi-so-do">Đọc các con số đo trước khi dùng</h2><p>Cả bài dùng <code>SET STATISTICS IO, TIME ON</code> và actual execution plan. Mỗi con số trả lời một câu hỏi khác nhau:</p><div class="table-wrap"><table class=""><thead><tr><th>Con số</th><th>Nghĩa</th><th>Ví dụ trong lab</th></tr></thead><tbody><tr><td>Logical reads</td><td>số lượt đọc page qua buffer pool</td><td>02a: 3; 02b: 27.029</td></tr><tr><td>Physical reads</td><td>số page phải đọc từ đĩa vì chưa có trong RAM</td><td>03a cache lạnh: 3</td></tr><tr><td>Read-ahead reads</td><td>số page được nạp trước để phục vụ scan</td><td>05a: 7.826</td></tr><tr><td>CPU time</td><td>tổng thời gian CPU của mọi thread</td><td>02b: 115 ms trên 16 thread</td></tr><tr><td>Elapsed time</td><td>thời gian thật từ lúc bắt đầu tới lúc xong</td><td>02b: 20 ms — nhỏ hơn CPU vì chạy song song; 02c: CPU 19 ms, elapsed 48 ms — phần còn lại là chờ</td></tr><tr><td>Estimated cost</td><td>chi phí optimizer <i>ước</i>, đơn vị trừu tượng, không phải giây</td><td>02a: 0,0033; 02b: 19,2</td></tr><tr><td>Estimated / actual rows</td><td>optimizer đoán bao nhiêu dòng / thật sự bao nhiêu</td><td>13m: ước 5.794 / thực 500.000 (Phần 3)</td></tr><tr><td>Actual rows read</td><td>số dòng phải đọc để ra số dòng trả về</td><td>13n: đọc 620.004, trả 4</td></tr></tbody></table></div><p>Quy ước của bài: so <b>logical reads</b> trước — ổn định giữa các lần chạy. CPU và elapsed dao động theo tải của máy dùng chung, nên chỉ dùng khi chênh lệch lớn, hoặc khi reads giống nhau mà thời gian khác nhau (UDF ở Phần 3). Elapsed cao mà CPU và reads thấp thì query đang <b>chờ</b> (lock, I/O, bộ nhớ) — không phải chuyện index.</p><h3 class="quiz-h">Tự kiểm tra</h3><div class="quiz"><details><summary>CPU time lớn hơn elapsed time có vô lý không?</summary><p>Không: parallel plan cộng CPU của mọi thread. 02b: CPU 115 ms, elapsed 20 ms trên 16 thread.</p></details><details><summary>Cost 0,5 có nghĩa là query chạy nửa giây không?</summary><p>Không. Cost là đơn vị của cost model, chỉ dùng để so các plan với nhau.</p></details></div><p class="next">Tiếp theo: <a href="lesson-query-tuning-1-index.html">Phần 1. Index từ bên trong →</a></p></article><aside class="toc" aria-label="Trên trang này"><h2>Trên trang này</h2><ol></ol></aside></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/sql.min.js"></script><script>window.hljs && hljs.highlightAll();</script><script src="assets/sqltuning.js"></script><script src="assets/sims.js"></script></body></html>
