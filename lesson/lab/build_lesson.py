@@ -809,6 +809,24 @@ p2 += h2("join-vat-ly", "Các thuật toán join vật lý", "3:27:07,3:33:58,3:
 p2 += ('<p>Cùng một <code>JOIN</code> logic, engine có ba thuật toán: <b>Nested Loops</b> (mỗi dòng ngoài → tìm bên trong, hợp ít dòng + bên trong có index), '
        '<b>Hash Match</b> (dựng hash table từ phía nhỏ — build — rồi dò bằng phía kia — probe; hợp nhiều dòng chưa sắp, cần bộ nhớ), '
        '<b>Merge Join</b> (hai phía đã sắp theo join key, đọc cả hai cùng lúc trong một lượt). SQL Server 2017+ còn có <b>Adaptive Join</b>: quyết định Hash hay Loops lúc chạy theo số dòng thật.</p>')
+_r10 = lambda lab, t: RES[lab]["tables"][t]["logical_reads"]
+_per_seek = vn(_r10("10c", "TRANSACTION_VPB_DETAIL") / 500000, 2)
+p2 += ('<p><b>Độ phức tạp</b>, với <i>N</i> = số dòng phía ngoài (outer, hoặc build của Hash), <i>M</i> = số dòng phía trong (inner, hoặc probe). '
+       'Cơ số log của B+ tree là số key trên một page (hàng trăm), nên log<sub>fanout</sub> M chỉ là <b>3–4</b> với bảng vài trăm nghìn tới vài triệu dòng — đúng bằng số tầng cây ở Phần 1.</p>')
+p2 += table(["Thuật toán", "Thời gian", "Bộ nhớ thêm", "Điều kiện", "Số đo trong lab"], [
+    ["Nested Loops, bên trong <b>có index</b>", "O(N · log M)", "O(1)", "N nhỏ",
+     f'10c: N = 500.000 dòng → {vn(_r10("10c", "TRANSACTION_VPB_DETAIL"))} reads ở VPB = {_per_seek} page mỗi seek (độ sâu cây); 10a: N = 50 → {N("10a")} reads'],
+    ["Nested Loops, bên trong <b>không có index</b>", "O(N · M)", "O(1)", "gần như không bao giờ đáng chọn",
+     "không đo: 500.000 × 616.603 ≈ 3·10<sup>11</sup> lần so; optimizer sẽ chọn Hash hoặc dựng index spool tạm thay vì vậy"],
+    ["Merge Join, hai phía <b>đã sắp</b> theo join key", "O(N + M)", "O(1) (nhiều-nhiều: worktable)", "có index cùng thứ tự ở cả hai phía",
+     f'10e: mỗi bảng đọc một lượt ({vn(_r10("10e", "TRANSACTION_COMPARE_DETAIL"))} + {vn(_r10("10e", "TRANSACTION_VPB_DETAIL"))} reads), grant {vn(RES["10e"]["plans"][0]["memory_grant_kb"] / 1024, 1)} MB'],
+    ["Merge Join, phải <b>sort trước</b>", "O(N log N + M log M)", "O(N + M) cho sort", "lúc này thường thua Hash", "chi phí Sort xem demo 18"],
+    ["Hash Match (Hash Join)", "O(N + M)", "O(N): hash table của phía build (phía nhỏ)", "nhiều dòng, chưa sắp, có bộ nhớ",
+     f'10f: cùng reads với 10e, nhưng grant {vn(RES["10f"]["plans"][0]["memory_grant_kb"] / 1024, 1)} MB; 10b: cấp {vn(RES["10b"]["plans"][0]["memory_grant_kb"] / 1024, 1)} MB']])
+p2 += ('<p>Đọc bảng theo cách của dân thuật toán: <b>Nested Loops có index</b> là “N lần tìm nhị phân” — rẻ khi N nhỏ, nhưng tuyến tính theo N nên N = 500.000 thành 1,5 triệu page; '
+       '<b>Hash</b> và <b>Merge</b> là tuyến tính theo N + M — mỗi bảng đọc đúng một lượt, bất kể khớp bao nhiêu dòng. '
+       'Điểm hoà giữa hai nhóm: N · log M ≈ N + M, tức khi N vượt cỡ M / log M (vài phần trăm của M) thì Hash/Merge rẻ hơn — cùng logic với tipping point của Key Lookup. '
+       'Big-O bỏ qua hằng số, nên còn hai điều nó không nói: Hash tốn <b>bộ nhớ</b> (memory grant, spill nếu ước sai) và mỗi seek của Loops là truy cập ngẫu nhiên, còn scan của Hash/Merge là đọc tuần tự.</p>')
 p2 += fig("fig-joins", "Ba kiểu join trên join chi tiết ⋈ VPB ⋈ Merchant.")
 p2 += demo("Join chi tiết với hai phía nguồn cho 50 dòng, cho cả lần đối soát 760 (500.000 dòng, như xuất Excel), ép Loops, và join toàn bảng khi hai phía đã sắp (index lab <code>lab_ix_cmp_vpb (VPB_DETAIL_ID)</code>).",
            [("10a", f'50 dòng → Nested Loops, mỗi dòng một seek PK hai phía: {N("10a")} reads.'),
@@ -819,7 +837,8 @@ p2 += demo("Join chi tiết với hai phía nguồn cho 50 dòng, cho cả lần
             ("10f", f'Ép Hash cùng dữ liệu: {T("10f")} ms. <b>Hash nhanh hơn Merge trên dữ liệu này.</b>')],
            "Không có join “tốt nhất”: Loops cho vài trăm dòng, Hash cho hàng trăm nghìn. Plan sai join thường vì ước sai số dòng — sửa ước tính, đừng ép hint.",
            pairs=[("10b", "10c"), ("10e", "10f")])
-p2 += quiz([("Vì sao ép LOOP JOIN cho 500.000 dòng chậm?", "Mỗi dòng ngoài là một seek 3 page vào mỗi bảng: ~1 triệu seek ≈ 3 triệu page, so với một lượt scan ~24.000 page."),
+p2 += quiz([("Theo Big-O, khi nào Nested Loops (có index) thắng Hash Join?", "Khi N · log M < N + M, tức N nhỏ so với M: vài chục, vài nghìn dòng ngoài với bảng trong hàng trăm nghìn dòng (10a, 10d). Khi N lên tới cỡ M (10c), Loops đọc gấp " + vn(sum(v["logical_reads"] for v in RES["10c"]["tables"].values()) / sum(v["logical_reads"] for v in RES["10b"]["tables"].values())) + " lần Hash (10b)."),
+            ("Vì sao ép LOOP JOIN cho 500.000 dòng chậm?", "Mỗi dòng ngoài là một seek 3 page vào mỗi bảng: ~1 triệu seek ≈ 3 triệu page, so với một lượt scan ~24.000 page."),
             ("Hash Match cần gì mà Nested Loops không cần?", "Memory grant cho hash table; thiếu thì tràn xuống tempdb (spill).")])
 
 p2 += h2("aggregate", "Thuật toán gom nhóm: Hash Aggregate và Stream Aggregate", "3:48:26,3:56:54")
