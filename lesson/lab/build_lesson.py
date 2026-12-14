@@ -476,6 +476,18 @@ p1 += (f'<p><b>3. Xoá và dọn chỗ (compaction) — bổ sung, đính chính
        f'(<code>m_freeData</code> {G["01g4"][8]} → {G["01g5"][8]}). Chỉ <b>heap</b> mới để lại slot rỗng (offset 0): xoá slot 3 trên bản sao heap thì <code>m_slotCnt</code> vẫn {G["01h1"][5]}, '
        f'<code>m_ghostRecCnt</code> {G["01h1"][6]}, <code>m_freeCnt</code> {G["01h0"][7]} → {G["01h1"][7]}.</p>')
 p1 += fig("fig-slot-delete", "Ý 3 (đo thật, demo 01g/01h): ghost record → ghost cleanup → compaction; heap để lại slot rỗng.")
+p1 += ('<p><b>Compaction có làm non-clustered index trỏ sai không?</b> Không, vì không index nào lưu <i>offset byte</i> của dòng. '
+       'Slot array chính là lớp gián tiếp cho phép dời dòng: thứ bên ngoài trỏ tới (nếu có) là <b>số thứ tự slot</b>, còn offset nằm bên trong slot thì đổi thoải mái.</p>')
+p1 += table(["", "Non-clustered index lưu gì để quay về dòng", "Compaction (dời dòng trong page)", "Dòng phải sang page khác"], [
+    ["Bảng có clustered index (như bảng đối soát)", "giá trị <b>clustered key</b> (DETAIL_ID), không lưu vị trí",
+     "không ảnh hưởng: Key Lookup tìm theo key từ gốc cây", "không ảnh hưởng, kể cả page split; cái giá là mỗi Key Lookup đi lại ~3 page (04e)"],
+    ["Heap", "<b>RID</b> = (file:page:<b>số slot</b>) — số thứ tự slot, không phải offset",
+     "không ảnh hưởng: số slot giữ nguyên, chỉ offset trong slot đổi", "để lại <b>forwarding stub</b> ở RID cũ trỏ sang chỗ mới; RID vẫn đúng nhưng tốn thêm một lượt đọc (forwarded fetch)"]])
+p1 += ('<p>Hệ quả: trên page của <b>index</b>, số slot được phép đổi (chèn 45 vào giữa thì dòng 52 từ Slot[1] thành Slot[2]) vì không ai giữ số slot đó. '
+       'Trên <b>heap</b> thì không: xoá dòng chỉ để slot rỗng (offset 0) chứ không đánh lại số, vì RID của các non-clustered index đang giữ số slot. '
+       'Nguồn: <a href="https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-index-design-guide?view=sql-server-ver16" target="_blank" rel="noopener">Index architecture and design guide</a> '
+       '(row locator là clustered key hoặc RID gồm file, page, số dòng trong page); '
+       '<a href="https://learn.microsoft.com/en-us/sql/relational-databases/indexes/heaps-tables-without-clustered-indexes?view=sql-server-ver16" target="_blank" rel="noopener">Heaps</a> (forwarding pointer khi dòng phải dời).</p>')
 p1 += code("""-- demo 01g (rút gọn): đọc header + slot array bằng DBCC PAGE ... WITH TABLERESULTS, trên bản sao lab.page_demo
 BEGIN TRAN;
 DELETE lab.page_demo WHERE DETAIL_ID IN (@k1, @k2, @k3);   -- slot 5, 10, 15 của page
@@ -493,7 +505,9 @@ p1 += quiz([("Vì sao không lưu dòng theo đúng thứ tự key trong vùng d
             ("Sau DELETE đã commit, m_freeCnt có tăng ngay không?",
              f"Không ngay. Dòng thành ghost; demo 01g3 ngay sau commit vẫn m_ghostRecCnt {G['01g3'][6]}. Ghost cleanup chạy nền mới trả chỗ (~{GWAIT} s)."),
             ("Vì sao heap không “dồn số slot” sau khi xoá?",
-             "Index non-clustered trên heap trỏ tới dòng bằng RID = (file:page:slot). Đánh lại số slot sẽ làm mọi RID trỏ sai.")])
+             "Index non-clustered trên heap trỏ tới dòng bằng RID = (file:page:số slot). Đánh lại số slot sẽ làm mọi RID trỏ sai."),
+            ("Compaction dời dòng sang byte khác — vì sao RID và Key Lookup vẫn đúng?",
+             "RID giữ số slot chứ không giữ offset; compaction chỉ sửa offset bên trong slot. Bảng có clustered index thì non-clustered lưu clustered key, nên tìm lại theo key, không phụ thuộc vị trí.")])
 
 # ---- Extent & IAM
 p1 += h2("extent-iam", "Cấp phát không gian: extent và IAM", extra=True)
