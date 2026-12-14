@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" role="img" aria-labelledby="fig-joins-t">
+<title id="fig-joins-t">Ba kiểu join vật lý trên join 3 phía thật: Nested Loops cho trang 50 dòng, Hash Match cho cả lần đối soát, Merge Join khi hai phía đã sắp</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-joins-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-joins-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-joins-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-joins-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="760" height="420" rx="8"/>
+<text class="c-t c-b" x="16" y="24" text-anchor="start">Chi tiết đối soát ⋈ VPB ⋈ Merchant: ba cách nối, số đo thật</text>
+<rect class="c-box" x="20" y="44" width="230" height="300" rx="6"/>
+<text class="c-t c-b" x="135" y="64" text-anchor="middle">Nested Loops (10a)</text>
+<rect class="c-ok" x="35" y="80" width="90" height="200" rx="6"/>
+<text class="c-t c-m" x="80" y="98" text-anchor="middle">chi tiết</text>
+<text class="c-t c-s" x="80" y="112" text-anchor="middle">50 dòng</text>
+<rect class="c-box" x="45" y="124" width="70" height="20" rx="2"/>
+<path class="c-lok" d="M115,134 L150,134" marker-end="url(#fig-joins-ok)"/>
+<rect class="c-box" x="45" y="152" width="70" height="20" rx="2"/>
+<path class="c-lok" d="M115,162 L150,162" marker-end="url(#fig-joins-ok)"/>
+<rect class="c-box" x="45" y="180" width="70" height="20" rx="2"/>
+<path class="c-lok" d="M115,190 L150,190" marker-end="url(#fig-joins-ok)"/>
+<rect class="c-box" x="45" y="208" width="70" height="20" rx="2"/>
+<path class="c-lok" d="M115,218 L150,218" marker-end="url(#fig-joins-ok)"/>
+<rect class="c-box" x="45" y="236" width="70" height="20" rx="2"/>
+<path class="c-lok" d="M115,246 L150,246" marker-end="url(#fig-joins-ok)"/>
+<rect class="c-ok" x="152" y="120" width="88" height="140" rx="6"/>
+<text class="c-t c-m" x="196" y="170" text-anchor="middle">seek PK</text>
+<text class="c-t c-m" x="196" y="186" text-anchor="middle">VPB, Merchant</text>
+<text class="c-t c-m" x="196" y="202" text-anchor="middle">× 50 lần</text>
+<text class="c-t c-s" x="30" y="302" text-anchor="start">mỗi dòng ngoài → 1 seek bên trong</text>
+<text class="c-t c-s" x="30" y="318" text-anchor="start">498 reads, 7 ms</text>
+<rect class="c-box" x="265" y="44" width="230" height="300" rx="6"/>
+<text class="c-t c-b" x="380" y="64" text-anchor="middle">Hash Match (10b)</text>
+<rect class="c-ok" x="280" y="80" width="90" height="40" rx="6"/>
+<text class="c-t c-m" x="325" y="98" text-anchor="middle">chi tiết 760</text>
+<text class="c-t c-s" x="325" y="112" text-anchor="middle">500.000 dòng</text>
+<rect class="c-comp" x="385" y="150" width="96" height="96" rx="6"/>
+<text class="c-t c-m" x="433" y="170" text-anchor="middle">bảng băm</text>
+<rect class="c-box" x="395" y="178" width="76" height="11" rx="2"/>
+<rect class="c-box" x="395" y="193" width="76" height="11" rx="2"/>
+<rect class="c-box" x="395" y="208" width="76" height="11" rx="2"/>
+<rect class="c-box" x="395" y="223" width="76" height="11" rx="2"/>
+<path class="c-lok" d="M325,120 C325,170 365,190 383,190" marker-end="url(#fig-joins-ok)"/>
+<text class="c-t c-s c-tok" x="282" y="150" text-anchor="start">1. build</text>
+<rect class="c-box" x="280" y="262" width="90" height="40" rx="6"/>
+<text class="c-t c-m" x="325" y="280" text-anchor="middle">VPB / Merchant</text>
+<text class="c-t c-s" x="325" y="294" text-anchor="middle">scan 616.603</text>
+<path class="c-lcomp" d="M370,280 C400,280 420,262 430,248" marker-end="url(#fig-joins-comp)"/>
+<text class="c-t c-s" x="380" y="318" text-anchor="middle">27.139 reads, grant 210 MB</text>
+<text class="c-t c-s" x="380" y="334" text-anchor="middle">475 ms (Adaptive Join chọn Hash)</text>
+<rect class="c-box" x="510" y="44" width="230" height="300" rx="6"/>
+<text class="c-t c-b" x="625" y="64" text-anchor="middle">Merge Join (10e)</text>
+<text class="c-t c-s" x="565" y="86" text-anchor="middle">VPB (PK)</text>
+<rect class="c-ok" x="525" y="96" width="82" height="20" rx="2"/>
+<text class="c-t c-m" x="566" y="110" text-anchor="middle">1</text>
+<rect class="c-ok" x="525" y="124" width="82" height="20" rx="2"/>
+<text class="c-t c-m" x="566" y="138" text-anchor="middle">2</text>
+<rect class="c-ok" x="525" y="152" width="82" height="20" rx="2"/>
+<text class="c-t c-m" x="566" y="166" text-anchor="middle">3</text>
+<rect class="c-ok" x="525" y="180" width="82" height="20" rx="2"/>
+<text class="c-t c-m" x="566" y="194" text-anchor="middle">4</text>
+<rect class="c-ok" x="525" y="208" width="82" height="20" rx="2"/>
+<text class="c-t c-m" x="566" y="222" text-anchor="middle">5</text>
+<rect class="c-ok" x="525" y="236" width="82" height="20" rx="2"/>
+<text class="c-t c-m" x="566" y="250" text-anchor="middle">6</text>
+<text class="c-t c-s" x="680" y="86" text-anchor="middle">lab_ix_cmp_vpb</text>
+<rect class="c-ok" x="640" y="96" width="82" height="20" rx="2"/>
+<text class="c-t c-m" x="681" y="110" text-anchor="middle">1</text>
+<rect class="c-ok" x="640" y="124" width="82" height="20" rx="2"/>
+<text class="c-t c-m" x="681" y="138" text-anchor="middle">2</text>
+<rect class="c-ok" x="640" y="152" width="82" height="20" rx="2"/>
+<text class="c-t c-m" x="681" y="166" text-anchor="middle">3</text>
+<rect class="c-ok" x="640" y="180" width="82" height="20" rx="2"/>
+<text class="c-t c-m" x="681" y="194" text-anchor="middle">4</text>
+<rect class="c-ok" x="640" y="208" width="82" height="20" rx="2"/>
+<text class="c-t c-m" x="681" y="222" text-anchor="middle">5</text>
+<rect class="c-ok" x="640" y="236" width="82" height="20" rx="2"/>
+<text class="c-t c-m" x="681" y="250" text-anchor="middle">6</text>
+<path class="c-ln" d="M607,106 L640,106"/>
+<path class="c-ln" d="M607,134 L640,134"/>
+<path class="c-ln" d="M607,162 L640,162"/>
+<path class="c-ln" d="M607,190 L640,190"/>
+<path class="c-ln" d="M607,218 L640,218"/>
+<path class="c-ln" d="M607,246 L640,246"/>
+<text class="c-t c-s" x="520" y="290" text-anchor="start">hai phía đã sắp theo DETAIL_ID:</text>
+<text class="c-t c-s" x="520" y="306" text-anchor="start">đi một lượt như khoá kéo</text>
+<text class="c-t c-s" x="520" y="322" text-anchor="start">15.335 reads, 341 ms</text>
+<rect class="c-box" x="20" y="356" width="720" height="50" rx="6"/>
+<text class="c-t c-s" x="32" y="376" text-anchor="start">Ép LOOP JOIN cho 500.000 dòng (10c): 1 triệu seek, 3.074.230 reads, 1.270 ms — gấp ~3 lần Hash.</text>
+<text class="c-t c-s" x="32" y="394" text-anchor="start">Merge không tự động nhanh hơn: cùng dữ liệu, ép Hash (10f) 153 ms so với Merge 341 ms (Merge có thêm bước so khớp nhiều-nhiều).</text>
+</svg>

@@ -1,0 +1,548 @@
+[
+ {
+  "label": "11a",
+  "desc": "dem theo RECONCILIATION_STATUS (cot thu 2 cua index) -> Hash Aggregate",
+  "tables": {
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 3713,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 42,
+    "elapsed_ms": 49
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT RECONCILIATION_STATUS, COUNT(*) AS n FROM recon.TRANSACTION_COMPARE_DETAIL GROUP BY RECONCILIATION_STATUS OPTION (MAXDOP 1)",
+    "est_cost": 5.50089,
+    "est_rows": 4.0,
+    "dop": 0,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 4.0,
+      "est_execs": 1.0,
+      "actual_rows": 4,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 5.50089,
+      "est_io": 0.0,
+      "est_cpu": 0.0
+     },
+     {
+      "id": 1,
+      "physical": "Hash Match",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 4.0,
+      "est_execs": 1.0,
+      "actual_rows": 4,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 5.50089,
+      "est_io": 0.0,
+      "est_cpu": 2.07931
+     },
+     {
+      "id": 2,
+      "physical": "Index Scan",
+      "logical": "Index Scan",
+      "object": "TRANSACTION_COMPARE_DETAIL.IX_COMPARE_STATUS_PAGE",
+      "est_rows": 620004.0,
+      "est_execs": 1.0,
+      "actual_rows": 620004,
+      "actual_execs": 1,
+      "actual_reads": 3713,
+      "subtree_cost": 3.42158,
+      "est_io": 2.73942,
+      "est_cpu": 0.682161
+     }
+    ],
+    "xml_cpu_ms": 48,
+    "xml_elapsed_ms": 48,
+    "memory_grant_kb": 3104,
+    "file": "plans/11a.sqlplan"
+   }
+  ],
+  "text": [
+   "00 580201",
+   "02 3401",
+   "03 33001",
+   "01 3401"
+  ]
+ },
+ {
+  "label": "11b",
+  "desc": "dem theo COMPARE_ID, RECONCILIATION_STATUS (dung thu tu index) -> Stream Aggregate",
+  "tables": {
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 3713,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 67,
+    "elapsed_ms": 79
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT COMPARE_ID, RECONCILIATION_STATUS, COUNT(*) AS n FROM recon.TRANSACTION_COMPARE_DETAIL GROUP BY COMPARE_ID, RECONCILIATION_STATUS OPTION (MAXDOP 1)",
+    "est_cost": 3.79361,
+    "est_rows": 44.0,
+    "dop": 0,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 44.0,
+      "est_execs": 1.0,
+      "actual_rows": null,
+      "actual_execs": null,
+      "actual_reads": null,
+      "subtree_cost": 3.79361,
+      "est_io": 0.0,
+      "est_cpu": 0.0
+     },
+     {
+      "id": 1,
+      "physical": "Stream Aggregate",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 44.0,
+      "est_execs": 1.0,
+      "actual_rows": 44,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 3.79361,
+      "est_io": 0.0,
+      "est_cpu": 0.372024
+     },
+     {
+      "id": 2,
+      "physical": "Index Scan",
+      "logical": "Index Scan",
+      "object": "TRANSACTION_COMPARE_DETAIL.IX_COMPARE_STATUS_PAGE",
+      "est_rows": 620004.0,
+      "est_execs": 1.0,
+      "actual_rows": 620004,
+      "actual_execs": 1,
+      "actual_reads": 3713,
+      "subtree_cost": 3.42158,
+      "est_io": 2.73942,
+      "est_cpu": 0.682161
+     }
+    ],
+    "xml_cpu_ms": 78,
+    "xml_elapsed_ms": 79,
+    "memory_grant_kb": 0,
+    "file": "plans/11b.sqlplan"
+   }
+  ],
+  "text": [
+   "752 00 1",
+   "752 01 1",
+   "752 02 1",
+   "752 03 1",
+   "759 00 95000",
+   "759 03 5000",
+   "760 00 475000",
+   "760 03 25000",
+   "779 00 6300",
+   "779 01 1500",
+   "779 02 1500",
+   "779 03 700",
+   "922 00 250",
+   "922 01 250",
+   "922 02 250",
+   "922 03 250",
+   "923 00 250",
+   "923 01 250",
+   "923 02 250",
+   "923 03 250",
+   "924 00 250",
+   "924 01 250",
+   "924 02 250",
+   "924 03 250",
+   "925 00 250",
+   "925 01 250",
+   "925 02 250",
+   "925 03 250",
+   "926 00 250",
+   "926 01 250",
+   "926 02 250",
+   "926 03 250",
+   "927 00 250",
+   "927 01 250",
+   "927 02 250",
+   "927 03 250",
+   "931 00 1200",
+   "931 01 200",
+   "931 02 200",
+   "931 03 400",
+   "932 00 1200",
+   "932 01 200",
+   "932 02 200",
+   "932 03 400"
+  ]
+ },
+ {
+  "label": "11c",
+  "desc": "dem theo ngay CAST(ORG_TRANS_DATE AS DATE) (khong co index) -> scan clustered + Hash",
+  "tables": {
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 25770,
+    "physical_reads": 1235,
+    "read_ahead": 15275
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 80,
+    "elapsed_ms": 317
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT CAST(ORG_TRANS_DATE AS DATE) AS d, COUNT(*) AS n FROM recon.TRANSACTION_COMPARE_DETAIL GROUP BY CAST(ORG_TRANS_DATE AS DATE) OPTION (MAXDOP 1)",
+    "est_cost": 21.2985,
+    "est_rows": 14865.1,
+    "dop": 0,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 14865.1,
+      "est_execs": 1.0,
+      "actual_rows": 16,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 21.2985,
+      "est_io": 0.0,
+      "est_cpu": 0.0
+     },
+     {
+      "id": 1,
+      "physical": "Hash Match",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 14865.1,
+      "est_execs": 1.0,
+      "actual_rows": 16,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 21.2985,
+      "est_io": 0.0,
+      "est_cpu": 1.5363
+     },
+     {
+      "id": 2,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 620004.0,
+      "est_execs": 1.0,
+      "actual_rows": 620004,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 19.7622,
+      "est_io": 0.0,
+      "est_cpu": 0.0310002
+     },
+     {
+      "id": 3,
+      "physical": "Clustered Index Scan",
+      "logical": "Clustered Index Scan",
+      "object": "TRANSACTION_COMPARE_DETAIL.PK_TRANSACTION_COMPARE_DETAIL",
+      "est_rows": 620004.0,
+      "est_execs": 1.0,
+      "actual_rows": 620004,
+      "actual_execs": 1,
+      "actual_reads": 25770,
+      "subtree_cost": 19.7312,
+      "est_io": 19.0491,
+      "est_cpu": 0.682161
+     }
+    ],
+    "xml_cpu_ms": 117,
+    "xml_elapsed_ms": 316,
+    "memory_grant_kb": 4688,
+    "file": "plans/11c.sqlplan"
+   }
+  ],
+  "text": [
+   "2026-02-15 100001",
+   "2026-02-16 86400",
+   "2026-02-14 172798",
+   "2026-07-13 10000",
+   "2026-02-18 86400",
+   "2026-10-02 2000",
+   "2026-05-02 1000",
+   "2026-09-02 1000",
+   "2026-02-19 68001",
+   "2026-09-03 1000",
+   "2026-02-13 4",
+   "2026-09-01 1000",
+   "2026-05-03 1000",
+   "2026-02-17 86400",
+   "2026-05-01 1000",
+   "2026-10-01 2000"
+  ]
+ },
+ {
+  "label": "11d",
+  "desc": "tinh lai header (recomputeCompareHeader) cho COMPARE_ID 760: SUM(CASE) can ORG_TRANS_AMOUNT",
+  "tables": {
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 25770,
+    "physical_reads": 0,
+    "read_ahead": 43
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 112,
+    "elapsed_ms": 131
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT SUM(CASE WHEN RECONCILIATION_STATUS='00' THEN 1 ELSE 0 END) c00, SUM(CASE WHEN RECONCILIATION_STATUS='01' THEN 1 ELSE 0 END) c01,\n       SUM(CASE WHEN RECONCILIATION_STATUS='02' THEN 1 ELSE 0 END) c02, SUM(CASE WHEN RECONCILIATION_STATUS='03' THEN 1 ELSE 0 END) c03,\n       ISNULL(SUM(CASE WHEN RECONCILIATION_STATUS='00' THEN ORG_TRANS_AMOUNT END),0) s00, ISNULL(SUM(CASE WHEN RECONCILIATION_STATUS='03' THEN ORG_TRANS_AMOUNT END),0) s03\nFROM recon.TRANSACTION_COMPARE_DETAIL WHERE COMPARE_ID = 760 OPTION (MAXDOP 1)",
+    "est_cost": 20.0937,
+    "est_rows": 1.0,
+    "dop": 0,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 20.0937,
+      "est_io": 0.0,
+      "est_cpu": 5e-08
+     },
+     {
+      "id": 1,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 20.0937,
+      "est_io": 0.0,
+      "est_cpu": 0.0
+     },
+     {
+      "id": 2,
+      "physical": "Hash Match",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 20.0937,
+      "est_io": 0.0,
+      "est_cpu": 0.0338754
+     },
+     {
+      "id": 3,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 500000.0,
+      "est_execs": 1.0,
+      "actual_rows": 500000,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 19.7622,
+      "est_io": 0.0,
+      "est_cpu": 0.0310002
+     },
+     {
+      "id": 4,
+      "physical": "Clustered Index Scan",
+      "logical": "Clustered Index Scan",
+      "object": "TRANSACTION_COMPARE_DETAIL.PK_TRANSACTION_COMPARE_DETAIL",
+      "est_rows": 500000.0,
+      "est_execs": 1.0,
+      "actual_rows": 500000,
+      "actual_execs": 1,
+      "actual_reads": 25770,
+      "subtree_cost": 19.7312,
+      "est_io": 19.0491,
+      "est_cpu": 0.682161
+     }
+    ],
+    "xml_cpu_ms": 129,
+    "xml_elapsed_ms": 130,
+    "memory_grant_kb": 3104,
+    "missing_index_impact": 98.3339,
+    "file": "plans/11d.sqlplan"
+   }
+  ],
+  "text": [
+   "475000 0 0 25000 119225000000.00000 6274750000.00000"
+  ]
+ },
+ {
+  "label": "11e",
+  "desc": "cung tinh lai header cho COMPARE_ID 922 (1.000 dong)",
+  "tables": {
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 3078,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 2,
+    "elapsed_ms": 2
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT SUM(CASE WHEN RECONCILIATION_STATUS='00' THEN 1 ELSE 0 END) c00, SUM(CASE WHEN RECONCILIATION_STATUS='01' THEN 1 ELSE 0 END) c01,\n       SUM(CASE WHEN RECONCILIATION_STATUS='02' THEN 1 ELSE 0 END) c02, SUM(CASE WHEN RECONCILIATION_STATUS='03' THEN 1 ELSE 0 END) c03,\n       ISNULL(SUM(CASE WHEN RECONCILIATION_STATUS='00' THEN ORG_TRANS_AMOUNT END),0) s00, ISNULL(SUM(CASE WHEN RECONCILIATION_STATUS='03' THEN ORG_TRANS_AMOUNT END),0) s03\nFROM recon.TRANSACTION_COMPARE_DETAIL WHERE COMPARE_ID = 922 OPTION (MAXDOP 1)",
+    "est_cost": 3.2307,
+    "est_rows": 1.0,
+    "dop": 0,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": null,
+      "actual_execs": null,
+      "actual_reads": null,
+      "subtree_cost": 3.2307,
+      "est_io": 0.0,
+      "est_cpu": 1e-07
+     },
+     {
+      "id": 1,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": null,
+      "actual_execs": null,
+      "actual_reads": null,
+      "subtree_cost": 3.2307,
+      "est_io": 0.0,
+      "est_cpu": 0.0
+     },
+     {
+      "id": 2,
+      "physical": "Stream Aggregate",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 3.2307,
+      "est_io": 0.0,
+      "est_cpu": 0.0006005
+     },
+     {
+      "id": 3,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1000.0,
+      "est_execs": 1.0,
+      "actual_rows": null,
+      "actual_execs": null,
+      "actual_reads": null,
+      "subtree_cost": 3.2301,
+      "est_io": 0.0,
+      "est_cpu": 0.0001
+     },
+     {
+      "id": 4,
+      "physical": "Nested Loops",
+      "logical": "Inner Join",
+      "object": "",
+      "est_rows": 1000.0,
+      "est_execs": 1.0,
+      "actual_rows": 1000,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 3.23,
+      "est_io": 0.0,
+      "est_cpu": 0.00418
+     },
+     {
+      "id": 6,
+      "physical": "Index Seek",
+      "logical": "Index Seek",
+      "object": "TRANSACTION_COMPARE_DETAIL.IX_CMP_DETAIL_COMPARE",
+      "est_rows": 1000.0,
+      "est_execs": 1.0,
+      "actual_rows": 1000,
+      "actual_execs": 1,
+      "actual_reads": 7,
+      "subtree_cost": 0.00565439,
+      "est_io": 0.00439739,
+      "est_cpu": 0.001257
+     },
+     {
+      "id": 8,
+      "physical": "Key Lookup",
+      "logical": "Clustered Index Seek",
+      "object": "TRANSACTION_COMPARE_DETAIL.PK_TRANSACTION_COMPARE_DETAIL",
+      "est_rows": 1.0,
+      "est_execs": 1000.0,
+      "actual_rows": 1000,
+      "actual_execs": 1000,
+      "actual_reads": 2858,
+      "subtree_cost": 3.22017,
+      "est_io": 0.003125,
+      "est_cpu": 0.0001581
+     }
+    ],
+    "xml_cpu_ms": 2,
+    "xml_elapsed_ms": 2,
+    "memory_grant_kb": 0,
+    "missing_index_impact": 90.6676,
+    "file": "plans/11e.sqlplan"
+   }
+  ],
+  "text": [
+   "250 250 250 250 6592610199.00000 6099230128.00000"
+  ]
+ }
+]

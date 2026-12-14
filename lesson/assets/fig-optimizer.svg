@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 260" role="img" aria-labelledby="fig-optimizer-t">
+<title id="fig-optimizer-t">Optimizer: viết lại query, ước tính số dòng từ statistics, tính cost mỗi toán tử, chọn plan rẻ nhất, lưu vào plan cache</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-optimizer-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-optimizer-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-optimizer-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-optimizer-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="760" height="260" rx="8"/>
+<text class="c-t c-b" x="16" y="24" text-anchor="start">Từ câu SQL tới plan: optimizer dựa vào ước tính, không nhìn dữ liệu thật</text>
+<rect class="c-box" x="20" y="50" width="110" height="90" rx="6"/>
+<text class="c-t c-b" x="75" y="72" text-anchor="middle">Parse + bind</text>
+<text class="c-t c-s" x="75" y="94" text-anchor="middle">tên bảng,</text>
+<text class="c-t c-s" x="75" y="109" text-anchor="middle">cột, kiểu</text>
+<rect class="c-box" x="142" y="50" width="110" height="90" rx="6"/>
+<text class="c-t c-b" x="197" y="72" text-anchor="middle">Simplify</text>
+<text class="c-t c-s" x="197" y="94" text-anchor="middle">pushdown,</text>
+<text class="c-t c-s" x="197" y="109" text-anchor="middle">gỡ tương quan</text>
+<path class="c-ln" d="M132,95 L140,95" marker-end="url(#fig-optimizer-faint)"/>
+<rect class="c-comp" x="264" y="50" width="110" height="90" rx="6"/>
+<text class="c-t c-b" x="319" y="72" text-anchor="middle">Cardinality</text>
+<text class="c-t c-s" x="319" y="94" text-anchor="middle">ước số dòng</text>
+<text class="c-t c-s" x="319" y="109" text-anchor="middle">từ histogram</text>
+<path class="c-ln" d="M254,95 L262,95" marker-end="url(#fig-optimizer-faint)"/>
+<rect class="c-comp" x="386" y="50" width="110" height="90" rx="6"/>
+<text class="c-t c-b" x="441" y="72" text-anchor="middle">Cost model</text>
+<text class="c-t c-s" x="441" y="94" text-anchor="middle">IO + CPU</text>
+<text class="c-t c-s" x="441" y="109" text-anchor="middle">mỗi toán tử</text>
+<path class="c-ln" d="M376,95 L384,95" marker-end="url(#fig-optimizer-faint)"/>
+<rect class="c-ok" x="508" y="50" width="110" height="90" rx="6"/>
+<text class="c-t c-b" x="563" y="72" text-anchor="middle">Chọn plan</text>
+<text class="c-t c-s" x="563" y="94" text-anchor="middle">rẻ nhất trong</text>
+<text class="c-t c-s" x="563" y="109" text-anchor="middle">các plan đã thử</text>
+<path class="c-ln" d="M498,95 L506,95" marker-end="url(#fig-optimizer-faint)"/>
+<rect class="c-box" x="630" y="50" width="110" height="90" rx="6"/>
+<text class="c-t c-b" x="685" y="72" text-anchor="middle">Plan cache</text>
+<text class="c-t c-s" x="685" y="94" text-anchor="middle">dùng lại</text>
+<text class="c-t c-s" x="685" y="109" text-anchor="middle">lần sau</text>
+<path class="c-ln" d="M620,95 L628,95" marker-end="url(#fig-optimizer-faint)"/>
+<rect class="c-box" x="20" y="158" width="720" height="88" rx="6"/>
+<text class="c-t c-s" x="32" y="178" text-anchor="start">Ước sai → plan sai: COMPARE_ID lấy từ header ước 5.794 dòng, thật 500.000 → 1.532.631 reads (13m).</text>
+<text class="c-t c-s" x="32" y="196" text-anchor="start">Cost là đơn vị trừu tượng (không phải giây); mỗi Key Lookup bị tính như một I/O ngẫu nhiên.</text>
+<text class="c-t c-s" x="32" y="214" text-anchor="start">Plan được cache theo câu đã tham số hoá: 760 dùng lại plan của 752 → 1.501.368 reads (13k).</text>
+<text class="c-t c-s" x="32" y="232" text-anchor="start">Việc của người tuning: index đúng, statistics đúng, rồi kiểm bằng số đo thật.</text>
+</svg>

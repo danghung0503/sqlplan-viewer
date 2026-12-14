@@ -1,0 +1,352 @@
+[
+ {
+  "label": "06a",
+  "desc": "4 cot nam trong IX_COMPARE_STATUS_PAGE: COMPARE_ID 931, trang thai 01 (200 dong)",
+  "tables": {
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 5,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 1,
+    "elapsed_ms": 0
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT COUNT(*) AS n, MAX(TRANS_STATUS) AS ts, MAX(VPB_DETAIL_ID) AS v, MAX(MERCHANT_DETAIL_ID) AS m\nFROM (SELECT DETAIL_ID, TRANS_STATUS, VPB_DETAIL_ID, MERCHANT_DETAIL_ID FROM recon.TRANSACTION_COMPARE_DETAIL\n      WHERE COMPARE_ID = 931 AND RECONCILIATION_STATUS = '01') x",
+    "est_cost": 0.0147709,
+    "est_rows": 1.0,
+    "dop": 1,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": null,
+      "actual_execs": null,
+      "actual_reads": null,
+      "subtree_cost": 0.0147709,
+      "est_io": 0.0,
+      "est_cpu": 0.0
+     },
+     {
+      "id": 1,
+      "physical": "Stream Aggregate",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 0.0147709,
+      "est_io": 0.0,
+      "est_cpu": 0.0012005
+     },
+     {
+      "id": 2,
+      "physical": "Index Seek",
+      "logical": "Index Seek",
+      "object": "TRANSACTION_COMPARE_DETAIL.IX_COMPARE_STATUS_PAGE",
+      "est_rows": 2000.0,
+      "est_execs": 1.0,
+      "actual_rows": 200,
+      "actual_execs": 1,
+      "actual_reads": 5,
+      "subtree_cost": 0.0135704,
+      "est_io": 0.0112134,
+      "est_cpu": 0.002357
+     }
+    ],
+    "xml_cpu_ms": 0,
+    "xml_elapsed_ms": 0,
+    "memory_grant_kb": 0,
+    "file": "plans/06a.sqlplan"
+   }
+  ],
+  "text": [
+   "200 01 3614803 NULL"
+  ]
+ },
+ {
+  "label": "06b",
+  "desc": "SELECT * cung dieu kien -> 200 key lookup (ket qua dua vao #sink, khong tra ve client)",
+  "tables": {
+   "Worktable": {
+    "scan_count": 0,
+    "logical_reads": 0,
+    "physical_reads": 0,
+    "read_ahead": 0
+   },
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 10,
+    "logical_reads": 6146,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 70,
+    "elapsed_ms": 63
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT * INTO #sink FROM recon.TRANSACTION_COMPARE_DETAIL WHERE COMPARE_ID = 931 AND RECONCILIATION_STATUS = '01'",
+    "est_cost": 7.26025,
+    "est_rows": 2000.0,
+    "dop": 16,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Parallelism",
+      "logical": "Gather Streams",
+      "object": "",
+      "est_rows": 2000.0,
+      "est_execs": 1.0,
+      "actual_rows": 200,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 7.26025,
+      "est_io": 0.0,
+      "est_cpu": 0.0288131
+     },
+     {
+      "id": 1,
+      "physical": "Table Insert",
+      "logical": "Insert",
+      "object": "#sink.",
+      "est_rows": 2000.0,
+      "est_execs": 1.0,
+      "actual_rows": 200,
+      "actual_execs": 16,
+      "actual_reads": 0,
+      "subtree_cost": 7.23144,
+      "est_io": 0.896756,
+      "est_cpu": 0.00025
+     },
+     {
+      "id": 2,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 2000.0,
+      "est_execs": 1.0,
+      "actual_rows": null,
+      "actual_execs": null,
+      "actual_reads": null,
+      "subtree_cost": 6.33443,
+      "est_io": 0.0,
+      "est_cpu": 2.5e-05
+     },
+     {
+      "id": 3,
+      "physical": "Nested Loops",
+      "logical": "Inner Join",
+      "object": "",
+      "est_rows": 2000.0,
+      "est_execs": 1.0,
+      "actual_rows": 200,
+      "actual_execs": 16,
+      "actual_reads": 0,
+      "subtree_cost": 6.33429,
+      "est_io": 0.0,
+      "est_cpu": 0.001045
+     },
+     {
+      "id": 5,
+      "physical": "Index Seek",
+      "logical": "Index Seek",
+      "object": "TRANSACTION_COMPARE_DETAIL.IX_CMP_DETAIL_COMPARE",
+      "est_rows": 2000.0,
+      "est_execs": 1.0,
+      "actual_rows": 2000,
+      "actual_execs": 16,
+      "actual_reads": 12,
+      "subtree_cost": 0.00670514,
+      "est_io": 0.00641052,
+      "est_cpu": 0.000294625
+     },
+     {
+      "id": 7,
+      "physical": "Key Lookup",
+      "logical": "Clustered Index Seek",
+      "object": "TRANSACTION_COMPARE_DETAIL.PK_TRANSACTION_COMPARE_DETAIL",
+      "est_rows": 1.0,
+      "est_execs": 2000.0,
+      "actual_rows": 200,
+      "actual_execs": 2000,
+      "actual_reads": 5732,
+      "subtree_cost": 6.32653,
+      "est_io": 0.003125,
+      "est_cpu": 0.0001581
+     }
+    ],
+    "xml_cpu_ms": 48,
+    "xml_elapsed_ms": 58,
+    "memory_grant_kb": 264,
+    "file": "plans/06b.sqlplan"
+   }
+  ],
+  "text": []
+ },
+ {
+  "label": "06c",
+  "desc": "SELECT * cho trang thai 00 cua COMPARE_ID 759 (95.000 dong) -> scan ca bang",
+  "tables": {
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 25770,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 143,
+    "elapsed_ms": 166
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT * INTO #sink2 FROM recon.TRANSACTION_COMPARE_DETAIL WHERE COMPARE_ID = 759 AND RECONCILIATION_STATUS = '00' OPTION (MAXDOP 1)",
+    "est_cost": 347.169,
+    "est_rows": 91129.4,
+    "dop": 0,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Table Insert",
+      "logical": "Insert",
+      "object": "#sink2.",
+      "est_rows": 91129.4,
+      "est_execs": 1.0,
+      "actual_rows": 95000,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 347.169,
+      "est_io": 326.739,
+      "est_cpu": 0.0911294
+     },
+     {
+      "id": 1,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 91129.4,
+      "est_execs": 1.0,
+      "actual_rows": null,
+      "actual_execs": null,
+      "actual_reads": null,
+      "subtree_cost": 19.7932,
+      "est_io": 0.0,
+      "est_cpu": 0.0620004
+     },
+     {
+      "id": 2,
+      "physical": "Clustered Index Scan",
+      "logical": "Clustered Index Scan",
+      "object": "TRANSACTION_COMPARE_DETAIL.PK_TRANSACTION_COMPARE_DETAIL",
+      "est_rows": 91129.4,
+      "est_execs": 1.0,
+      "actual_rows": 95000,
+      "actual_execs": 1,
+      "actual_reads": 25770,
+      "subtree_cost": 19.7312,
+      "est_io": 19.0491,
+      "est_cpu": 0.682161
+     }
+    ],
+    "xml_cpu_ms": 164,
+    "xml_elapsed_ms": 164,
+    "memory_grant_kb": 0,
+    "file": "plans/06c.sqlplan"
+   }
+  ],
+  "text": []
+ },
+ {
+  "label": "06d",
+  "desc": "chi cot can cho COMPARE_ID 759 trang thai 00 -> van seek IX_COMPARE_STATUS_PAGE",
+  "tables": {
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 571,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 27,
+    "elapsed_ms": 30
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT DETAIL_ID, TRANS_STATUS, VPB_DETAIL_ID, MERCHANT_DETAIL_ID INTO #sink3 FROM recon.TRANSACTION_COMPARE_DETAIL WHERE COMPARE_ID = 759 AND RECONCILIATION_STATUS = '00' OPTION (MAXDOP 1)",
+    "est_cost": 5.11837,
+    "est_rows": 91129.4,
+    "dop": 0,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Table Insert",
+      "logical": "Insert",
+      "object": "#sink3.",
+      "est_rows": 91129.4,
+      "est_execs": 1.0,
+      "actual_rows": 95000,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 5.11837,
+      "est_io": 4.51305,
+      "est_cpu": 0.0911294
+     },
+     {
+      "id": 1,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 91129.4,
+      "est_execs": 1.0,
+      "actual_rows": null,
+      "actual_execs": null,
+      "actual_reads": null,
+      "subtree_cost": 0.514192,
+      "est_io": 0.0,
+      "est_cpu": 0.00911294
+     },
+     {
+      "id": 2,
+      "physical": "Index Seek",
+      "logical": "Index Seek",
+      "object": "TRANSACTION_COMPARE_DETAIL.IX_COMPARE_STATUS_PAGE",
+      "est_rows": 91129.4,
+      "est_execs": 1.0,
+      "actual_rows": 95000,
+      "actual_execs": 1,
+      "actual_reads": 571,
+      "subtree_cost": 0.505079,
+      "est_io": 0.404679,
+      "est_cpu": 0.100399
+     }
+    ],
+    "xml_cpu_ms": 29,
+    "xml_elapsed_ms": 29,
+    "memory_grant_kb": 0,
+    "file": "plans/06d.sqlplan"
+   }
+  ],
+  "text": []
+ }
+]

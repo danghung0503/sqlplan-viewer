@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" role="img" aria-labelledby="fig-btree-t">
+<title id="fig-btree-t">B-tree thật của PK_TRANSACTION_COMPARE_DETAIL: 1 root, 55 page trung gian, 25713 page lá; tìm DETAIL_ID 1000 đọc 3 page</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-btree-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-btree-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-btree-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-btree-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="760" height="420" rx="8"/>
+<text class="c-t c-b" x="16" y="24" text-anchor="start">PK_TRANSACTION_COMPARE_DETAIL (clustered, khoá DETAIL_ID): cây 3 tầng thật, tìm DETAIL_ID = 1000</text>
+<rect class="c-ok" x="230" y="44" width="300" height="58" rx="6"/>
+<text class="c-t c-b" x="380" y="64" text-anchor="middle">root · page 97098 · tầng 2</text>
+<text class="c-t c-m" x="380" y="82" text-anchor="middle">55 mục (khoá đầu + page con), trống 7.161 B</text>
+<text class="c-t c-s c-tok" x="380" y="97" text-anchor="middle">1000 → mục đầu tiên</text>
+<rect class="c-ok" x="40" y="140" width="150" height="50" rx="6"/>
+<text class="c-t c-b" x="115" y="160" text-anchor="middle">page trung gian #1</text>
+<text class="c-t c-m" x="115" y="178" text-anchor="middle">~467 mục</text>
+<path class="c-lok" d="M380,102 L115,138" marker-end="url(#fig-btree-ok)"/>
+<rect class="c-box" x="220" y="140" width="150" height="50" rx="6"/>
+<text class="c-t c-b" x="295" y="160" text-anchor="middle">page trung gian #2</text>
+<text class="c-t c-m" x="295" y="178" text-anchor="middle">~467 mục</text>
+<path class="c-ln" d="M380,102 L295,138" marker-end="url(#fig-btree-faint)"/>
+<rect class="c-box" x="400" y="140" width="150" height="50" rx="6"/>
+<text class="c-t c-b" x="475" y="160" text-anchor="middle">…</text>
+<text class="c-t c-m" x="475" y="178" text-anchor="middle">55 page tầng 1</text>
+<path class="c-ln" d="M380,102 L475,138" marker-end="url(#fig-btree-faint)"/>
+<rect class="c-box" x="580" y="140" width="150" height="50" rx="6"/>
+<text class="c-t c-b" x="655" y="160" text-anchor="middle">page trung gian #55</text>
+<text class="c-t c-m" x="655" y="178" text-anchor="middle">mục cuối</text>
+<path class="c-ln" d="M380,102 L655,138" marker-end="url(#fig-btree-faint)"/>
+<rect class="c-box" x="20" y="240" width="112" height="66" rx="6"/>
+<text class="c-t c-b" x="76" y="260" text-anchor="middle">page 97064</text>
+<text class="c-t c-m" x="76" y="278" text-anchor="middle">DETAIL_ID 15–41</text>
+<text class="c-t c-s" x="76" y="294" text-anchor="middle">~24 dòng</text>
+<rect class="c-box" x="140" y="240" width="112" height="66" rx="6"/>
+<text class="c-t c-b" x="196" y="260" text-anchor="middle">page 97065</text>
+<text class="c-t c-m" x="196" y="278" text-anchor="middle">DETAIL_ID 42–66</text>
+<text class="c-t c-s" x="196" y="294" text-anchor="middle">~24 dòng</text>
+<rect class="c-box" x="260" y="240" width="112" height="66" rx="6"/>
+<text class="c-t c-b" x="316" y="260" text-anchor="middle">…</text>
+<text class="c-t c-m" x="316" y="278" text-anchor="middle"></text>
+<text class="c-t c-s" x="316" y="294" text-anchor="middle"></text>
+<rect class="c-ok" x="380" y="240" width="112" height="66" rx="6"/>
+<text class="c-t c-b" x="436" y="260" text-anchor="middle">page 97135</text>
+<text class="c-t c-m" x="436" y="278" text-anchor="middle">DETAIL_ID 992–1016</text>
+<text class="c-t c-s" x="436" y="294" text-anchor="middle">~24 dòng</text>
+<rect class="c-box" x="500" y="240" width="112" height="66" rx="6"/>
+<text class="c-t c-b" x="556" y="260" text-anchor="middle">…</text>
+<text class="c-t c-m" x="556" y="278" text-anchor="middle"></text>
+<text class="c-t c-s" x="556" y="294" text-anchor="middle"></text>
+<rect class="c-box" x="620" y="240" width="112" height="66" rx="6"/>
+<text class="c-t c-b" x="676" y="260" text-anchor="middle">page cuối</text>
+<text class="c-t c-m" x="676" y="278" text-anchor="middle">25.713 page</text>
+<text class="c-t c-s" x="676" y="294" text-anchor="middle"></text>
+<path class="c-lok" d="M115,190 L436,238" marker-end="url(#fig-btree-ok)"/>
+<path class="c-ln" d="M132,300 L140,300" marker-end="url(#fig-btree-faint)"/>
+<path class="c-ln" d="M252,300 L260,300" marker-end="url(#fig-btree-faint)"/>
+<path class="c-ln" d="M372,300 L380,300" marker-end="url(#fig-btree-faint)"/>
+<path class="c-ln" d="M492,300 L500,300" marker-end="url(#fig-btree-faint)"/>
+<path class="c-ln" d="M612,300 L620,300" marker-end="url(#fig-btree-faint)"/>
+<text class="c-t c-s" x="380" y="330" text-anchor="middle">tầng lá: Prev/Next nối các page theo thứ tự khoá — scan và seek dải đi dọc hàng này</text>
+<rect class="c-box" x="20" y="346" width="720" height="60" rx="6"/>
+<text class="c-t c-s" x="32" y="366" text-anchor="start">Seek DETAIL_ID = 1000: root → 1 page trung gian → page lá = 3 logical reads (01e). 620.004 dòng, 25.713 page lá,</text>
+<text class="c-t c-s" x="32" y="384" text-anchor="start">index_depth = 3. Bảng NAPAS 2.963.123 dòng cũng chỉ sâu 3 tầng (193 page trung gian).</text>
+</svg>

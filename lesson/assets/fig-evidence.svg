@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 205" role="img" aria-labelledby="fig-evidence-t">
+<title id="fig-evidence-t">Ba lớp dẫn chứng: tài liệu Microsoft cho cơ chế, lab trên dữ liệu đối soát cho số đo, video cho mạch bài</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-evidence-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-evidence-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-evidence-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-evidence-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="760" height="205" rx="8"/>
+<text class="c-t c-b" x="16" y="24" text-anchor="start">Một nhận định trong bài có ba nguồn với vai trò khác nhau</text>
+<rect class="c-ok" x="20" y="50" width="224" height="112" rx="6"/>
+<text class="c-t c-b" x="32" y="76" text-anchor="start">Microsoft Learn</text>
+<text class="c-t c-s" x="32" y="105" text-anchor="start">cơ chế và giới hạn</text>
+<text class="c-t c-m" x="32" y="130" text-anchor="start">page · index · stats · plan</text>
+<rect class="c-comp" x="268" y="50" width="224" height="112" rx="6"/>
+<text class="c-t c-b" x="280" y="76" text-anchor="start">TUNING_LAB.recon</text>
+<text class="c-t c-s" x="280" y="105" text-anchor="start">số đo trên bản sao RECONCILIATION</text>
+<text class="c-t c-m" x="280" y="130" text-anchor="start">reads · CPU · elapsed · rows</text>
+<rect class="c-box" x="516" y="50" width="224" height="112" rx="6"/>
+<text class="c-t c-b" x="528" y="76" text-anchor="start">Video gốc</text>
+<text class="c-t c-s" x="528" y="105" text-anchor="start">mạch giảng và ví dụ</text>
+<text class="c-t c-m" x="528" y="130" text-anchor="start">mốc thời gian dưới heading</text>
+<text class="c-t c-s" x="20" y="188" text-anchor="start">Tài liệu chính thống không xác nhận số đo riêng trên mini PC; có thể kiểm lại bằng script và output trong lab/.</text>
+</svg>

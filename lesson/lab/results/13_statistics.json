@@ -1,0 +1,1348 @@
+[
+ {
+  "label": "13a",
+  "desc": "stats hien co: moi index mot bo, chua co stats cot ORG_TRANS_DATE",
+  "tables": {},
+  "times": [],
+  "plans": [],
+  "text": [
+   "PK_TRANSACTION_COMPARE_DETAIL 0 620004 620004 5",
+   "IX_CMP_DETAIL_COMPARE 0 620004 620004 12",
+   "IX_CMP_DETAIL_ORG_FT 0 620004 620004 136",
+   "IX_CMP_DETAIL_ORG_TRACE 0 620004 620004 135",
+   "IX_COMPARE_STATUS_PAGE 0 620004 620004 12"
+  ]
+ },
+ {
+  "label": "13b",
+  "desc": "sau mot query loc ORG_TRANS_DATE: stats tu sinh _WA_Sys_ (lay mau)",
+  "tables": {},
+  "times": [],
+  "plans": [],
+  "text": [
+   "PK_TRANSACTION_COMPARE_DETAIL 0 620004 620004 5",
+   "IX_CMP_DETAIL_COMPARE 0 620004 620004 12",
+   "IX_CMP_DETAIL_ORG_FT 0 620004 620004 136",
+   "IX_CMP_DETAIL_ORG_TRACE 0 620004 620004 135",
+   "IX_COMPARE_STATUS_PAGE 0 620004 620004 12",
+   "_WA_Sys_0000000B_3D14070F 1 620004 48065 158"
+  ]
+ },
+ {
+  "label": "13c",
+  "desc": "DBCC SHOW_STATISTICS IX_CMP_DETAIL_COMPARE: header + density",
+  "tables": {},
+  "times": [],
+  "plans": [],
+  "text": [
+   "IX_CMP_DETAIL_COMPARE Dec 13 2026 10:57PM 620004 620004 12 0.0 16.0 NO  NULL 620004 0.0",
+   "8.3333336E-2 8.0 COMPARE_ID",
+   "1.6128928E-6 16.0 COMPARE_ID, DETAIL_ID"
+  ]
+ },
+ {
+  "label": "13h",
+  "desc": "toan bo histogram COMPARE_ID",
+  "tables": {},
+  "times": [],
+  "plans": [],
+  "text": [
+   "1 752 0.0 4.0 0",
+   "2 759 0.0 100000.0 0",
+   "3 760 0.0 500000.0 0",
+   "4 779 0.0 10000.0 0",
+   "5 922 0.0 1000.0 0",
+   "6 923 0.0 1000.0 0",
+   "7 924 0.0 1000.0 0",
+   "8 925 0.0 1000.0 0",
+   "9 926 0.0 1000.0 0",
+   "10 927 0.0 1000.0 0",
+   "11 931 0.0 2000.0 0",
+   "12 932 0.0 2000.0 0"
+  ]
+ },
+ {
+  "label": "13d",
+  "desc": "histogram RECONCILIATION_STATUS (stats cua IX_COMPARE_STATUS_PAGE chi co cot dau) -> tao stats cot",
+  "tables": {},
+  "times": [],
+  "plans": [],
+  "text": [
+   "1 00 0.0 580201.0",
+   "2 01 0.0 3401.0",
+   "3 02 0.0 3401.0",
+   "4 03 0.0 33001.0"
+  ]
+ },
+ {
+  "label": "13e",
+  "desc": "COMPARE_ID = 752 (hang so): uoc tinh tu histogram (EQ_ROWS)",
+  "tables": {
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 15,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 0,
+    "elapsed_ms": 0
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT @amt = SUM(ORG_TRANS_AMOUNT) FROM recon.TRANSACTION_COMPARE_DETAIL WHERE COMPARE_ID = 752 OPTION (RECOMPILE)",
+    "est_cost": 0.0133132,
+    "est_rows": 1.0,
+    "dop": 1,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": null,
+      "actual_execs": null,
+      "actual_reads": null,
+      "subtree_cost": 0.0133132,
+      "est_io": 0.0,
+      "est_cpu": 1e-07
+     },
+     {
+      "id": 1,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": null,
+      "actual_execs": null,
+      "actual_reads": null,
+      "subtree_cost": 0.0133131,
+      "est_io": 0.0,
+      "est_cpu": 0.0
+     },
+     {
+      "id": 2,
+      "physical": "Stream Aggregate",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 0.0133131,
+      "est_io": 0.0,
+      "est_cpu": 2.9e-06
+     },
+     {
+      "id": 3,
+      "physical": "Nested Loops",
+      "logical": "Inner Join",
+      "object": "",
+      "est_rows": 4.0,
+      "est_execs": 1.0,
+      "actual_rows": 4,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 0.0133102,
+      "est_io": 0.0,
+      "est_cpu": 1.672e-05
+     },
+     {
+      "id": 4,
+      "physical": "Index Seek",
+      "logical": "Index Seek",
+      "object": "TRANSACTION_COMPARE_DETAIL.IX_CMP_DETAIL_COMPARE",
+      "est_rows": 4.0,
+      "est_execs": 1.0,
+      "actual_rows": 4,
+      "actual_execs": 1,
+      "actual_reads": 3,
+      "subtree_cost": 0.0032864,
+      "est_io": 0.003125,
+      "est_cpu": 0.0001614
+     },
+     {
+      "id": 6,
+      "physical": "Key Lookup",
+      "logical": "Clustered Index Seek",
+      "object": "TRANSACTION_COMPARE_DETAIL.PK_TRANSACTION_COMPARE_DETAIL",
+      "est_rows": 1.0,
+      "est_execs": 4.0,
+      "actual_rows": 4,
+      "actual_execs": 4,
+      "actual_reads": 12,
+      "subtree_cost": 0.010007,
+      "est_io": 0.003125,
+      "est_cpu": 0.0001581
+     }
+    ],
+    "xml_cpu_ms": 0,
+    "xml_elapsed_ms": 0,
+    "memory_grant_kb": 0,
+    "file": "plans/13e.sqlplan"
+   }
+  ],
+  "text": []
+ },
+ {
+  "label": "13f",
+  "desc": "COMPARE_ID lay tu header bang JOIN (khong biet gia tri luc bien dich) -> dung density",
+  "tables": {
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 20,
+    "physical_reads": 0,
+    "read_ahead": 0
+   },
+   "Worktable": {
+    "scan_count": 0,
+    "logical_reads": 0,
+    "physical_reads": 0,
+    "read_ahead": 0
+   },
+   "TRANSACTION_COMPARE": {
+    "scan_count": 1,
+    "logical_reads": 4,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 1,
+    "elapsed_ms": 0
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT @amt = SUM(d.ORG_TRANS_AMOUNT) FROM recon.TRANSACTION_COMPARE_DETAIL d\nWHERE d.COMPARE_ID IN (SELECT MAX(COMPARE_ID) FROM recon.TRANSACTION_COMPARE WHERE CONFIG_ID = 1 AND BUSINESS_DATE = '20260213' GROUP BY BUSINESS_DATE)\nOPTION (MAXDOP 1)",
+    "est_cost": 17.2031,
+    "est_rows": 1.0,
+    "dop": 0,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": null,
+      "actual_execs": null,
+      "actual_reads": null,
+      "subtree_cost": 17.2031,
+      "est_io": 0.0,
+      "est_cpu": 1e-07
+     },
+     {
+      "id": 1,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": null,
+      "actual_execs": null,
+      "actual_reads": null,
+      "subtree_cost": 17.2031,
+      "est_io": 0.0,
+      "est_cpu": 0.0
+     },
+     {
+      "id": 2,
+      "physical": "Stream Aggregate",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 17.2031,
+      "est_io": 0.0,
+      "est_cpu": 0.00347716
+     },
+     {
+      "id": 3,
+      "physical": "Nested Loops",
+      "logical": "Inner Join",
+      "object": "",
+      "est_rows": 5794.43,
+      "est_execs": 1.0,
+      "actual_rows": 4,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 17.1996,
+      "est_io": 0.0,
+      "est_cpu": 0.0242207
+     },
+     {
+      "id": 6,
+      "physical": "Nested Loops",
+      "logical": "Inner Join",
+      "object": "",
+      "est_rows": 5794.43,
+      "est_execs": 1.0,
+      "actual_rows": 4,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 0.0492224,
+      "est_io": 0.0,
+      "est_cpu": 0.0242207
+     },
+     {
+      "id": 8,
+      "physical": "Top",
+      "logical": "Top",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 0.0042347,
+      "est_io": 0.0,
+      "est_cpu": 1e-07
+     },
+     {
+      "id": 9,
+      "physical": "Clustered Index Scan",
+      "logical": "Clustered Index Scan",
+      "object": "TRANSACTION_COMPARE.PK_TRANSACTION_COMPARE",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 4,
+      "subtree_cost": 0.00414044,
+      "est_io": 0.00386574,
+      "est_cpu": 0.0002747
+     },
+     {
+      "id": 10,
+      "physical": "Index Seek",
+      "logical": "Index Seek",
+      "object": "TRANSACTION_COMPARE_DETAIL.IX_CMP_DETAIL_COMPARE",
+      "est_rows": 5794.43,
+      "est_execs": 1.0,
+      "actual_rows": 4,
+      "actual_execs": 1,
+      "actual_reads": 4,
+      "subtree_cost": 0.020767,
+      "est_io": 0.0142361,
+      "est_cpu": 0.00653087
+     },
+     {
+      "id": 12,
+      "physical": "Key Lookup",
+      "logical": "Clustered Index Seek",
+      "object": "TRANSACTION_COMPARE_DETAIL.PK_TRANSACTION_COMPARE_DETAIL",
+      "est_rows": 1.0,
+      "est_execs": 5794.43,
+      "actual_rows": 4,
+      "actual_execs": 4,
+      "actual_reads": 4,
+      "subtree_cost": 17.1262,
+      "est_io": 0.003125,
+      "est_cpu": 0.0001581
+     }
+    ],
+    "xml_cpu_ms": 0,
+    "xml_elapsed_ms": 0,
+    "memory_grant_kb": 1152,
+    "file": "plans/13f.sqlplan"
+   }
+  ],
+  "text": []
+ },
+ {
+  "label": "13m",
+  "desc": "nhu 13f nhung ngay 20260212 -> header tro toi COMPARE_ID 760 (500.000 dong)",
+  "tables": {
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 1532627,
+    "physical_reads": 0,
+    "read_ahead": 0
+   },
+   "Worktable": {
+    "scan_count": 0,
+    "logical_reads": 0,
+    "physical_reads": 0,
+    "read_ahead": 0
+   },
+   "TRANSACTION_COMPARE": {
+    "scan_count": 1,
+    "logical_reads": 4,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 466,
+    "elapsed_ms": 546
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT @amt = SUM(d.ORG_TRANS_AMOUNT) FROM recon.TRANSACTION_COMPARE_DETAIL d\nWHERE d.COMPARE_ID IN (SELECT MAX(COMPARE_ID) FROM recon.TRANSACTION_COMPARE WHERE CONFIG_ID = 1 AND BUSINESS_DATE = '20260212' GROUP BY BUSINESS_DATE)\nOPTION (MAXDOP 1)",
+    "est_cost": 17.2031,
+    "est_rows": 1.0,
+    "dop": 0,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": null,
+      "actual_execs": null,
+      "actual_reads": null,
+      "subtree_cost": 17.2031,
+      "est_io": 0.0,
+      "est_cpu": 1e-07
+     },
+     {
+      "id": 1,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": null,
+      "actual_execs": null,
+      "actual_reads": null,
+      "subtree_cost": 17.2031,
+      "est_io": 0.0,
+      "est_cpu": 0.0
+     },
+     {
+      "id": 2,
+      "physical": "Stream Aggregate",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 17.2031,
+      "est_io": 0.0,
+      "est_cpu": 0.00347716
+     },
+     {
+      "id": 3,
+      "physical": "Nested Loops",
+      "logical": "Inner Join",
+      "object": "",
+      "est_rows": 5794.43,
+      "est_execs": 1.0,
+      "actual_rows": 500000,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 17.1996,
+      "est_io": 0.0,
+      "est_cpu": 0.0242207
+     },
+     {
+      "id": 6,
+      "physical": "Nested Loops",
+      "logical": "Inner Join",
+      "object": "",
+      "est_rows": 5794.43,
+      "est_execs": 1.0,
+      "actual_rows": 500000,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 0.0492224,
+      "est_io": 0.0,
+      "est_cpu": 0.0242207
+     },
+     {
+      "id": 8,
+      "physical": "Top",
+      "logical": "Top",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 0.0042347,
+      "est_io": 0.0,
+      "est_cpu": 1e-07
+     },
+     {
+      "id": 9,
+      "physical": "Clustered Index Scan",
+      "logical": "Clustered Index Scan",
+      "object": "TRANSACTION_COMPARE.PK_TRANSACTION_COMPARE",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 4,
+      "subtree_cost": 0.00414044,
+      "est_io": 0.00386574,
+      "est_cpu": 0.0002747
+     },
+     {
+      "id": 10,
+      "physical": "Index Seek",
+      "logical": "Index Seek",
+      "object": "TRANSACTION_COMPARE_DETAIL.IX_CMP_DETAIL_COMPARE",
+      "est_rows": 5794.43,
+      "est_execs": 1.0,
+      "actual_rows": 500000,
+      "actual_execs": 1,
+      "actual_reads": 1368,
+      "subtree_cost": 0.020767,
+      "est_io": 0.0142361,
+      "est_cpu": 0.00653087
+     },
+     {
+      "id": 12,
+      "physical": "Key Lookup",
+      "logical": "Clustered Index Seek",
+      "object": "TRANSACTION_COMPARE_DETAIL.PK_TRANSACTION_COMPARE_DETAIL",
+      "est_rows": 1.0,
+      "est_execs": 5794.43,
+      "actual_rows": 500000,
+      "actual_execs": 500000,
+      "actual_reads": 1437482,
+      "subtree_cost": 17.1262,
+      "est_io": 0.003125,
+      "est_cpu": 0.0001581
+     }
+    ],
+    "xml_cpu_ms": 542,
+    "xml_elapsed_ms": 545,
+    "memory_grant_kb": 1152,
+    "file": "plans/13m.sqlplan"
+   }
+  ],
+  "text": []
+ },
+ {
+  "label": "13n",
+  "desc": "bien cuc bo @v = 752 (khong sniff duoc) -> uoc theo density = 620.004 / 12",
+  "tables": {
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 25770,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 51,
+    "elapsed_ms": 59
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT @amt = SUM(d.ORG_TRANS_AMOUNT) FROM recon.TRANSACTION_COMPARE_DETAIL d WHERE d.COMPARE_ID = @v OPTION (MAXDOP 1)",
+    "est_cost": 20.0598,
+    "est_rows": 1.0,
+    "dop": 0,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": null,
+      "actual_execs": null,
+      "actual_reads": null,
+      "subtree_cost": 20.0598,
+      "est_io": 0.0,
+      "est_cpu": 1e-07
+     },
+     {
+      "id": 1,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": null,
+      "actual_execs": null,
+      "actual_reads": null,
+      "subtree_cost": 20.0598,
+      "est_io": 0.0,
+      "est_cpu": 0.0
+     },
+     {
+      "id": 2,
+      "physical": "Stream Aggregate",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 20.0598,
+      "est_io": 0.0,
+      "est_cpu": 0.0310007
+     },
+     {
+      "id": 3,
+      "physical": "Clustered Index Scan",
+      "logical": "Clustered Index Scan",
+      "object": "TRANSACTION_COMPARE_DETAIL.PK_TRANSACTION_COMPARE_DETAIL",
+      "est_rows": 51667.0,
+      "est_execs": 1.0,
+      "actual_rows": 4,
+      "actual_execs": 1,
+      "actual_reads": 25770,
+      "subtree_cost": 19.7312,
+      "est_io": 19.0491,
+      "est_cpu": 0.682161
+     }
+    ],
+    "xml_cpu_ms": 58,
+    "xml_elapsed_ms": 58,
+    "memory_grant_kb": 0,
+    "missing_index_impact": 99.1578,
+    "file": "plans/13n.sqlplan"
+   }
+  ],
+  "text": []
+ },
+ {
+  "label": "13j",
+  "desc": "cung yeu cau, service resolve COMPARE_ID truoc roi gui IN (752) -> uoc tinh dung",
+  "tables": {
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 15,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 0,
+    "elapsed_ms": 0
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT @amt = SUM(d.ORG_TRANS_AMOUNT) FROM recon.TRANSACTION_COMPARE_DETAIL d WHERE d.COMPARE_ID IN (752) OPTION (MAXDOP 1)",
+    "est_cost": 0.0133132,
+    "est_rows": 1.0,
+    "dop": 0,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": null,
+      "actual_execs": null,
+      "actual_reads": null,
+      "subtree_cost": 0.0133132,
+      "est_io": 0.0,
+      "est_cpu": 1e-07
+     },
+     {
+      "id": 1,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": null,
+      "actual_execs": null,
+      "actual_reads": null,
+      "subtree_cost": 0.0133131,
+      "est_io": 0.0,
+      "est_cpu": 0.0
+     },
+     {
+      "id": 2,
+      "physical": "Stream Aggregate",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 0.0133131,
+      "est_io": 0.0,
+      "est_cpu": 2.9e-06
+     },
+     {
+      "id": 3,
+      "physical": "Nested Loops",
+      "logical": "Inner Join",
+      "object": "",
+      "est_rows": 4.0,
+      "est_execs": 1.0,
+      "actual_rows": 4,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 0.0133102,
+      "est_io": 0.0,
+      "est_cpu": 1.672e-05
+     },
+     {
+      "id": 4,
+      "physical": "Index Seek",
+      "logical": "Index Seek",
+      "object": "TRANSACTION_COMPARE_DETAIL.IX_CMP_DETAIL_COMPARE",
+      "est_rows": 4.0,
+      "est_execs": 1.0,
+      "actual_rows": 4,
+      "actual_execs": 1,
+      "actual_reads": 3,
+      "subtree_cost": 0.0032864,
+      "est_io": 0.003125,
+      "est_cpu": 0.0001614
+     },
+     {
+      "id": 6,
+      "physical": "Key Lookup",
+      "logical": "Clustered Index Seek",
+      "object": "TRANSACTION_COMPARE_DETAIL.PK_TRANSACTION_COMPARE_DETAIL",
+      "est_rows": 1.0,
+      "est_execs": 4.0,
+      "actual_rows": 4,
+      "actual_execs": 4,
+      "actual_reads": 12,
+      "subtree_cost": 0.010007,
+      "est_io": 0.003125,
+      "est_cpu": 0.0001581
+     }
+    ],
+    "xml_cpu_ms": 0,
+    "xml_elapsed_ms": 0,
+    "memory_grant_kb": 0,
+    "file": "plans/13j.sqlplan"
+   }
+  ],
+  "text": []
+ },
+ {
+  "label": "13i",
+  "desc": "lan 1: @cid = 752 (4 dong) -> bien dich plan seek + lookup",
+  "tables": {
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 15,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 0,
+    "elapsed_ms": 0
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT @amt = SUM(ORG_TRANS_AMOUNT) FROM recon.TRANSACTION_COMPARE_DETAIL WHERE COMPARE_ID = @cid OPTION (MAXDOP 1)",
+    "est_cost": 0.0133132,
+    "est_rows": 1.0,
+    "dop": 0,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": null,
+      "actual_execs": null,
+      "actual_reads": null,
+      "subtree_cost": 0.0133132,
+      "est_io": 0.0,
+      "est_cpu": 1e-07
+     },
+     {
+      "id": 1,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": null,
+      "actual_execs": null,
+      "actual_reads": null,
+      "subtree_cost": 0.0133131,
+      "est_io": 0.0,
+      "est_cpu": 0.0
+     },
+     {
+      "id": 2,
+      "physical": "Stream Aggregate",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 0.0133131,
+      "est_io": 0.0,
+      "est_cpu": 2.9e-06
+     },
+     {
+      "id": 3,
+      "physical": "Nested Loops",
+      "logical": "Inner Join",
+      "object": "",
+      "est_rows": 4.0,
+      "est_execs": 1.0,
+      "actual_rows": 4,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 0.0133102,
+      "est_io": 0.0,
+      "est_cpu": 1.672e-05
+     },
+     {
+      "id": 4,
+      "physical": "Index Seek",
+      "logical": "Index Seek",
+      "object": "TRANSACTION_COMPARE_DETAIL.IX_CMP_DETAIL_COMPARE",
+      "est_rows": 4.0,
+      "est_execs": 1.0,
+      "actual_rows": 4,
+      "actual_execs": 1,
+      "actual_reads": 3,
+      "subtree_cost": 0.0032864,
+      "est_io": 0.003125,
+      "est_cpu": 0.0001614
+     },
+     {
+      "id": 6,
+      "physical": "Key Lookup",
+      "logical": "Clustered Index Seek",
+      "object": "TRANSACTION_COMPARE_DETAIL.PK_TRANSACTION_COMPARE_DETAIL",
+      "est_rows": 1.0,
+      "est_execs": 4.0,
+      "actual_rows": 4,
+      "actual_execs": 4,
+      "actual_reads": 12,
+      "subtree_cost": 0.010007,
+      "est_io": 0.003125,
+      "est_cpu": 0.0001581
+     }
+    ],
+    "xml_cpu_ms": 0,
+    "xml_elapsed_ms": 0,
+    "memory_grant_kb": 0,
+    "file": "plans/13i.sqlplan"
+   }
+  ],
+  "text": []
+ },
+ {
+  "label": "13k",
+  "desc": "lan 2: @cid = 760 (500.000 dong) -> dung lai plan cua 752",
+  "tables": {
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 1501368,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 587,
+    "elapsed_ms": 689
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT @amt = SUM(ORG_TRANS_AMOUNT) FROM recon.TRANSACTION_COMPARE_DETAIL WHERE COMPARE_ID = @cid OPTION (MAXDOP 1)",
+    "est_cost": 0.0133132,
+    "est_rows": 1.0,
+    "dop": 0,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": null,
+      "actual_execs": null,
+      "actual_reads": null,
+      "subtree_cost": 0.0133132,
+      "est_io": 0.0,
+      "est_cpu": 1e-07
+     },
+     {
+      "id": 1,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": null,
+      "actual_execs": null,
+      "actual_reads": null,
+      "subtree_cost": 0.0133131,
+      "est_io": 0.0,
+      "est_cpu": 0.0
+     },
+     {
+      "id": 2,
+      "physical": "Stream Aggregate",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 0.0133131,
+      "est_io": 0.0,
+      "est_cpu": 2.9e-06
+     },
+     {
+      "id": 3,
+      "physical": "Nested Loops",
+      "logical": "Inner Join",
+      "object": "",
+      "est_rows": 4.0,
+      "est_execs": 1.0,
+      "actual_rows": 500000,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 0.0133102,
+      "est_io": 0.0,
+      "est_cpu": 1.672e-05
+     },
+     {
+      "id": 4,
+      "physical": "Index Seek",
+      "logical": "Index Seek",
+      "object": "TRANSACTION_COMPARE_DETAIL.IX_CMP_DETAIL_COMPARE",
+      "est_rows": 4.0,
+      "est_execs": 1.0,
+      "actual_rows": 500000,
+      "actual_execs": 1,
+      "actual_reads": 1368,
+      "subtree_cost": 0.0032864,
+      "est_io": 0.003125,
+      "est_cpu": 0.0001614
+     },
+     {
+      "id": 6,
+      "physical": "Key Lookup",
+      "logical": "Clustered Index Seek",
+      "object": "TRANSACTION_COMPARE_DETAIL.PK_TRANSACTION_COMPARE_DETAIL",
+      "est_rows": 1.0,
+      "est_execs": 4.0,
+      "actual_rows": 500000,
+      "actual_execs": 500000,
+      "actual_reads": 1500000,
+      "subtree_cost": 0.010007,
+      "est_io": 0.003125,
+      "est_cpu": 0.0001581
+     }
+    ],
+    "xml_cpu_ms": 683,
+    "xml_elapsed_ms": 688,
+    "memory_grant_kb": 0,
+    "file": "plans/13k.sqlplan"
+   }
+  ],
+  "text": []
+ },
+ {
+  "label": "13l",
+  "desc": "760 voi OPTION (RECOMPILE) -> plan rieng (scan)",
+  "tables": {
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 25770,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 63,
+    "elapsed_ms": 74
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT @amt = SUM(ORG_TRANS_AMOUNT) FROM recon.TRANSACTION_COMPARE_DETAIL WHERE COMPARE_ID = 760 OPTION (RECOMPILE, MAXDOP 1)",
+    "est_cost": 20.0627,
+    "est_rows": 1.0,
+    "dop": 0,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 20.0627,
+      "est_io": 0.0,
+      "est_cpu": 5e-08
+     },
+     {
+      "id": 1,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 20.0627,
+      "est_io": 0.0,
+      "est_cpu": 0.0
+     },
+     {
+      "id": 2,
+      "physical": "Hash Match",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 20.0627,
+      "est_io": 0.0,
+      "est_cpu": 0.0338754
+     },
+     {
+      "id": 3,
+      "physical": "Clustered Index Scan",
+      "logical": "Clustered Index Scan",
+      "object": "TRANSACTION_COMPARE_DETAIL.PK_TRANSACTION_COMPARE_DETAIL",
+      "est_rows": 500000.0,
+      "est_execs": 1.0,
+      "actual_rows": 500000,
+      "actual_execs": 1,
+      "actual_reads": 25770,
+      "subtree_cost": 19.7312,
+      "est_io": 19.0491,
+      "est_cpu": 0.682161
+     }
+    ],
+    "xml_cpu_ms": 72,
+    "xml_elapsed_ms": 73,
+    "memory_grant_kb": 3104,
+    "missing_index_impact": 99.1436,
+    "file": "plans/13l.sqlplan"
+   }
+  ],
+  "text": [
+   "2 (@cid BIGINT, @amt DECIMAL(18,"
+  ]
+ },
+ {
+  "label": "13g",
+  "desc": "nguong auto update: modification_counter (UPDATE 25.000 dong trong transaction roi ROLLBACK)",
+  "tables": {},
+  "times": [],
+  "plans": [],
+  "text": [
+   "620004 124500.8 24899",
+   "IX_CMP_DETAIL_COMPARE 620004 620004 12 25000"
+  ]
+ },
+ {
+  "label": "13v",
+  "desc": "bien dich lai COMPARE_ID = 752: vuot nguong -> stats tu cap nhat (LAY MAU) truoc khi uoc tinh",
+  "tables": {
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 20,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 1,
+    "elapsed_ms": 0
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT @amt = SUM(ORG_TRANS_AMOUNT) FROM recon.TRANSACTION_COMPARE_DETAIL WHERE COMPARE_ID = 752 OPTION (RECOMPILE)",
+    "est_cost": 2.5536,
+    "est_rows": 1.0,
+    "dop": 1,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": null,
+      "actual_execs": null,
+      "actual_reads": null,
+      "subtree_cost": 2.5536,
+      "est_io": 0.0,
+      "est_cpu": 1e-07
+     },
+     {
+      "id": 1,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": null,
+      "actual_execs": null,
+      "actual_reads": null,
+      "subtree_cost": 2.5536,
+      "est_io": 0.0,
+      "est_cpu": 0.0
+     },
+     {
+      "id": 2,
+      "physical": "Stream Aggregate",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 2.5536,
+      "est_io": 0.0,
+      "est_cpu": 0.000472942
+     },
+     {
+      "id": 3,
+      "physical": "Nested Loops",
+      "logical": "Inner Join",
+      "object": "",
+      "est_rows": 787.403,
+      "est_execs": 1.0,
+      "actual_rows": 4,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 2.55313,
+      "est_io": 0.0,
+      "est_cpu": 0.00329135
+     },
+     {
+      "id": 5,
+      "physical": "Index Seek",
+      "logical": "Index Seek",
+      "object": "TRANSACTION_COMPARE_DETAIL.IX_CMP_DETAIL_COMPARE",
+      "est_rows": 787.403,
+      "est_execs": 1.0,
+      "actual_rows": 4,
+      "actual_execs": 1,
+      "actual_reads": 4,
+      "subtree_cost": 0.00499255,
+      "est_io": 0.0039694,
+      "est_cpu": 0.00102314
+     },
+     {
+      "id": 7,
+      "physical": "Key Lookup",
+      "logical": "Clustered Index Seek",
+      "object": "TRANSACTION_COMPARE_DETAIL.PK_TRANSACTION_COMPARE_DETAIL",
+      "est_rows": 1.0,
+      "est_execs": 787.403,
+      "actual_rows": 4,
+      "actual_execs": 4,
+      "actual_reads": 4,
+      "subtree_cost": 2.54485,
+      "est_io": 0.003125,
+      "est_cpu": 0.0001581
+     }
+    ],
+    "xml_cpu_ms": 0,
+    "xml_elapsed_ms": 0,
+    "memory_grant_kb": 0,
+    "missing_index_impact": 94.0866,
+    "file": "plans/13v.sqlplan"
+   }
+  ],
+  "text": [
+   "IX_CMP_DETAIL_COMPARE 620004 48065 11 0"
+  ]
+ },
+ {
+  "label": "13vh",
+  "desc": "histogram sau khi tu cap nhat lay mau",
+  "tables": {},
+  "times": [],
+  "plans": [],
+  "text": [
+   "1 759 0.0 109811.59",
+   "2 760 0.0 489811.53",
+   "3 779 0.0 9351.9795",
+   "4 922 0.0 2076.7844",
+   "5 923 0.0 1625.3096",
+   "6 924 0.0 1367.324",
+   "7 925 0.0 967.44617",
+   "8 926 0.0 696.56122",
+   "9 927 0.0 761.05768",
+   "10 931 0.0 1896.1945",
+   "11 932 0.0 1638.2089"
+  ]
+ },
+ {
+  "label": "13w",
+  "desc": "sau UPDATE STATISTICS ... WITH FULLSCAN: COMPARE_ID = 752",
+  "tables": {
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 15,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 1,
+    "elapsed_ms": 0
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT @amt = SUM(ORG_TRANS_AMOUNT) FROM recon.TRANSACTION_COMPARE_DETAIL WHERE COMPARE_ID = 752 OPTION (RECOMPILE)",
+    "est_cost": 0.0133132,
+    "est_rows": 1.0,
+    "dop": 1,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": null,
+      "actual_execs": null,
+      "actual_reads": null,
+      "subtree_cost": 0.0133132,
+      "est_io": 0.0,
+      "est_cpu": 1e-07
+     },
+     {
+      "id": 1,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": null,
+      "actual_execs": null,
+      "actual_reads": null,
+      "subtree_cost": 0.0133131,
+      "est_io": 0.0,
+      "est_cpu": 0.0
+     },
+     {
+      "id": 2,
+      "physical": "Stream Aggregate",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 0.0133131,
+      "est_io": 0.0,
+      "est_cpu": 2.9e-06
+     },
+     {
+      "id": 3,
+      "physical": "Nested Loops",
+      "logical": "Inner Join",
+      "object": "",
+      "est_rows": 4.0,
+      "est_execs": 1.0,
+      "actual_rows": 4,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 0.0133102,
+      "est_io": 0.0,
+      "est_cpu": 1.672e-05
+     },
+     {
+      "id": 4,
+      "physical": "Index Seek",
+      "logical": "Index Seek",
+      "object": "TRANSACTION_COMPARE_DETAIL.IX_CMP_DETAIL_COMPARE",
+      "est_rows": 4.0,
+      "est_execs": 1.0,
+      "actual_rows": 4,
+      "actual_execs": 1,
+      "actual_reads": 3,
+      "subtree_cost": 0.0032864,
+      "est_io": 0.003125,
+      "est_cpu": 0.0001614
+     },
+     {
+      "id": 6,
+      "physical": "Key Lookup",
+      "logical": "Clustered Index Seek",
+      "object": "TRANSACTION_COMPARE_DETAIL.PK_TRANSACTION_COMPARE_DETAIL",
+      "est_rows": 1.0,
+      "est_execs": 4.0,
+      "actual_rows": 4,
+      "actual_execs": 4,
+      "actual_reads": 12,
+      "subtree_cost": 0.010007,
+      "est_io": 0.003125,
+      "est_cpu": 0.0001581
+     }
+    ],
+    "xml_cpu_ms": 0,
+    "xml_elapsed_ms": 0,
+    "memory_grant_kb": 0,
+    "file": "plans/13w.sqlplan"
+   }
+  ],
+  "text": []
+ },
+ {
+  "label": "13u",
+  "desc": "_WA_Sys tren ORG_TRANS_DATE: lay mau vs FULLSCAN",
+  "tables": {},
+  "times": [],
+  "plans": [],
+  "text": [
+   "_WA_Sys_0000000B_3D14070F 620004 48065 158",
+   "_WA_Sys_0000000B_3D14070F 620004 620004 11"
+  ]
+ }
+]

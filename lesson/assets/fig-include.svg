@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 280" role="img" aria-labelledby="fig-include-t">
+<title id="fig-include-t">INCLUDE thêm cột vào tầng lá của index; IX_COMPARE_STATUS_PAGE to hơn IX_CMP_DETAIL_COMPARE nhưng phục vụ trọn query phân trang</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-include-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-include-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-include-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-include-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="760" height="280" rx="8"/>
+<text class="c-t c-b" x="16" y="24" text-anchor="start">Index thật của màn hình đối soát: khoá để tìm + INCLUDE để khỏi quay về bảng</text>
+<rect class="c-comp" x="20" y="44" width="340" height="200" rx="6"/>
+<text class="c-t c-b" x="190" y="64" text-anchor="middle">IX_CMP_DETAIL_COMPARE — 1.685 page lá</text>
+<text class="c-t c-m" x="32" y="90" text-anchor="start">khoá: COMPARE_ID (+ DETAIL_ID ẩn)</text>
+<text class="c-t c-m" x="32" y="110" text-anchor="start">dòng lá ~20,0 B</text>
+<text class="c-t c-m" x="32" y="130" text-anchor="start">trang 1, trạng thái 03, cần TRANS_STATUS…</text>
+<text class="c-t c-m" x="32" y="150" text-anchor="start">→ đọc lần lượt các dòng của COMPARE 760,</text>
+<text class="c-t c-m" x="32" y="170" text-anchor="start">   mỗi dòng 1 Key Lookup để xem trạng thái</text>
+<text class="c-t c-m" x="32" y="190" text-anchor="start">04b: 3.157 reads (1.024 lookup)</text>
+<rect class="c-ok" x="400" y="44" width="340" height="200" rx="6"/>
+<text class="c-t c-b" x="570" y="64" text-anchor="middle">IX_COMPARE_STATUS_PAGE — 3.695 page lá</text>
+<text class="c-t c-m" x="412" y="90" text-anchor="start">khoá: COMPARE_ID, RECONCILIATION_STATUS, DETAIL_ID</text>
+<text class="c-t c-m" x="412" y="110" text-anchor="start">INCLUDE: TRANS_STATUS, REVERT_STATUS,</text>
+<text class="c-t c-m" x="412" y="130" text-anchor="start">         VPB_DETAIL_ID, MERCHANT_DETAIL_ID</text>
+<text class="c-t c-m" x="412" y="150" text-anchor="start">dòng lá ~46,0 B (INCLUDE chỉ ở tầng lá)</text>
+<text class="c-t c-m" x="412" y="170" text-anchor="start">seek tới (760, &#x27;03&#x27;), đọc 50 dòng đã theo DETAIL_ID</text>
+<text class="c-t c-m" x="412" y="190" text-anchor="start">04a: 3 reads, không lookup, không sort</text>
+<text class="c-t c-s" x="20" y="266" text-anchor="start">Clustered (cả dòng ~324 B): 25.713 page lá. Thêm 1 cột ngoài INCLUDE (ORG_TRANS_AMOUNT) → lookup quay lại (04d: 165 reads).</text>
+</svg>

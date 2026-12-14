@@ -1,0 +1,900 @@
+[
+ {
+  "label": "12a",
+  "desc": "subquery tuong quan, optimizer muc compat 150 (nhu video), MAXDOP 1",
+  "tables": {
+   "cmp_days": {
+    "scan_count": 5923,
+    "logical_reads": 225074,
+    "physical_reads": 0,
+    "read_ahead": 0
+   },
+   "Worktable": {
+    "scan_count": 0,
+    "logical_reads": 0,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 2340,
+    "elapsed_ms": 2745
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT @n = COUNT(*) FROM lab.cmp_days s\nWHERE s.ORG_TRANS_DATE IN (SELECT MAX(sp.ORG_TRANS_DATE) FROM lab.cmp_days sp\n                           WHERE CAST(sp.ORG_TRANS_DATE AS DATE) = CAST(s.ORG_TRANS_DATE AS DATE)\n                           GROUP BY CAST(sp.ORG_TRANS_DATE AS DATE))\nOPTION (MAXDOP 1, USE HINT ('QUERY_OPTIMIZER_COMPATIBILITY_LEVEL_150'))",
+    "est_cost": 65.3455,
+    "est_rows": 1.0,
+    "dop": 0,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": null,
+      "actual_execs": null,
+      "actual_reads": null,
+      "subtree_cost": 65.3455,
+      "est_io": 0.0,
+      "est_cpu": 0.0
+     },
+     {
+      "id": 1,
+      "physical": "Stream Aggregate",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 65.3455,
+      "est_io": 0.0,
+      "est_cpu": 0.0036005
+     },
+     {
+      "id": 2,
+      "physical": "Nested Loops",
+      "logical": "Left Semi Join",
+      "object": "",
+      "est_rows": 6000.0,
+      "est_execs": 1.0,
+      "actual_rows": 6,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 65.3419,
+      "est_io": 0.0,
+      "est_cpu": 0.02508
+     },
+     {
+      "id": 3,
+      "physical": "Sort",
+      "logical": "Sort",
+      "object": "",
+      "est_rows": 6000.0,
+      "est_execs": 1.0,
+      "actual_rows": 6000,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 0.208039,
+      "est_io": 0.0112613,
+      "est_cpu": 0.16097
+     },
+     {
+      "id": 4,
+      "physical": "Clustered Index Scan",
+      "logical": "Clustered Index Scan",
+      "object": "cmp_days.lab_pk_cmp_days",
+      "est_rows": 6000.0,
+      "est_execs": 1.0,
+      "actual_rows": 6000,
+      "actual_execs": 1,
+      "actual_reads": 38,
+      "subtree_cost": 0.0358079,
+      "est_io": 0.0290509,
+      "est_cpu": 0.006757
+     },
+     {
+      "id": 5,
+      "physical": "Row Count Spool",
+      "logical": "Lazy Spool",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 6000.0,
+      "actual_rows": 6,
+      "actual_execs": 6000,
+      "actual_reads": 0,
+      "subtree_cost": 65.1088,
+      "est_io": 0.0,
+      "est_cpu": 0.0001001
+     },
+     {
+      "id": 6,
+      "physical": "Filter",
+      "logical": "Filter",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 5922.0,
+      "actual_rows": 6,
+      "actual_execs": 5922,
+      "actual_reads": 0,
+      "subtree_cost": 64.5082,
+      "est_io": 0.0,
+      "est_cpu": 4.8e-07
+     },
+     {
+      "id": 7,
+      "physical": "Stream Aggregate",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 5922.0,
+      "actual_rows": 5922,
+      "actual_execs": 5922,
+      "actual_reads": 0,
+      "subtree_cost": 64.5053,
+      "est_io": 0.0,
+      "est_cpu": 0.000129071
+     },
+     {
+      "id": 9,
+      "physical": "Clustered Index Scan",
+      "logical": "Clustered Index Scan",
+      "object": "cmp_days.lab_pk_cmp_days",
+      "est_rows": 214.286,
+      "est_execs": 5922.0,
+      "actual_rows": 5922000,
+      "actual_execs": 5922,
+      "actual_reads": 225036,
+      "subtree_cost": 39.5792,
+      "est_io": 0.0291294,
+      "est_cpu": 0.0066785
+     }
+    ],
+    "xml_cpu_ms": 2722,
+    "xml_elapsed_ms": 2744,
+    "memory_grant_kb": 1168,
+    "file": "plans/12a.sqlplan"
+   }
+  ],
+  "text": []
+ },
+ {
+  "label": "12b",
+  "desc": "cung query, optimizer 2022 (compat 160)",
+  "tables": {
+   "Workfile": {
+    "scan_count": 0,
+    "logical_reads": 0,
+    "physical_reads": 0,
+    "read_ahead": 0
+   },
+   "Worktable": {
+    "scan_count": 0,
+    "logical_reads": 0,
+    "physical_reads": 0,
+    "read_ahead": 0
+   },
+   "cmp_days": {
+    "scan_count": 2,
+    "logical_reads": 76,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 3,
+    "elapsed_ms": 3
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT @n = COUNT(*) FROM lab.cmp_days s\nWHERE s.ORG_TRANS_DATE IN (SELECT MAX(sp.ORG_TRANS_DATE) FROM lab.cmp_days sp\n                           WHERE CAST(sp.ORG_TRANS_DATE AS DATE) = CAST(s.ORG_TRANS_DATE AS DATE)\n                           GROUP BY CAST(sp.ORG_TRANS_DATE AS DATE))\nOPTION (MAXDOP 1)",
+    "est_cost": 0.17664,
+    "est_rows": 1.0,
+    "dop": 0,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": null,
+      "actual_execs": null,
+      "actual_reads": null,
+      "subtree_cost": 0.17664,
+      "est_io": 0.0,
+      "est_cpu": 0.0
+     },
+     {
+      "id": 1,
+      "physical": "Stream Aggregate",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 0.17664,
+      "est_io": 0.0,
+      "est_cpu": 1.75213e-05
+     },
+     {
+      "id": 3,
+      "physical": "Hash Match",
+      "logical": "Inner Join",
+      "object": "",
+      "est_rows": 28.3688,
+      "est_execs": 1.0,
+      "actual_rows": 6,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 0.176623,
+      "est_io": 0.0,
+      "est_cpu": 0.0576001
+     },
+     {
+      "id": 4,
+      "physical": "Hash Match",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 28.0,
+      "est_execs": 1.0,
+      "actual_rows": 6,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 0.0826077,
+      "est_io": 0.0,
+      "est_cpu": 0.0461997
+     },
+     {
+      "id": 5,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 6000.0,
+      "est_execs": 1.0,
+      "actual_rows": null,
+      "actual_execs": null,
+      "actual_reads": null,
+      "subtree_cost": 0.0364079,
+      "est_io": 0.0,
+      "est_cpu": 0.0006
+     },
+     {
+      "id": 6,
+      "physical": "Clustered Index Scan",
+      "logical": "Clustered Index Scan",
+      "object": "cmp_days.lab_pk_cmp_days",
+      "est_rows": 6000.0,
+      "est_execs": 1.0,
+      "actual_rows": 6000,
+      "actual_execs": 1,
+      "actual_reads": 38,
+      "subtree_cost": 0.0358079,
+      "est_io": 0.0290509,
+      "est_cpu": 0.006757
+     },
+     {
+      "id": 7,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 6000.0,
+      "est_execs": 1.0,
+      "actual_rows": null,
+      "actual_execs": null,
+      "actual_reads": null,
+      "subtree_cost": 0.0364079,
+      "est_io": 0.0,
+      "est_cpu": 0.0006
+     },
+     {
+      "id": 8,
+      "physical": "Clustered Index Scan",
+      "logical": "Clustered Index Scan",
+      "object": "cmp_days.lab_pk_cmp_days",
+      "est_rows": 6000.0,
+      "est_execs": 1.0,
+      "actual_rows": 6000,
+      "actual_execs": 1,
+      "actual_reads": 38,
+      "subtree_cost": 0.0358079,
+      "est_io": 0.0290509,
+      "est_cpu": 0.006757
+     }
+    ],
+    "xml_cpu_ms": 2,
+    "xml_elapsed_ms": 2,
+    "memory_grant_kb": 2144,
+    "missing_index_impact": 51.0356,
+    "file": "plans/12b.sqlplan"
+   }
+  ],
+  "text": []
+ },
+ {
+  "label": "12c",
+  "desc": "CTE: tinh MAX theo ngay mot lan roi JOIN (compat 150)",
+  "tables": {
+   "Workfile": {
+    "scan_count": 0,
+    "logical_reads": 0,
+    "physical_reads": 0,
+    "read_ahead": 0
+   },
+   "Worktable": {
+    "scan_count": 0,
+    "logical_reads": 0,
+    "physical_reads": 0,
+    "read_ahead": 0
+   },
+   "cmp_days": {
+    "scan_count": 2,
+    "logical_reads": 76,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 2,
+    "elapsed_ms": 2
+   }
+  ],
+  "plans": [
+   {
+    "statement": "WITH cte AS (SELECT CAST(ORG_TRANS_DATE AS DATE) AS d, MAX(ORG_TRANS_DATE) AS last_ts FROM lab.cmp_days GROUP BY CAST(ORG_TRANS_DATE AS DATE))\nSELECT @n = COUNT(*) FROM lab.cmp_days s JOIN cte c ON s.ORG_TRANS_DATE = c.last_ts\nOPTION (MAXDOP 1, USE HINT ('QUERY_OPTIMIZER_COMPATIBILITY_LEVEL_150'))",
+    "est_cost": 0.175897,
+    "est_rows": 1.0,
+    "dop": 0,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": null,
+      "actual_execs": null,
+      "actual_reads": null,
+      "subtree_cost": 0.175897,
+      "est_io": 0.0,
+      "est_cpu": 0.0
+     },
+     {
+      "id": 1,
+      "physical": "Stream Aggregate",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 0.175897,
+      "est_io": 0.0,
+      "est_cpu": 1.75213e-05
+     },
+     {
+      "id": 2,
+      "physical": "Hash Match",
+      "logical": "Inner Join",
+      "object": "",
+      "est_rows": 28.3689,
+      "est_execs": 1.0,
+      "actual_rows": 6,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 0.175879,
+      "est_io": 0.0,
+      "est_cpu": 0.0574605
+     },
+     {
+      "id": 3,
+      "physical": "Hash Match",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 28.0,
+      "est_execs": 1.0,
+      "actual_rows": 6,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 0.0826077,
+      "est_io": 0.0,
+      "est_cpu": 0.0461997
+     },
+     {
+      "id": 4,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 6000.0,
+      "est_execs": 1.0,
+      "actual_rows": null,
+      "actual_execs": null,
+      "actual_reads": null,
+      "subtree_cost": 0.0364079,
+      "est_io": 0.0,
+      "est_cpu": 0.0006
+     },
+     {
+      "id": 5,
+      "physical": "Clustered Index Scan",
+      "logical": "Clustered Index Scan",
+      "object": "cmp_days.lab_pk_cmp_days",
+      "est_rows": 6000.0,
+      "est_execs": 1.0,
+      "actual_rows": 6000,
+      "actual_execs": 1,
+      "actual_reads": 38,
+      "subtree_cost": 0.0358079,
+      "est_io": 0.0290509,
+      "est_cpu": 0.006757
+     },
+     {
+      "id": 6,
+      "physical": "Clustered Index Scan",
+      "logical": "Clustered Index Scan",
+      "object": "cmp_days.lab_pk_cmp_days",
+      "est_rows": 6000.0,
+      "est_execs": 1.0,
+      "actual_rows": 6000,
+      "actual_execs": 1,
+      "actual_reads": 38,
+      "subtree_cost": 0.0358079,
+      "est_io": 0.0290509,
+      "est_cpu": 0.006757
+     }
+    ],
+    "xml_cpu_ms": 1,
+    "xml_elapsed_ms": 1,
+    "memory_grant_kb": 2144,
+    "missing_index_impact": 50.8286,
+    "file": "plans/12c.sqlplan"
+   }
+  ],
+  "text": []
+ },
+ {
+  "label": "12d",
+  "desc": "ca bang 620.004 dong: subquery tuong quan, compat 160",
+  "tables": {
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 2,
+    "logical_reads": 51540,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 108,
+    "elapsed_ms": 126
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT @n = COUNT(*) FROM recon.TRANSACTION_COMPARE_DETAIL s\nWHERE s.ORG_TRANS_DATE IN (SELECT MAX(sp.ORG_TRANS_DATE) FROM recon.TRANSACTION_COMPARE_DETAIL sp\n                           WHERE CAST(sp.ORG_TRANS_DATE AS DATE) = CAST(s.ORG_TRANS_DATE AS DATE)\n                           GROUP BY CAST(sp.ORG_TRANS_DATE AS DATE))\nOPTION (MAXDOP 1)",
+    "est_cost": 42.6424,
+    "est_rows": 1.0,
+    "dop": 0,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": null,
+      "actual_execs": null,
+      "actual_reads": null,
+      "subtree_cost": 42.6424,
+      "est_io": 0.0,
+      "est_cpu": 0.0
+     },
+     {
+      "id": 1,
+      "physical": "Stream Aggregate",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 42.6424,
+      "est_io": 0.0,
+      "est_cpu": 0.00905063
+     },
+     {
+      "id": 3,
+      "physical": "Hash Match",
+      "logical": "Inner Join",
+      "object": "",
+      "est_rows": 15083.5,
+      "est_execs": 1.0,
+      "actual_rows": 17,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 42.6333,
+      "est_io": 0.0,
+      "est_cpu": 1.54529
+     },
+     {
+      "id": 4,
+      "physical": "Hash Match",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 14865.1,
+      "est_execs": 1.0,
+      "actual_rows": 16,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 21.3265,
+      "est_io": 0.0,
+      "est_cpu": 1.56424
+     },
+     {
+      "id": 5,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 620004.0,
+      "est_execs": 1.0,
+      "actual_rows": 620004,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 19.7622,
+      "est_io": 0.0,
+      "est_cpu": 0.0310002
+     },
+     {
+      "id": 6,
+      "physical": "Clustered Index Scan",
+      "logical": "Clustered Index Scan",
+      "object": "TRANSACTION_COMPARE_DETAIL.PK_TRANSACTION_COMPARE_DETAIL",
+      "est_rows": 620004.0,
+      "est_execs": 1.0,
+      "actual_rows": 620004,
+      "actual_execs": 1,
+      "actual_reads": 25770,
+      "subtree_cost": 19.7312,
+      "est_io": 19.0491,
+      "est_cpu": 0.682161
+     },
+     {
+      "id": 7,
+      "physical": "Filter",
+      "logical": "Filter",
+      "object": "",
+      "est_rows": 620004.0,
+      "est_execs": 1.0,
+      "actual_rows": 17,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 19.7616,
+      "est_io": 0.0,
+      "est_cpu": 0.0310002
+     },
+     {
+      "id": 8,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 620004.0,
+      "est_execs": 1.0,
+      "actual_rows": 17,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 19.7616,
+      "est_io": 0.0,
+      "est_cpu": 0.0310002
+     },
+     {
+      "id": 9,
+      "physical": "Clustered Index Scan",
+      "logical": "Clustered Index Scan",
+      "object": "TRANSACTION_COMPARE_DETAIL.PK_TRANSACTION_COMPARE_DETAIL",
+      "est_rows": 620004.0,
+      "est_execs": 1.0,
+      "actual_rows": 17,
+      "actual_execs": 1,
+      "actual_reads": 25770,
+      "subtree_cost": 19.7306,
+      "est_io": 19.0491,
+      "est_cpu": 0.681541
+     }
+    ],
+    "xml_cpu_ms": 123,
+    "xml_elapsed_ms": 125,
+    "memory_grant_kb": 15992,
+    "missing_index_impact": 49.9574,
+    "file": "plans/12d.sqlplan"
+   }
+  ],
+  "text": []
+ },
+ {
+  "label": "12e",
+  "desc": "ca bang: CTE + JOIN",
+  "tables": {
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 2,
+    "logical_reads": 51540,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 102,
+    "elapsed_ms": 120
+   }
+  ],
+  "plans": [
+   {
+    "statement": "WITH cte AS (SELECT CAST(ORG_TRANS_DATE AS DATE) AS d, MAX(ORG_TRANS_DATE) AS last_ts FROM recon.TRANSACTION_COMPARE_DETAIL GROUP BY CAST(ORG_TRANS_DATE AS DATE))\nSELECT @n = COUNT(*) FROM recon.TRANSACTION_COMPARE_DETAIL s JOIN cte c ON s.ORG_TRANS_DATE = c.last_ts OPTION (MAXDOP 1)",
+    "est_cost": 41.1822,
+    "est_rows": 1.0,
+    "dop": 0,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": null,
+      "actual_execs": null,
+      "actual_reads": null,
+      "subtree_cost": 41.1822,
+      "est_io": 0.0,
+      "est_cpu": 0.0
+     },
+     {
+      "id": 1,
+      "physical": "Stream Aggregate",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 41.1822,
+      "est_io": 0.0,
+      "est_cpu": 0.00905063
+     },
+     {
+      "id": 2,
+      "physical": "Hash Match",
+      "logical": "Inner Join",
+      "object": "",
+      "est_rows": 15083.5,
+      "est_execs": 1.0,
+      "actual_rows": 17,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 41.1731,
+      "est_io": 0.0,
+      "est_cpu": 0.116053
+     },
+     {
+      "id": 3,
+      "physical": "Hash Match",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 14865.1,
+      "est_execs": 1.0,
+      "actual_rows": 16,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 21.3265,
+      "est_io": 0.0,
+      "est_cpu": 1.56424
+     },
+     {
+      "id": 4,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 620004.0,
+      "est_execs": 1.0,
+      "actual_rows": 620004,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 19.7622,
+      "est_io": 0.0,
+      "est_cpu": 0.0310002
+     },
+     {
+      "id": 5,
+      "physical": "Clustered Index Scan",
+      "logical": "Clustered Index Scan",
+      "object": "TRANSACTION_COMPARE_DETAIL.PK_TRANSACTION_COMPARE_DETAIL",
+      "est_rows": 620004.0,
+      "est_execs": 1.0,
+      "actual_rows": 620004,
+      "actual_execs": 1,
+      "actual_reads": 25770,
+      "subtree_cost": 19.7312,
+      "est_io": 19.0491,
+      "est_cpu": 0.682161
+     },
+     {
+      "id": 7,
+      "physical": "Clustered Index Scan",
+      "logical": "Clustered Index Scan",
+      "object": "TRANSACTION_COMPARE_DETAIL.PK_TRANSACTION_COMPARE_DETAIL",
+      "est_rows": 6200.04,
+      "est_execs": 1.0,
+      "actual_rows": 17,
+      "actual_execs": 1,
+      "actual_reads": 25770,
+      "subtree_cost": 19.7306,
+      "est_io": 19.0491,
+      "est_cpu": 0.681541
+     }
+    ],
+    "xml_cpu_ms": 118,
+    "xml_elapsed_ms": 119,
+    "memory_grant_kb": 7952,
+    "missing_index_impact": 48.183,
+    "file": "plans/12e.sqlplan"
+   }
+  ],
+  "text": []
+ },
+ {
+  "label": "12f",
+  "desc": "ca bang: window MAX() OVER (PARTITION BY ngay)",
+  "tables": {
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 25770,
+    "physical_reads": 0,
+    "read_ahead": 0
+   },
+   "Worktable": {
+    "scan_count": 0,
+    "logical_reads": 0,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 122,
+    "elapsed_ms": 154
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT @n = COUNT(*) FROM (SELECT ORG_TRANS_DATE, MAX(ORG_TRANS_DATE) OVER (PARTITION BY CAST(ORG_TRANS_DATE AS DATE)) AS last_ts\n                           FROM recon.TRANSACTION_COMPARE_DETAIL) x WHERE ORG_TRANS_DATE = last_ts OPTION (MAXDOP 1)",
+    "est_cost": 45.9486,
+    "est_rows": 1.0,
+    "dop": 0,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 45.9486,
+      "est_io": 0.0,
+      "est_cpu": 0.0
+     },
+     {
+      "id": 1,
+      "physical": "Hash Match",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 45.9486,
+      "est_io": 0.0,
+      "est_cpu": 0.0119754
+     },
+     {
+      "id": 2,
+      "physical": "Filter",
+      "logical": "Filter",
+      "object": "",
+      "est_rows": 62000.4,
+      "est_execs": 1.0,
+      "actual_rows": 17,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 45.9366,
+      "est_io": 0.0,
+      "est_cpu": 0.297602
+     },
+     {
+      "id": 3,
+      "physical": "Window Aggregate",
+      "logical": "Window Aggregate",
+      "object": "",
+      "est_rows": 620004.0,
+      "est_execs": 1.0,
+      "actual_rows": 620004,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 45.639,
+      "est_io": 0.0,
+      "est_cpu": 0.973406
+     },
+     {
+      "id": 4,
+      "physical": "Sort",
+      "logical": "Sort",
+      "object": "",
+      "est_rows": 620004.0,
+      "est_execs": 1.0,
+      "actual_rows": 620004,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 44.6656,
+      "est_io": 12.7177,
+      "est_cpu": 12.1857
+     },
+     {
+      "id": 5,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 620004.0,
+      "est_execs": 1.0,
+      "actual_rows": 620004,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 19.7622,
+      "est_io": 0.0,
+      "est_cpu": 0.0310002
+     },
+     {
+      "id": 6,
+      "physical": "Clustered Index Scan",
+      "logical": "Clustered Index Scan",
+      "object": "TRANSACTION_COMPARE_DETAIL.PK_TRANSACTION_COMPARE_DETAIL",
+      "est_rows": 620004.0,
+      "est_execs": 1.0,
+      "actual_rows": 620004,
+      "actual_execs": 1,
+      "actual_reads": 25770,
+      "subtree_cost": 19.7312,
+      "est_io": 19.0491,
+      "est_cpu": 0.682161
+     }
+    ],
+    "xml_cpu_ms": 152,
+    "xml_elapsed_ms": 152,
+    "memory_grant_kb": 69840,
+    "file": "plans/12f.sqlplan"
+   }
+  ],
+  "text": [
+   "17"
+  ]
+ }
+]

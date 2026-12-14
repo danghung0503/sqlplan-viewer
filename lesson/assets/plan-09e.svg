@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1460 135" width="1460" height="135" role="img" aria-label="Execution plan 09e" class="plan-svg">
+<style>
+.pv-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c)}
+.pv-op{font-size:12.5px;font-weight:600}
+.pv-sm{font-size:10.5px;fill:var(--muted,#57635d)}
+.pv-mono{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10px;fill:var(--muted,#57635d)}
+.pv-head{font-size:13px;font-weight:600}
+.pv-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.pv-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.pv-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.pv-bar0{fill:var(--rule,#d6dcd8)}
+.pv-bar{fill:var(--faint,#7c8882)}
+.pv-barhot{fill:var(--crash,#be2a31)}
+.pv-hot{fill:var(--crash,#be2a31);font-weight:600}
+.pv-ln{stroke:var(--faint,#7c8882);fill:none;stroke-linecap:round}
+.pv-arrow{fill:var(--faint,#7c8882)}
+.pv-bg{fill:var(--surface,#ffffff)}
+.pv-warn{fill:var(--crash,#be2a31);font-size:11px;font-weight:600}
+</style>
+<rect class="pv-bg" x="0" y="0" width="1460" height="135" rx="8"/>
+<text class="pv-t pv-warn" x="16" y="20">gợi ý missing index (impact 96,6 %)</text>
+<path class="pv-ln" stroke-width="9.4" d="M324,63 H236.68675059209198 V63 H228.0"/>
+<path class="pv-arrow" d="M213,63 L231.3,51.6 L231.3,74.4 z"/>
+<text class="pv-t pv-mono" x="245.4" y="54.3">3.577 dòng</text>
+<path class="pv-ln" stroke-width="3.1" d="M632,63 H541.5718627460164 V63 H528.2"/>
+<path class="pv-arrow" d="M521,63 L530.3,57.2 L530.3,68.8 z"/>
+<text class="pv-t pv-mono" x="547.1" y="57.4">6 dòng</text>
+<path class="pv-ln" stroke-width="12.0" d="M940,63 H853.9976889249259 V63 H847.3"/>
+<path class="pv-arrow" d="M829,63 L851.1,49.2 L851.1,76.8 z"/>
+<text class="pv-t pv-mono" x="864.0" y="53.0">49.389 dòng</text>
+<path class="pv-ln" stroke-width="11.3" d="M1248,63 H1161.6576509871195 V63 H1154.5"/>
+<path class="pv-arrow" d="M1137,63 L1158.1,49.8 L1158.1,76.2 z"/>
+<text class="pv-t pv-mono" x="1171.3" y="53.3">25.000 dòng</text>
+<g>
+<rect class="pv-box" x="16" y="33" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="24" y="50">Sort</text>
+<rect class="pv-bar0" x="24" y="71" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="24" y="71" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="24" y="89">cost &lt;1 %</text>
+<text class="pv-t pv-sm" x="24" y="103">thực 6 / ước 3.577 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="324" y="33" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="332" y="50">Compute Scalar</text>
+<rect class="pv-bar0" x="332" y="71" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="332" y="71" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="332" y="89">cost 0 %</text>
+<text class="pv-t pv-sm" x="332" y="103">ước 3.577 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="632" y="33" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="640" y="50">Hash Match (Aggregate)</text>
+<rect class="pv-bar0" x="640" y="71" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="640" y="71" width="8.7" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="640" y="89">cost 5 %</text>
+<text class="pv-t pv-sm" x="640" y="103">thực 6 / ước 3.577 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="940" y="33" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="948" y="50">Compute Scalar</text>
+<rect class="pv-bar0" x="948" y="71" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="948" y="71" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="948" y="89">cost &lt;1 %</text>
+<text class="pv-t pv-sm" x="948" y="103">ước 49.389 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="1248" y="33" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="1256" y="50">Clustered Index Scan</text>
+<text class="pv-t pv-mono" x="1256" y="64">PK_COMPARE_DETAIL</text>
+<rect class="pv-bar0" x="1256" y="71" width="180" height="5" rx="2"/>
+<rect class="pv-barhot" x="1256" y="71" width="170.1" height="5" rx="2"/>
+<text class="pv-t pv-sm pv-hot" x="1256" y="89">cost 94 % · đắt nhất plan</text>
+<text class="pv-t pv-sm" x="1256" y="103">thực 25.000 / ước 49.389 dòng</text>
+<text class="pv-t pv-mono" x="1256" y="117">lọc: COMPARE_ID=760 AND RE…</text>
+</g>
+</svg>

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 250" role="img" aria-labelledby="fig-select-star-t">
+<title id="fig-select-star-t">SELECT * buộc lấy cột ngoài index: từ seek phủ kín thành seek + lookup hoặc scan</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-select-star-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-select-star-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-select-star-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-select-star-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="760" height="250" rx="8"/>
+<text class="c-t c-b" x="16" y="24" text-anchor="start">Cùng điều kiện, chỉ khác danh sách cột (COMPARE_ID 931, trạng thái &#x27;01&#x27;, 200 dòng)</text>
+<rect class="c-ok" x="20" y="44" width="350" height="130" rx="6"/>
+<text class="c-t c-b" x="36" y="70" text-anchor="start">06a · 4 cột có trong index</text>
+<text class="c-t c-m" x="36" y="104" text-anchor="start">IX_COMPARE_STATUS_PAGE phủ kín</text>
+<text class="c-t c-b" x="36" y="140" text-anchor="start">Index Seek · 5 reads</text>
+<rect class="c-comp" x="390" y="44" width="350" height="130" rx="6"/>
+<text class="c-t c-b" x="406" y="70" text-anchor="start">06b · SELECT *</text>
+<text class="c-t c-m" x="406" y="104" text-anchor="start">12 cột, có TAG nvarchar(max)</text>
+<text class="c-t c-b" x="406" y="140" text-anchor="start">seek + 2.000 Key Lookup · 6.146 reads</text>
+<path class="c-lcomp" d="M371,110 L388,110" marker-end="url(#fig-select-star-comp)"/>
+<text class="c-t c-s" x="20" y="200" text-anchor="start">95.000 dòng (06c/06d): SELECT * phải scan cả bảng 25.770 reads; chỉ cột cần → seek 571 reads.</text>
+<text class="c-t c-s" x="20" y="218" text-anchor="start">Optimizer chọn index hẹp IX_CMP_DETAIL_COMPARE rồi lookup cả 2.000 dòng của lần đối soát để lọc trạng thái.</text>
+</svg>

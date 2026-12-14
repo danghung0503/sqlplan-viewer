@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 380" role="img" aria-labelledby="chtipt">
+<title id="chtipt">Logical reads của Index Seek + Key Lookup tăng theo số dòng, Clustered Index Scan giữ nguyên 25.770; optimizer đổi sang scan giữa 6.500 và 7.000 dòng</title>
+<style>
+.ch-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.ch-s{font-size:11px;fill:var(--muted,#57635d)}
+.ch-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px;fill:var(--muted,#57635d)}
+.ch-h{font-size:13px;font-weight:600}
+.ch-grid{stroke:var(--rule,#d6dcd8);stroke-width:1}
+.ch-axis{stroke:var(--faint,#7c8882);stroke-width:1}
+.ch-ok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.ch-comp{stroke:var(--comp,#a24a1c);stroke-width:2.5;fill:none}
+.ch-dot-ok{fill:var(--accent,#146b55)}
+.ch-dot-comp{fill:var(--comp,#a24a1c)}
+.ch-crash{fill:var(--crash,#be2a31)}
+.ch-band{fill:var(--accent-soft,#dcebe5)}
+.ch-band2{fill:var(--comp-soft,#f3e3d8)}
+.ch-bar{fill:var(--faint,#7c8882);opacity:.55}
+.ch-hot{fill:var(--comp,#a24a1c)}
+.ch-eq{fill:var(--accent,#146b55)}
+.ch-bg{fill:var(--surface,#ffffff)}
+.ch-line-crash{stroke:var(--crash,#be2a31);stroke-width:1.5;stroke-dasharray:4 3}
+</style>
+<rect class="ch-bg" width="760" height="380" rx="8"/>
+<rect class="ch-band" x="70.0" y="60" width="466.8" height="260"/>
+<rect class="ch-band2" x="536.8" y="60" width="193.2" height="260"/>
+<text class="ch-t ch-s" x="83.1" y="76">optimizer chọn Seek + Key Lookup</text>
+<text class="ch-t ch-s" x="544.8" y="312">chọn Clustered Index Scan</text>
+<line class="ch-grid" x1="70.0" x2="70.0" y1="60" y2="320"/>
+<text class="ch-t ch-m" x="70.0" y="336" text-anchor="middle">10</text>
+<line class="ch-grid" x1="70" x2="730" y1="320.0" y2="320.0"/>
+<text class="ch-t ch-m" x="64" y="324.0" text-anchor="end">10</text>
+<line class="ch-grid" x1="235.0" x2="235.0" y1="60" y2="320"/>
+<text class="ch-t ch-m" x="235.0" y="336" text-anchor="middle">100</text>
+<line class="ch-grid" x1="70" x2="730" y1="261.9" y2="261.9"/>
+<text class="ch-t ch-m" x="64" y="265.9" text-anchor="end">100</text>
+<line class="ch-grid" x1="400.0" x2="400.0" y1="60" y2="320"/>
+<text class="ch-t ch-m" x="400.0" y="336" text-anchor="middle">1.000</text>
+<line class="ch-grid" x1="70" x2="730" y1="203.9" y2="203.9"/>
+<text class="ch-t ch-m" x="64" y="207.9" text-anchor="end">1.000</text>
+<line class="ch-grid" x1="565.0" x2="565.0" y1="60" y2="320"/>
+<text class="ch-t ch-m" x="565.0" y="336" text-anchor="middle">10.000</text>
+<line class="ch-grid" x1="70" x2="730" y1="145.8" y2="145.8"/>
+<text class="ch-t ch-m" x="64" y="149.8" text-anchor="end">10.000</text>
+<line class="ch-grid" x1="730.0" x2="730.0" y1="60" y2="320"/>
+<text class="ch-t ch-m" x="730.0" y="336" text-anchor="middle">100.000</text>
+<line class="ch-grid" x1="70" x2="730" y1="87.7" y2="87.7"/>
+<text class="ch-t ch-m" x="64" y="91.7" text-anchor="end">100.000</text>
+<text class="ch-t ch-s" x="400.0" y="362" text-anchor="middle">số dòng thoả ORG_FT BETWEEN @lo AND @hi trên 620.004 dòng (thang log)</text>
+<text class="ch-t ch-s" x="16" y="48">logical reads (thang log)</text>
+<text class="ch-t ch-h" x="16" y="24">Tipping point: seek + key lookup thắng tới khoảng 6.500–7.000 dòng (≈1,1–1,2 % bảng)</text>
+<path class="ch-comp" d="M70.0,289.9 L235.0,233.9 L350.3,193.5 L400.0,175.5 L429.1,165.3 L449.7,158.1 L478.7,147.8 L499.3,140.6 L528.4,130.4 L534.1,128.4 L539.4,126.5 L544.4,124.8 L549.0,123.1 L578.1,112.9 L614.7,100.0 L680.3,76.9"/>
+<path class="ch-ok" d="M70.0,121.9 L235.0,121.9 L350.3,121.9 L400.0,121.9 L429.1,121.9 L449.7,121.9 L478.7,121.9 L499.3,121.9 L528.4,121.9 L534.1,121.9 L539.4,121.9 L544.4,121.9 L549.0,121.9 L578.1,121.9 L614.7,121.9 L680.3,121.9"/>
+<circle class="ch-dot-comp" cx="70.0" cy="289.9" r="3.5"/>
+<circle class="ch-dot-ok" cx="70.0" cy="121.9" r="3.5"/>
+<circle class="ch-dot-comp" cx="235.0" cy="233.9" r="3.5"/>
+<circle class="ch-dot-ok" cx="235.0" cy="121.9" r="3.5"/>
+<circle class="ch-dot-comp" cx="350.3" cy="193.5" r="3.5"/>
+<circle class="ch-dot-ok" cx="350.3" cy="121.9" r="3.5"/>
+<circle class="ch-dot-comp" cx="400.0" cy="175.5" r="3.5"/>
+<circle class="ch-dot-ok" cx="400.0" cy="121.9" r="3.5"/>
+<circle class="ch-dot-comp" cx="429.1" cy="165.3" r="3.5"/>
+<circle class="ch-dot-ok" cx="429.1" cy="121.9" r="3.5"/>
+<circle class="ch-dot-comp" cx="449.7" cy="158.1" r="3.5"/>
+<circle class="ch-dot-ok" cx="449.7" cy="121.9" r="3.5"/>
+<circle class="ch-dot-comp" cx="478.7" cy="147.8" r="3.5"/>
+<circle class="ch-dot-ok" cx="478.7" cy="121.9" r="3.5"/>
+<circle class="ch-dot-comp" cx="499.3" cy="140.6" r="3.5"/>
+<circle class="ch-dot-ok" cx="499.3" cy="121.9" r="3.5"/>
+<circle class="ch-dot-comp" cx="528.4" cy="130.4" r="3.5"/>
+<circle class="ch-dot-ok" cx="528.4" cy="121.9" r="3.5"/>
+<circle class="ch-dot-comp" cx="534.1" cy="128.4" r="3.5"/>
+<circle class="ch-dot-ok" cx="534.1" cy="121.9" r="3.5"/>
+<circle class="ch-dot-comp" cx="539.4" cy="126.5" r="3.5"/>
+<circle class="ch-dot-ok" cx="539.4" cy="121.9" r="3.5"/>
+<circle class="ch-dot-comp" cx="544.4" cy="124.8" r="3.5"/>
+<circle class="ch-dot-ok" cx="544.4" cy="121.9" r="3.5"/>
+<circle class="ch-dot-comp" cx="549.0" cy="123.1" r="3.5"/>
+<circle class="ch-dot-ok" cx="549.0" cy="121.9" r="3.5"/>
+<circle class="ch-dot-comp" cx="578.1" cy="112.9" r="3.5"/>
+<circle class="ch-dot-ok" cx="578.1" cy="121.9" r="3.5"/>
+<circle class="ch-dot-comp" cx="614.7" cy="100.0" r="3.5"/>
+<circle class="ch-dot-ok" cx="614.7" cy="121.9" r="3.5"/>
+<circle class="ch-dot-comp" cx="680.3" cy="76.9" r="3.5"/>
+<circle class="ch-dot-ok" cx="680.3" cy="121.9" r="3.5"/>
+<text class="ch-t ch-s" x="666.3" y="80.9" text-anchor="end">Seek + Key Lookup: 153.363 reads</text>
+<text class="ch-t ch-s" x="674.3" y="139.9" text-anchor="end">Clustered Index Scan: luôn 25.770 reads</text>
+<text class="ch-t ch-m" x="241.0" y="247.9">100 dòng → 304 reads (~3 page/dòng)</text>
+</svg>

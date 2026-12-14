@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 310" role="img" aria-labelledby="fig-proc-udf-t">
+<title id="fig-proc-udf-t">Đổi chuỗi dd/MM/yyyy sang ngày trên 616.603 dòng VPB: UDF inline, UDF gọi từng dòng, biểu thức thẳng</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-proc-udf-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-proc-udf-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-proc-udf-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-proc-udf-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="760" height="310" rx="8"/>
+<text class="c-t c-b" x="16" y="25" text-anchor="start">TRANS_DATE_DDMMYYYY = &#x27;13/07/2026&#x27; trên 616.603 dòng VPB: bốn cách viết</text>
+<rect class="c-comp" x="20" y="52" width="172" height="190" rx="6"/>
+<text class="c-t c-b" x="30" y="76" text-anchor="start">14a · UDF inline</text>
+<text class="c-t c-s" x="30" y="112" text-anchor="start">thân hàm được nhúng vào plan</text>
+<path class="c-ln" d="M30,150 L182,150"/>
+<text class="c-t c-m" x="30" y="176" text-anchor="start">200 ms · CPU 129</text>
+<text class="c-t c-m" x="30" y="200" text-anchor="start">13.179 reads</text>
+<rect class="c-crash" x="202" y="52" width="172" height="190" rx="6"/>
+<text class="c-t c-b" x="212" y="76" text-anchor="start">14b · INLINE = OFF</text>
+<text class="c-t c-s" x="212" y="112" text-anchor="start">616.603 lời gọi hàm riêng</text>
+<path class="c-ln" d="M212,150 L364,150"/>
+<text class="c-t c-m" x="212" y="176" text-anchor="start">2.586 ms · CPU 1.728</text>
+<text class="c-t c-m" x="212" y="200" text-anchor="start">13.179 reads</text>
+<rect class="c-ok" x="384" y="52" width="172" height="190" rx="6"/>
+<text class="c-t c-b" x="394" y="76" text-anchor="start">14c · biểu thức thẳng</text>
+<text class="c-t c-s" x="394" y="112" text-anchor="start">TRY_CONVERT(DATE, cột, 103)</text>
+<path class="c-ln" d="M394,150 L546,150"/>
+<text class="c-t c-m" x="394" y="176" text-anchor="start">150 ms · CPU 128</text>
+<text class="c-t c-m" x="394" y="200" text-anchor="start">13.179 reads</text>
+<rect class="c-ok" x="566" y="52" width="172" height="190" rx="6"/>
+<text class="c-t c-b" x="576" y="76" text-anchor="start">14f · so chuỗi</text>
+<text class="c-t c-s" x="576" y="112" text-anchor="start">cột = &#x27;13/07/2026&#x27;</text>
+<path class="c-ln" d="M576,150 L728,150"/>
+<text class="c-t c-m" x="576" y="176" text-anchor="start">64 ms · CPU 54</text>
+<text class="c-t c-m" x="576" y="200" text-anchor="start">13.179 reads</text>
+<text class="c-t c-s" x="20" y="266" text-anchor="start">Cả bốn cùng scan 13.179 page: khác nhau ở CPU mỗi dòng. UDF không inline còn chặn song song và ẩn chi phí khỏi plan ngoài.</text>
+<text class="c-t c-s" x="20" y="284" text-anchor="start">Procedure (14q→14r): plan biên dịch cho COMPARE_ID 752 dùng lại cho 760 → 1.501.368 reads; WITH RECOMPILE (14s) → 27.029.</text>
+</svg>

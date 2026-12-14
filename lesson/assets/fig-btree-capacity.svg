@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" role="img" aria-labelledby="fig-btree-capacity-t">
+<title id="fig-btree-capacity-t">Một mục trên tầng trung gian chỉ 15 byte nên mỗi page chỉ mục trỏ được ~476 page con; 3 tầng đủ cho hàng triệu dòng</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-btree-capacity-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-btree-capacity-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-btree-capacity-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-btree-capacity-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="760" height="300" rx="8"/>
+<text class="c-t c-b" x="16" y="24" text-anchor="start">Vì sao cây chỉ sâu 3 tầng: fan-out của page chỉ mục</text>
+<rect class="c-box" x="20" y="44" width="340" height="110" rx="6"/>
+<text class="c-t c-s" x="32" y="64" text-anchor="start">mục tầng trung gian = khoá BIGINT 8 B + page id 6 B</text>
+<text class="c-t c-s" x="32" y="86" text-anchor="start">+ 1 B header = 15 B (đo: avg_record_size 15,0)</text>
+<text class="c-t c-s" x="32" y="108" text-anchor="start">8.096 B dữ liệu / (15 + 2 B slot) ≈ 476 mục / page</text>
+<text class="c-t c-s" x="32" y="130" text-anchor="start">đo được: 25.713 lá / 55 page = 468 mục / page</text>
+<rect class="c-box" x="380" y="44" width="360" height="110" rx="6"/>
+<text class="c-t c-s" x="392" y="64" text-anchor="start">page lá: 620.004 dòng / 25.713 page</text>
+<text class="c-t c-s" x="392" y="86" text-anchor="start">= 24,1 dòng / page (dòng ~324 B)</text>
+<text class="c-t c-s" x="392" y="108" text-anchor="start">dòng rộng → ít dòng/page → nhiều page lá</text>
+<rect class="c-box" x="20" y="170" width="230" height="70" rx="6"/>
+<text class="c-t c-b" x="135" y="194" text-anchor="middle">2 tầng</text>
+<text class="c-t c-m" x="135" y="216" text-anchor="middle">≈ 11.478 dòng</text>
+<rect class="c-ok" x="265" y="170" width="230" height="70" rx="6"/>
+<text class="c-t c-b" x="380" y="194" text-anchor="middle">3 tầng</text>
+<text class="c-t c-m" x="380" y="216" text-anchor="middle">≈ 5.463.308 dòng</text>
+<rect class="c-box" x="510" y="170" width="230" height="70" rx="6"/>
+<text class="c-t c-b" x="625" y="194" text-anchor="middle">4 tầng</text>
+<text class="c-t c-m" x="625" y="216" text-anchor="middle">≈ 2.600.534.380 dòng</text>
+<text class="c-t c-s" x="20" y="270" text-anchor="start">→ 620.004 dòng (và cả 2.963.123 dòng NAPAS) nằm gọn trong 3 tầng: mọi seek theo khoá = 3 logical reads.</text>
+</svg>

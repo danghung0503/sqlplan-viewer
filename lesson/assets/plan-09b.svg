@@ -1,0 +1,184 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3000 363" width="3000" height="363" role="img" aria-label="Execution plan 09b" class="plan-svg">
+<style>
+.pv-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c)}
+.pv-op{font-size:12.5px;font-weight:600}
+.pv-sm{font-size:10.5px;fill:var(--muted,#57635d)}
+.pv-mono{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10px;fill:var(--muted,#57635d)}
+.pv-head{font-size:13px;font-weight:600}
+.pv-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.pv-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.pv-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.pv-bar0{fill:var(--rule,#d6dcd8)}
+.pv-bar{fill:var(--faint,#7c8882)}
+.pv-barhot{fill:var(--crash,#be2a31)}
+.pv-hot{fill:var(--crash,#be2a31);font-weight:600}
+.pv-ln{stroke:var(--faint,#7c8882);fill:none;stroke-linecap:round}
+.pv-arrow{fill:var(--faint,#7c8882)}
+.pv-bg{fill:var(--surface,#ffffff)}
+.pv-warn{fill:var(--crash,#be2a31);font-size:11px;font-weight:600}
+</style>
+<rect class="pv-bg" x="0" y="0" width="3000" height="363" rx="8"/>
+<text class="pv-t pv-warn" x="16" y="20">song song DOP 16</text>
+<path class="pv-ln" stroke-width="11.1" d="M324,63 H237.546209466322 V63 H230.2"/>
+<path class="pv-arrow" d="M213,63 L233.8,50.0 L233.8,76.0 z"/>
+<text class="pv-t pv-mono" x="247.1" y="53.5">20.000 dòng</text>
+<path class="pv-ln" stroke-width="11.3" d="M632,63 H545.6576509871195 V63 H538.5"/>
+<path class="pv-arrow" d="M521,63 L542.1,49.8 L542.1,76.2 z"/>
+<text class="pv-t pv-mono" x="555.3" y="53.3">25.000 dòng</text>
+<path class="pv-ln" stroke-width="11.3" d="M940,63 H853.6576509871195 V63 H846.5"/>
+<path class="pv-arrow" d="M829,63 L850.1,49.8 L850.1,76.2 z"/>
+<text class="pv-t pv-mono" x="863.3" y="53.3">25.000 dòng</text>
+<path class="pv-ln" stroke-width="11.3" d="M1248,63 H1161.6576509871195 V63 H1154.5"/>
+<path class="pv-arrow" d="M1137,63 L1158.1,49.8 L1158.1,76.2 z"/>
+<text class="pv-t pv-mono" x="1171.3" y="53.3">25.000 dòng</text>
+<path class="pv-ln" stroke-width="11.3" d="M1248,291 H1161.6592863998756 V75 H1154.5"/>
+<path class="pv-arrow" d="M1137,75 L1158.1,61.8 L1158.1,88.2 z"/>
+<text class="pv-t pv-mono" x="1171.3" y="281.3">25.082 dòng</text>
+<path class="pv-ln" stroke-width="11.3" d="M1556,63 H1469.6576509871195 V63 H1462.5"/>
+<path class="pv-arrow" d="M1445,63 L1466.1,49.8 L1466.1,76.2 z"/>
+<text class="pv-t pv-mono" x="1479.3" y="53.3">25.000 dòng</text>
+<path class="pv-ln" stroke-width="11.3" d="M1864,63 H1777.6576509871195 V63 H1770.5"/>
+<path class="pv-arrow" d="M1753,63 L1774.1,49.8 L1774.1,76.2 z"/>
+<text class="pv-t pv-mono" x="1787.3" y="53.3">25.000 dòng</text>
+<path class="pv-ln" stroke-width="11.3" d="M2172,63 H2085.6576509871193 V63 H2078.5"/>
+<path class="pv-arrow" d="M2061,63 L2082.1,49.8 L2082.1,76.2 z"/>
+<text class="pv-t pv-mono" x="2095.3" y="53.3">25.000 dòng</text>
+<path class="pv-ln" stroke-width="11.3" d="M2172,177 H2085.6592863998753 V75 H2078.5"/>
+<path class="pv-arrow" d="M2061,75 L2082.1,61.8 L2082.1,88.2 z"/>
+<text class="pv-t pv-mono" x="2095.3" y="167.3">25.082 dòng</text>
+<path class="pv-ln" stroke-width="11.3" d="M2480,63 H2393.6576509871193 V63 H2386.5"/>
+<path class="pv-arrow" d="M2369,63 L2390.1,49.8 L2390.1,76.2 z"/>
+<text class="pv-t pv-mono" x="2403.3" y="53.3">25.000 dòng</text>
+<path class="pv-ln" stroke-width="11.3" d="M2788,63 H2701.6576509871193 V63 H2694.5"/>
+<path class="pv-arrow" d="M2677,63 L2698.1,49.8 L2698.1,76.2 z"/>
+<text class="pv-t pv-mono" x="2711.3" y="53.3">25.000 dòng</text>
+<path class="pv-ln" stroke-width="11.3" d="M2480,177 H2393.6592863998753 V177 H2386.5"/>
+<path class="pv-arrow" d="M2369,177 L2390.1,163.8 L2390.1,190.2 z"/>
+<text class="pv-t pv-mono" x="2403.3" y="167.3">25.082 dòng</text>
+<path class="pv-ln" stroke-width="11.3" d="M1556,291 H1469.6592863998756 V291 H1462.5"/>
+<path class="pv-arrow" d="M1445,291 L1466.1,277.8 L1466.1,304.2 z"/>
+<text class="pv-t pv-mono" x="1479.3" y="281.3">25.082 dòng</text>
+<g>
+<rect class="pv-box" x="16" y="33" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="24" y="50">Top</text>
+<rect class="pv-bar0" x="24" y="71" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="24" y="71" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="24" y="89">cost &lt;1 %</text>
+<text class="pv-t pv-sm" x="24" y="103">thực 50 / ước 50 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="324" y="33" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="332" y="50">Parallelism (Gather)</text>
+<rect class="pv-bar0" x="332" y="71" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="332" y="71" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="332" y="89">cost &lt;1 %</text>
+<text class="pv-t pv-sm" x="332" y="103">thực 20.000 / ước 20.000 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="632" y="33" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="640" y="50">Sort (Top N)</text>
+<rect class="pv-bar0" x="640" y="71" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="640" y="71" width="17.7" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="640" y="89">cost 10 %</text>
+<text class="pv-t pv-sm" x="640" y="103">thực 25.000 / ước 20.000 dòng</text>
+<text class="pv-t pv-mono" x="640" y="117">chạy 16 lần</text>
+</g>
+<g>
+<rect class="pv-box" x="940" y="33" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="948" y="50">Hash Match (Left Outer)</text>
+<rect class="pv-bar0" x="948" y="71" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="948" y="71" width="9.6" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="948" y="89">cost 5 %</text>
+<text class="pv-t pv-sm" x="948" y="103">thực 25.000 / ước 40.412 dòng</text>
+<text class="pv-t pv-mono" x="948" y="117">chạy 16 lần · khoá: DETAIL_ID</text>
+</g>
+<g>
+<rect class="pv-box" x="1248" y="33" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="1256" y="50">Bitmap</text>
+<rect class="pv-bar0" x="1256" y="71" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="1256" y="71" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="1256" y="89">cost 0 %</text>
+<text class="pv-t pv-sm" x="1256" y="103">thực 25.000 / ước 40.412 dòng</text>
+<text class="pv-t pv-mono" x="1256" y="117">chạy 16 lần</text>
+</g>
+<g>
+<rect class="pv-box" x="1556" y="33" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="1564" y="50">Parallelism (Repartition)</text>
+<rect class="pv-bar0" x="1564" y="71" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="1564" y="71" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="1564" y="89">cost &lt;1 %</text>
+<text class="pv-t pv-sm" x="1564" y="103">thực 25.000 / ước 40.412 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="1864" y="33" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="1872" y="50">Hash Match (Left Outer)</text>
+<rect class="pv-bar0" x="1872" y="71" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="1872" y="71" width="7.1" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="1872" y="89">cost 4 %</text>
+<text class="pv-t pv-sm" x="1872" y="103">thực 25.000 / ước 40.412 dòng</text>
+<text class="pv-t pv-mono" x="1872" y="117">chạy 16 lần · khoá: DETAIL_ID</text>
+</g>
+<g>
+<rect class="pv-box" x="2172" y="33" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="2180" y="50">Bitmap</text>
+<rect class="pv-bar0" x="2180" y="71" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="2180" y="71" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="2180" y="89">cost 0 %</text>
+<text class="pv-t pv-sm" x="2180" y="103">thực 25.000 / ước 40.412 dòng</text>
+<text class="pv-t pv-mono" x="2180" y="117">chạy 16 lần</text>
+</g>
+<g>
+<rect class="pv-box" x="2480" y="33" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="2488" y="50">Parallelism (Repartition)</text>
+<rect class="pv-bar0" x="2488" y="71" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="2488" y="71" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="2488" y="89">cost &lt;1 %</text>
+<text class="pv-t pv-sm" x="2488" y="103">thực 25.000 / ước 40.412 dòng</text>
+</g>
+<g>
+<rect class="pv-ok" x="2788" y="33" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="2796" y="50">Index Seek</text>
+<text class="pv-t pv-mono" x="2796" y="64">IX_COMPARE_STATUS_PAGE</text>
+<rect class="pv-bar0" x="2796" y="71" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="2796" y="71" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="2796" y="89">cost &lt;1 %</text>
+<text class="pv-t pv-sm" x="2796" y="103">thực 25.000 / ước 40.412 dòng</text>
+<text class="pv-t pv-mono" x="2796" y="117">chạy 16 lần</text>
+</g>
+<g>
+<rect class="pv-box" x="2172" y="147" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="2180" y="164">Parallelism (Repartition)</text>
+<rect class="pv-bar0" x="2180" y="185" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="2180" y="185" width="6.6" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="2180" y="203">cost 4 %</text>
+<text class="pv-t pv-sm" x="2180" y="217">thực 25.082 / ước 616.603 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="2480" y="147" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="2488" y="164">Clustered Index Scan</text>
+<text class="pv-t pv-mono" x="2488" y="178">VPB_DETAIL.PK_VPB_DETAIL</text>
+<rect class="pv-bar0" x="2488" y="185" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="2488" y="185" width="70.0" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="2488" y="203">cost 39 % · đắt nhất plan</text>
+<text class="pv-t pv-sm" x="2488" y="217">thực 25.082 / ước 616.603 dòng</text>
+<text class="pv-t pv-mono" x="2488" y="231">chạy 16 lần</text>
+</g>
+<g>
+<rect class="pv-box" x="1248" y="261" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="1256" y="278">Parallelism (Repartition)</text>
+<rect class="pv-bar0" x="1256" y="299" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="1256" y="299" width="6.6" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="1256" y="317">cost 4 %</text>
+<text class="pv-t pv-sm" x="1256" y="331">thực 25.082 / ước 616.603 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="1556" y="261" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="1564" y="278">Clustered Index Scan</text>
+<text class="pv-t pv-mono" x="1564" y="292">PK_MERCHANT_DETAIL</text>
+<rect class="pv-bar0" x="1564" y="299" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="1564" y="299" width="58.4" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="1564" y="317">cost 32 %</text>
+<text class="pv-t pv-sm" x="1564" y="331">thực 25.082 / ước 616.603 dòng</text>
+<text class="pv-t pv-mono" x="1564" y="345">chạy 16 lần</text>
+</g>
+</svg>

@@ -1,0 +1,737 @@
+[
+ {
+  "label": "07a",
+  "desc": "COMPARE_ID = 931 AND STATUS = 01 -> seek tren ca 2 cot dau",
+  "tables": {
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 5,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 1,
+    "elapsed_ms": 0
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT COUNT(*) FROM [recon].[TRANSACTION_COMPARE_DETAIL] WHERE [COMPARE_ID]=@1 AND [RECONCILIATION_STATUS]=@2",
+    "est_cost": 0.0147709,
+    "est_rows": 1.0,
+    "dop": 1,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": null,
+      "actual_execs": null,
+      "actual_reads": null,
+      "subtree_cost": 0.0147709,
+      "est_io": 0.0,
+      "est_cpu": 0.0
+     },
+     {
+      "id": 1,
+      "physical": "Stream Aggregate",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 0.0147709,
+      "est_io": 0.0,
+      "est_cpu": 0.0012005
+     },
+     {
+      "id": 2,
+      "physical": "Index Seek",
+      "logical": "Index Seek",
+      "object": "TRANSACTION_COMPARE_DETAIL.IX_COMPARE_STATUS_PAGE",
+      "est_rows": 2000.0,
+      "est_execs": 1.0,
+      "actual_rows": 200,
+      "actual_execs": 1,
+      "actual_reads": 5,
+      "subtree_cost": 0.0135704,
+      "est_io": 0.0112134,
+      "est_cpu": 0.002357
+     }
+    ],
+    "xml_cpu_ms": 0,
+    "xml_elapsed_ms": 0,
+    "memory_grant_kb": 0,
+    "file": "plans/07a.sqlplan"
+   }
+  ],
+  "text": [
+   "200"
+  ]
+ },
+ {
+  "label": "07b",
+  "desc": "chi STATUS = 01 (thieu cot dau) -> scan ca index",
+  "tables": {
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 3713,
+    "physical_reads": 0,
+    "read_ahead": 1
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 31,
+    "elapsed_ms": 37
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT COUNT(*) FROM recon.TRANSACTION_COMPARE_DETAIL WHERE RECONCILIATION_STATUS = '01' OPTION (MAXDOP 1)",
+    "est_cost": 3.72069,
+    "est_rows": 1.0,
+    "dop": 0,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": null,
+      "actual_execs": null,
+      "actual_reads": null,
+      "subtree_cost": 3.72069,
+      "est_io": 0.0,
+      "est_cpu": 0.0
+     },
+     {
+      "id": 1,
+      "physical": "Stream Aggregate",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 3.72069,
+      "est_io": 0.0,
+      "est_cpu": 0.00150044
+     },
+     {
+      "id": 2,
+      "physical": "Index Scan",
+      "logical": "Index Scan",
+      "object": "TRANSACTION_COMPARE_DETAIL.IX_COMPARE_STATUS_PAGE",
+      "est_rows": 2499.9,
+      "est_execs": 1.0,
+      "actual_rows": 3401,
+      "actual_execs": 1,
+      "actual_reads": 3713,
+      "subtree_cost": 3.42158,
+      "est_io": 2.73942,
+      "est_cpu": 0.682161
+     }
+    ],
+    "xml_cpu_ms": 36,
+    "xml_elapsed_ms": 36,
+    "memory_grant_kb": 0,
+    "missing_index_impact": 93.9827,
+    "file": "plans/07b.sqlplan"
+   }
+  ],
+  "text": [
+   "3401"
+  ]
+ },
+ {
+  "label": "07c",
+  "desc": "chi COMPARE_ID = 931 (cot dau) -> van seek",
+  "tables": {
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 17,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 0,
+    "elapsed_ms": 0
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT COUNT(*) FROM recon.TRANSACTION_COMPARE_DETAIL WITH (INDEX(IX_COMPARE_STATUS_PAGE)) WHERE COMPARE_ID = 931",
+    "est_cost": 0.0147709,
+    "est_rows": 1.0,
+    "dop": 1,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": null,
+      "actual_execs": null,
+      "actual_reads": null,
+      "subtree_cost": 0.0147709,
+      "est_io": 0.0,
+      "est_cpu": 0.0
+     },
+     {
+      "id": 1,
+      "physical": "Stream Aggregate",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 0.0147709,
+      "est_io": 0.0,
+      "est_cpu": 0.0012005
+     },
+     {
+      "id": 2,
+      "physical": "Index Seek",
+      "logical": "Index Seek",
+      "object": "TRANSACTION_COMPARE_DETAIL.IX_COMPARE_STATUS_PAGE",
+      "est_rows": 2000.0,
+      "est_execs": 1.0,
+      "actual_rows": 2000,
+      "actual_execs": 1,
+      "actual_reads": 17,
+      "subtree_cost": 0.0135704,
+      "est_io": 0.0112134,
+      "est_cpu": 0.002357
+     }
+    ],
+    "xml_cpu_ms": 0,
+    "xml_elapsed_ms": 0,
+    "memory_grant_kb": 0,
+    "file": "plans/07c.sqlplan"
+   }
+  ],
+  "text": [
+   "2000"
+  ]
+ },
+ {
+  "label": "07d",
+  "desc": "dao thu tu: index (STATUS, COMPARE_ID) -> STATUS = 01 seek duoc",
+  "tables": {
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 16,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 1,
+    "elapsed_ms": 1
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT COUNT(*) FROM [recon].[TRANSACTION_COMPARE_DETAIL] WHERE [RECONCILIATION_STATUS]=@1",
+    "est_cost": 0.0170433,
+    "est_rows": 1.0,
+    "dop": 1,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": null,
+      "actual_execs": null,
+      "actual_reads": null,
+      "subtree_cost": 0.0170433,
+      "est_io": 0.0,
+      "est_cpu": 0.0
+     },
+     {
+      "id": 1,
+      "physical": "Stream Aggregate",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 0.0170433,
+      "est_io": 0.0,
+      "est_cpu": 0.0020411
+     },
+     {
+      "id": 2,
+      "physical": "Index Seek",
+      "logical": "Index Seek",
+      "object": "TRANSACTION_COMPARE_DETAIL.lab_ix_status_compare",
+      "est_rows": 3401.0,
+      "est_execs": 1.0,
+      "actual_rows": 3401,
+      "actual_execs": 1,
+      "actual_reads": 16,
+      "subtree_cost": 0.0150022,
+      "est_io": 0.0111041,
+      "est_cpu": 0.0038981
+     }
+    ],
+    "xml_cpu_ms": 1,
+    "xml_elapsed_ms": 1,
+    "memory_grant_kb": 0,
+    "file": "plans/07d.sqlplan"
+   }
+  ],
+  "text": [
+   "3401"
+  ]
+ },
+ {
+  "label": "07e",
+  "desc": "COMPARE_ID IN (922..927) AND STATUS = 01: ca hai index cung seek",
+  "tables": {
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 37,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 0,
+    "elapsed_ms": 0
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT COUNT(*) FROM recon.TRANSACTION_COMPARE_DETAIL WITH (INDEX(IX_COMPARE_STATUS_PAGE)) WHERE COMPARE_ID BETWEEN 922 AND 927 AND RECONCILIATION_STATUS = '01'",
+    "est_cost": 0.0370892,
+    "est_rows": 1.0,
+    "dop": 1,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": null,
+      "actual_execs": null,
+      "actual_reads": null,
+      "subtree_cost": 0.0370892,
+      "est_io": 0.0,
+      "est_cpu": 0.0
+     },
+     {
+      "id": 1,
+      "physical": "Stream Aggregate",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 0.0370892,
+      "est_io": 0.0,
+      "est_cpu": 0.000201241
+     },
+     {
+      "id": 2,
+      "physical": "Index Seek",
+      "logical": "Index Seek",
+      "object": "TRANSACTION_COMPARE_DETAIL.IX_COMPARE_STATUS_PAGE",
+      "est_rows": 334.568,
+      "est_execs": 1.0,
+      "actual_rows": 1500,
+      "actual_execs": 1,
+      "actual_reads": 37,
+      "subtree_cost": 0.0358079,
+      "est_io": 0.0290509,
+      "est_cpu": 0.006757
+     }
+    ],
+    "xml_cpu_ms": 0,
+    "xml_elapsed_ms": 0,
+    "memory_grant_kb": 0,
+    "file": "plans/07e.sqlplan"
+   }
+  ],
+  "text": [
+   "1500"
+  ]
+ },
+ {
+  "label": "07f",
+  "desc": "nhu 07e tren index (STATUS, COMPARE_ID): cot dau bang, cot sau la dai",
+  "tables": {
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 10,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 0,
+    "elapsed_ms": 0
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT COUNT(*) FROM recon.TRANSACTION_COMPARE_DETAIL WITH (INDEX(lab_ix_status_compare)) WHERE COMPARE_ID BETWEEN 922 AND 927 AND RECONCILIATION_STATUS = '01'",
+    "est_cost": 0.00459201,
+    "est_rows": 1.0,
+    "dop": 1,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": null,
+      "actual_execs": null,
+      "actual_reads": null,
+      "subtree_cost": 0.00459201,
+      "est_io": 0.0,
+      "est_cpu": 0.0
+     },
+     {
+      "id": 1,
+      "physical": "Stream Aggregate",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 0.00459201,
+      "est_io": 0.0,
+      "est_cpu": 0.000201241
+     },
+     {
+      "id": 2,
+      "physical": "Index Seek",
+      "logical": "Index Seek",
+      "object": "TRANSACTION_COMPARE_DETAIL.lab_ix_status_compare",
+      "est_rows": 334.568,
+      "est_execs": 1.0,
+      "actual_rows": 1500,
+      "actual_execs": 1,
+      "actual_reads": 10,
+      "subtree_cost": 0.00439077,
+      "est_io": 0.00386574,
+      "est_cpu": 0.000525025
+     }
+    ],
+    "xml_cpu_ms": 0,
+    "xml_elapsed_ms": 0,
+    "memory_grant_kb": 0,
+    "file": "plans/07f.sqlplan"
+   }
+  ],
+  "text": [
+   "1500"
+  ]
+ },
+ {
+  "label": "07n1",
+  "desc": "NAPAS: TOP 50 cua COMPARE_ID 930 ORDER BY DETAIL_ID",
+  "tables": {
+   "NAPAS_TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 87879,
+    "physical_reads": 15,
+    "read_ahead": 62914
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 892,
+    "elapsed_ms": 1210
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT @a = DETAIL_ID, @b = RECONCILIATION_STATUS, @v = VPB_DETAIL_ID, @m = MERCHANT_DETAIL_ID\nFROM recon.NAPAS_TRANSACTION_COMPARE_DETAIL WHERE COMPARE_ID IN (930)\nORDER BY DETAIL_ID OFFSET 0 ROWS FETCH NEXT 50 ROWS ONLY OPTION (MAXDOP 1)",
+    "est_cost": 0.0394721,
+    "est_rows": 50.0,
+    "dop": 0,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Top",
+      "logical": "Top",
+      "object": "",
+      "est_rows": 50.0,
+      "est_execs": 1.0,
+      "actual_rows": 50,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 0.0394721,
+      "est_io": 0.0,
+      "est_cpu": 5e-06
+     },
+     {
+      "id": 1,
+      "physical": "Clustered Index Scan",
+      "logical": "Clustered Index Scan",
+      "object": "NAPAS_TRANSACTION_COMPARE_DETAIL.PK_NAPAS_CMP_DETAIL",
+      "est_rows": 50.0,
+      "est_execs": 1.0,
+      "actual_rows": 50,
+      "actual_execs": 1,
+      "actual_reads": 87879,
+      "subtree_cost": 0.0387559,
+      "est_io": 67.7372,
+      "est_cpu": 3.25959
+     }
+    ],
+    "xml_cpu_ms": 1105,
+    "xml_elapsed_ms": 1209,
+    "memory_grant_kb": 0,
+    "file": "plans/07n1.sqlplan"
+   }
+  ],
+  "text": []
+ },
+ {
+  "label": "07n2",
+  "desc": "NAPAS: cung trang, ORDER BY COMPARE_ID, DETAIL_ID (khop thu tu index)",
+  "tables": {
+   "NAPAS_TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 87879,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 741,
+    "elapsed_ms": 868
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT @a = DETAIL_ID, @b = RECONCILIATION_STATUS, @v = VPB_DETAIL_ID, @m = MERCHANT_DETAIL_ID\nFROM recon.NAPAS_TRANSACTION_COMPARE_DETAIL WHERE COMPARE_ID IN (930)\nORDER BY COMPARE_ID, DETAIL_ID OFFSET 0 ROWS FETCH NEXT 50 ROWS ONLY OPTION (MAXDOP 1)",
+    "est_cost": 0.0394721,
+    "est_rows": 50.0,
+    "dop": 0,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Top",
+      "logical": "Top",
+      "object": "",
+      "est_rows": 50.0,
+      "est_execs": 1.0,
+      "actual_rows": 50,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 0.0394721,
+      "est_io": 0.0,
+      "est_cpu": 5e-06
+     },
+     {
+      "id": 1,
+      "physical": "Clustered Index Scan",
+      "logical": "Clustered Index Scan",
+      "object": "NAPAS_TRANSACTION_COMPARE_DETAIL.PK_NAPAS_CMP_DETAIL",
+      "est_rows": 50.0,
+      "est_execs": 1.0,
+      "actual_rows": 50,
+      "actual_execs": 1,
+      "actual_reads": 87879,
+      "subtree_cost": 0.0387559,
+      "est_io": 67.7372,
+      "est_cpu": 3.25959
+     }
+    ],
+    "xml_cpu_ms": 861,
+    "xml_elapsed_ms": 868,
+    "memory_grant_kb": 0,
+    "file": "plans/07n2.sqlplan"
+   }
+  ],
+  "text": []
+ },
+ {
+  "label": "07n3",
+  "desc": "NAPAS: nhu 07n1 + USE HINT DISABLE_OPTIMIZER_ROWGOAL",
+  "tables": {
+   "NAPAS_TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 640,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 17,
+    "elapsed_ms": 20
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT @a = DETAIL_ID, @b = RECONCILIATION_STATUS, @v = VPB_DETAIL_ID, @m = MERCHANT_DETAIL_ID\nFROM recon.NAPAS_TRANSACTION_COMPARE_DETAIL WHERE COMPARE_ID IN (930)\nORDER BY DETAIL_ID OFFSET 0 ROWS FETCH NEXT 50 ROWS ONLY OPTION (MAXDOP 1, USE HINT ('DISABLE_OPTIMIZER_ROWGOAL'))",
+    "est_cost": 8.19618,
+    "est_rows": 100000.0,
+    "dop": 0,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Sort",
+      "logical": "TopN Sort",
+      "object": "",
+      "est_rows": 100000.0,
+      "est_execs": 1.0,
+      "actual_rows": 50,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 8.19618,
+      "est_io": 0.0112613,
+      "est_cpu": 7.62393
+     },
+     {
+      "id": 1,
+      "physical": "Index Seek",
+      "logical": "Index Seek",
+      "object": "NAPAS_TRANSACTION_COMPARE_DETAIL.IX_COMPARE_STATUS_PAGE",
+      "est_rows": 100000.0,
+      "est_execs": 1.0,
+      "actual_rows": 100000,
+      "actual_execs": 1,
+      "actual_reads": 640,
+      "subtree_cost": 0.560992,
+      "est_io": 0.450835,
+      "est_cpu": 0.110157
+     }
+    ],
+    "xml_cpu_ms": 19,
+    "xml_elapsed_ms": 19,
+    "memory_grant_kb": 1024,
+    "file": "plans/07n3.sqlplan"
+   }
+  ],
+  "text": []
+ },
+ {
+  "label": "07n4",
+  "desc": "NAPAS: nhu 07n1, ep IX_NAPAS_CMP_HDR (COMPARE_ID [+ DETAIL_ID an]) -> seek + 50 lookup",
+  "tables": {
+   "NAPAS_TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 165,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 1,
+    "elapsed_ms": 0
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT @a = DETAIL_ID, @b = RECONCILIATION_STATUS, @v = VPB_DETAIL_ID, @m = MERCHANT_DETAIL_ID\nFROM recon.NAPAS_TRANSACTION_COMPARE_DETAIL WITH (INDEX(IX_NAPAS_CMP_HDR)) WHERE COMPARE_ID IN (930)\nORDER BY DETAIL_ID OFFSET 0 ROWS FETCH NEXT 50 ROWS ONLY OPTION (MAXDOP 1)",
+    "est_cost": 0.167919,
+    "est_rows": 50.0,
+    "dop": 0,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Top",
+      "logical": "Top",
+      "object": "",
+      "est_rows": 50.0,
+      "est_execs": 1.0,
+      "actual_rows": 50,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 0.167919,
+      "est_io": 0.0,
+      "est_cpu": 5e-06
+     },
+     {
+      "id": 1,
+      "physical": "Nested Loops",
+      "logical": "Inner Join",
+      "object": "",
+      "est_rows": 50.0,
+      "est_execs": 1.0,
+      "actual_rows": 50,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 0.167914,
+      "est_io": 0.0,
+      "est_cpu": 0.418
+     },
+     {
+      "id": 3,
+      "physical": "Index Seek",
+      "logical": "Index Seek",
+      "object": "NAPAS_TRANSACTION_COMPARE_DETAIL.IX_NAPAS_CMP_HDR",
+      "est_rows": 50.0,
+      "est_execs": 1.0,
+      "actual_rows": 50,
+      "actual_execs": 1,
+      "actual_reads": 3,
+      "subtree_cost": 0.00343527,
+      "est_io": 0.203673,
+      "est_cpu": 0.110157
+     },
+     {
+      "id": 5,
+      "physical": "Key Lookup",
+      "logical": "Clustered Index Seek",
+      "object": "NAPAS_TRANSACTION_COMPARE_DETAIL.PK_NAPAS_CMP_DETAIL",
+      "est_rows": 1.0,
+      "est_execs": 50.9995,
+      "actual_rows": 50,
+      "actual_execs": 50,
+      "actual_reads": 126,
+      "subtree_cost": 0.16427,
+      "est_io": 0.003125,
+      "est_cpu": 0.0001581
+     }
+    ],
+    "xml_cpu_ms": 0,
+    "xml_elapsed_ms": 0,
+    "memory_grant_kb": 0,
+    "file": "plans/07n4.sqlplan"
+   }
+  ],
+  "text": []
+ }
+]

@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 270" role="img" aria-labelledby="fig-slot-insert-t">
+<title id="fig-slot-insert-t">Chèn khoá 45 vào giữa 30 và 52: ghi dòng vào chỗ trống kế tiếp, chỉ chèn một slot 2 byte, không dời byte dữ liệu nào</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-slot-insert-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-slot-insert-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-slot-insert-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-slot-insert-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="760" height="270" rx="8"/>
+<text class="c-t c-b" x="16" y="24" text-anchor="start">2 · Đổi thứ tự logic mà không dời dữ liệu: chèn 45 vào giữa 30 và 52</text>
+<rect class="c-box" x="20" y="40" width="350" height="210" rx="6"/>
+<text class="c-t c-b" x="32" y="60" text-anchor="start">Trước</text>
+<rect class="c-ok" x="32" y="72" width="80" height="34" rx="2"/>
+<text class="c-t c-m" x="72" y="93" text-anchor="middle">30 @96</text>
+<rect class="c-ok" x="116" y="72" width="80" height="34" rx="2"/>
+<text class="c-t c-m" x="156" y="93" text-anchor="middle">52 @180</text>
+<text class="c-t c-s" x="32" y="124" text-anchor="start">vùng dữ liệu (ghi xuôi)</text>
+<rect class="c-box" x="32" y="140" width="100" height="36" rx="3"/>
+<text class="c-t c-m" x="82" y="156" text-anchor="middle">Slot[0] = 96</text>
+<text class="c-t c-s" x="82" y="170" text-anchor="middle">khoá 30</text>
+<rect class="c-box" x="142" y="140" width="100" height="36" rx="3"/>
+<text class="c-t c-m" x="192" y="156" text-anchor="middle">Slot[1] = 180</text>
+<text class="c-t c-s" x="192" y="170" text-anchor="middle">khoá 52</text>
+<text class="c-t c-s" x="32" y="194" text-anchor="start">slot array (theo thứ tự khoá)</text>
+<text class="c-t c-b" x="32" y="226" text-anchor="start">đọc theo slot: 30 → 52</text>
+<rect class="c-box" x="390" y="40" width="350" height="210" rx="6"/>
+<text class="c-t c-b" x="402" y="60" text-anchor="start">Sau khi chèn 45</text>
+<rect class="c-ok" x="402" y="72" width="80" height="34" rx="2"/>
+<text class="c-t c-m" x="442" y="93" text-anchor="middle">30 @96</text>
+<rect class="c-ok" x="486" y="72" width="80" height="34" rx="2"/>
+<text class="c-t c-m" x="526" y="93" text-anchor="middle">52 @180</text>
+<rect class="c-comp" x="570" y="72" width="80" height="34" rx="2"/>
+<text class="c-t c-m" x="610" y="93" text-anchor="middle">45 @260</text>
+<text class="c-t c-s" x="402" y="124" text-anchor="start">vùng dữ liệu (ghi xuôi)</text>
+<rect class="c-box" x="402" y="140" width="100" height="36" rx="3"/>
+<text class="c-t c-m" x="452" y="156" text-anchor="middle">Slot[0] = 96</text>
+<text class="c-t c-s" x="452" y="170" text-anchor="middle">khoá 30</text>
+<rect class="c-comp" x="512" y="140" width="100" height="36" rx="3"/>
+<text class="c-t c-m" x="562" y="156" text-anchor="middle">Slot[1] = 260</text>
+<text class="c-t c-s" x="562" y="170" text-anchor="middle">khoá 45</text>
+<rect class="c-box" x="622" y="140" width="100" height="36" rx="3"/>
+<text class="c-t c-m" x="672" y="156" text-anchor="middle">Slot[2] = 180</text>
+<text class="c-t c-s" x="672" y="170" text-anchor="middle">khoá 52</text>
+<text class="c-t c-s" x="402" y="194" text-anchor="start">slot array (theo thứ tự khoá)</text>
+<text class="c-t c-b" x="402" y="226" text-anchor="start">đọc theo slot: 30 → 45 → 52</text>
+<path class="c-lok" d="M372,145 L388,145" marker-end="url(#fig-slot-insert-ok)"/>
+</svg>

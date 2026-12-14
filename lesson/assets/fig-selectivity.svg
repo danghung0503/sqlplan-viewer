@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" role="img" aria-labelledby="fig-selectivity-t">
+<title id="fig-selectivity-t">Phân bố RECONCILIATION_STATUS: &#x27;00&#x27; chiếm 93,6 %, &#x27;01&#x27; chỉ 0,55 %; điểm tipping của bảng này ~7.000 dòng</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-selectivity-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-selectivity-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-selectivity-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-selectivity-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="760" height="330" rx="8"/>
+<text class="c-t c-b" x="16" y="24" text-anchor="start">Độ chọn lọc: cùng một index, giá trị khác nhau → plan khác nhau</text>
+<path class="c-ln" d="M80,208.3 L520,208.3"/>
+<text class="c-t c-m" x="74" y="212.33333333333334" text-anchor="end">10</text>
+<path class="c-ln" d="M80,176.7 L520,176.7"/>
+<text class="c-t c-m" x="74" y="180.66666666666669" text-anchor="end">100</text>
+<path class="c-ln" d="M80,145.0 L520,145.0"/>
+<text class="c-t c-m" x="74" y="149.0" text-anchor="end">1.000</text>
+<path class="c-ln" d="M80,113.3 L520,113.3"/>
+<text class="c-t c-m" x="74" y="117.33333333333334" text-anchor="end">10.000</text>
+<path class="c-ln" d="M80,81.7 L520,81.7"/>
+<text class="c-t c-m" x="74" y="85.66666666666666" text-anchor="end">100.000</text>
+<path class="c-ln" d="M80,50.0 L520,50.0"/>
+<text class="c-t c-m" x="74" y="54.0" text-anchor="end">1.000.000</text>
+<path class="c-lcrash" d="M80,118.2 L520,118.2"/>
+<text class="c-t c-s c-tcrash" x="524" y="122.2385620662152" text-anchor="start">tipping ~7.000 dòng (03t)</text>
+<rect class="c-comp" x="100" y="57.4866816886032" width="70" height="182.5133183113968" rx="2"/>
+<text class="c-t c-m" x="135" y="51.4866816886032" text-anchor="middle">580.201</text>
+<text class="c-t c-b" x="135" y="256" text-anchor="middle">&#x27;00&#x27;</text>
+<text class="c-t c-s" x="135" y="272" text-anchor="middle">scan</text>
+<rect class="c-ok" x="205" y="128.16578998879714" width="70" height="111.83421001120286" rx="2"/>
+<text class="c-t c-m" x="240" y="122.16578998879714" text-anchor="middle">3.401</text>
+<text class="c-t c-b" x="240" y="256" text-anchor="middle">&#x27;01&#x27;</text>
+<text class="c-t c-s" x="240" y="272" text-anchor="middle">seek+lookup</text>
+<rect class="c-ok" x="310" y="128.16578998879714" width="70" height="111.83421001120286" rx="2"/>
+<text class="c-t c-m" x="345" y="122.16578998879714" text-anchor="middle">3.401</text>
+<text class="c-t c-b" x="345" y="256" text-anchor="middle">&#x27;02&#x27;</text>
+<text class="c-t c-s" x="345" y="272" text-anchor="middle">seek+lookup</text>
+<rect class="c-comp" x="415" y="96.91330849628434" width="70" height="143.08669150371566" rx="2"/>
+<text class="c-t c-m" x="450" y="90.91330849628434" text-anchor="middle">33.001</text>
+<text class="c-t c-b" x="450" y="256" text-anchor="middle">&#x27;03&#x27;</text>
+<text class="c-t c-s" x="450" y="272" text-anchor="middle">scan</text>
+<text class="c-t c-s" x="540" y="70" text-anchor="start">05a &#x27;00&#x27;: scan 25.770 reads</text>
+<text class="c-t c-s" x="540" y="90" text-anchor="start">05a2 ép index: 1.778.318 reads</text>
+<text class="c-t c-s" x="540" y="110" text-anchor="start">05b &#x27;01&#x27;: seek+lookup 10.436</text>
+<text class="c-t c-s" x="540" y="130" text-anchor="start">05e &#x27;03&#x27;: scan 25.770</text>
+<text class="c-t c-s" x="540" y="150" text-anchor="start">05c ORG_FT (gần duy nhất): 6</text>
+<text class="c-t c-s" x="20" y="312" text-anchor="start">Cột ít giá trị (trạng thái) chỉ đáng index khi query hỏi giá trị hiếm; mã giao dịch gần duy nhất thì luôn seek.</text>
+</svg>

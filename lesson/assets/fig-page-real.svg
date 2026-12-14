@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 310" role="img" aria-labelledby="fig-page-real-t">
+<title id="fig-page-real-t">Page lá thật (1:97135) của recon.TRANSACTION_COMPARE_DETAIL: 25 dòng 314–318 byte, 172 byte trống, slot array 50 byte</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-page-real-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-page-real-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-page-real-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-page-real-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="760" height="310" rx="8"/>
+<text class="c-t c-b" x="16" y="24" text-anchor="start">Trên dữ liệu thật: page lá (1:97135) của PK_TRANSACTION_COMPARE_DETAIL (DBCC PAGE)</text>
+<rect class="c-comp" x="20.0" y="64" width="8.4375" height="56" rx="1"/>
+<rect class="c-ok" x="28.4375" y="64" width="26.99765625" height="56" rx="1"/>
+<text class="c-t c-m" x="30.4375" y="134" text-anchor="start">992</text>
+<rect class="c-ok" x="56.03515625" y="64" width="26.99765625" height="56" rx="1"/>
+<rect class="c-ok" x="83.6328125" y="64" width="26.99765625" height="56" rx="1"/>
+<rect class="c-ok" x="111.23046875" y="64" width="26.99765625" height="56" rx="1"/>
+<rect class="c-ok" x="138.828125" y="64" width="26.99765625" height="56" rx="1"/>
+<text class="c-t c-m" x="140.828125" y="134" text-anchor="start">996</text>
+<rect class="c-ok" x="166.42578125" y="64" width="26.99765625" height="56" rx="1"/>
+<rect class="c-ok" x="194.0234375" y="64" width="27.34921875" height="56" rx="1"/>
+<rect class="c-ok" x="221.97265625" y="64" width="27.34921875" height="56" rx="1"/>
+<rect class="c-ok" x="249.921875" y="64" width="26.99765625" height="56" rx="1"/>
+<text class="c-t c-m" x="251.921875" y="134" text-anchor="start">1000</text>
+<rect class="c-ok" x="277.51953125" y="64" width="26.99765625" height="56" rx="1"/>
+<rect class="c-ok" x="305.1171875" y="64" width="26.99765625" height="56" rx="1"/>
+<rect class="c-ok" x="332.71484375" y="64" width="26.99765625" height="56" rx="1"/>
+<rect class="c-ok" x="360.3125" y="64" width="27.34921875" height="56" rx="1"/>
+<text class="c-t c-m" x="362.3125" y="134" text-anchor="start">1004</text>
+<rect class="c-ok" x="388.26171875" y="64" width="27.34921875" height="56" rx="1"/>
+<rect class="c-ok" x="416.2109375" y="64" width="26.99765625" height="56" rx="1"/>
+<rect class="c-ok" x="443.80859375" y="64" width="26.99765625" height="56" rx="1"/>
+<rect class="c-ok" x="471.40625" y="64" width="26.99765625" height="56" rx="1"/>
+<text class="c-t c-m" x="473.40625" y="134" text-anchor="start">1008</text>
+<rect class="c-ok" x="499.00390625" y="64" width="26.99765625" height="56" rx="1"/>
+<rect class="c-ok" x="526.6015625" y="64" width="26.99765625" height="56" rx="1"/>
+<rect class="c-ok" x="554.19921875" y="64" width="27.34921875" height="56" rx="1"/>
+<rect class="c-ok" x="582.1484375" y="64" width="26.99765625" height="56" rx="1"/>
+<text class="c-t c-m" x="584.1484375" y="134" text-anchor="start">1012</text>
+<rect class="c-ok" x="609.74609375" y="64" width="27.34921875" height="56" rx="1"/>
+<rect class="c-ok" x="637.6953125" y="64" width="26.99765625" height="56" rx="1"/>
+<rect class="c-ok" x="665.29296875" y="64" width="26.99765625" height="56" rx="1"/>
+<rect class="c-ok" x="692.890625" y="64" width="26.99765625" height="56" rx="1"/>
+<rect class="c-box" x="720.48828125" y="64" width="15.1171875" height="56" rx="1"/>
+<rect class="c-comp" x="735.60546875" y="64" width="4.39453125" height="56" rx="1"/>
+<text class="c-t c-m" x="20.0" y="56" text-anchor="start">0</text>
+<text class="c-t c-m" x="28.4375" y="56" text-anchor="start">96</text>
+<text class="c-t c-m" x="720.48828125" y="134" text-anchor="end">7970</text>
+<path class="c-ln" d="M720.48828125,120 L720.48828125,124"/>
+<rect class="c-box" x="560" y="130" width="180" height="22" rx="3"/>
+<text class="c-t c-s" x="650" y="145" text-anchor="middle">172 B trống · 50 B slot</text>
+<path class="c-ln" d="M726.48828125,120 L650,130"/>
+<text class="c-t c-m" x="740.0" y="56" text-anchor="end">8192</text>
+<text class="c-t c-s" x="20" y="170" text-anchor="start">số dưới cột: DETAIL_ID của slot 0, 4, 8…; dòng liền nhau từ byte 96 theo thứ tự khoá (page dựng bằng CREATE INDEX)</text>
+<rect class="c-box" x="20" y="186" width="172" height="36" rx="4"/>
+<text class="c-t c-m" x="30" y="209" text-anchor="start">m_pageId</text>
+<text class="c-t c-b" x="182" y="209" text-anchor="end">(1:97135)</text>
+<rect class="c-box" x="202" y="186" width="172" height="36" rx="4"/>
+<text class="c-t c-m" x="212" y="209" text-anchor="start">m_prevPage</text>
+<text class="c-t c-b" x="364" y="209" text-anchor="end">(1:97134)</text>
+<rect class="c-box" x="384" y="186" width="172" height="36" rx="4"/>
+<text class="c-t c-m" x="394" y="209" text-anchor="start">m_nextPage</text>
+<text class="c-t c-b" x="546" y="209" text-anchor="end">(1:97136)</text>
+<rect class="c-box" x="566" y="186" width="172" height="36" rx="4"/>
+<text class="c-t c-m" x="576" y="209" text-anchor="start">m_level</text>
+<text class="c-t c-b" x="728" y="209" text-anchor="end">0 (lá)</text>
+<rect class="c-box" x="20" y="230" width="172" height="36" rx="4"/>
+<text class="c-t c-m" x="30" y="253" text-anchor="start">m_slotCnt</text>
+<text class="c-t c-b" x="182" y="253" text-anchor="end">25</text>
+<rect class="c-box" x="202" y="230" width="172" height="36" rx="4"/>
+<text class="c-t c-m" x="212" y="253" text-anchor="start">m_freeCnt</text>
+<text class="c-t c-b" x="364" y="253" text-anchor="end">172 byte</text>
+<rect class="c-box" x="384" y="230" width="172" height="36" rx="4"/>
+<text class="c-t c-m" x="394" y="253" text-anchor="start">m_freeData</text>
+<text class="c-t c-b" x="546" y="253" text-anchor="end">7970</text>
+<rect class="c-box" x="566" y="230" width="172" height="36" rx="4"/>
+<text class="c-t c-m" x="576" y="253" text-anchor="start">m_ghostRecCnt</text>
+<text class="c-t c-b" x="728" y="253" text-anchor="end">0</text>
+<text class="c-t c-s" x="20" y="292" text-anchor="start">Slot[0] = 96, Slot[1] = 410, Slot[2] = 724 … mỗi dòng 314–318 B (TAG nvarchar ~220 B); 96 + Σ dòng + 172 + 50 = 8.192</text>
+</svg>

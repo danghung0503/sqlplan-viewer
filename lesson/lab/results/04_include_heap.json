@@ -1,0 +1,524 @@
+[
+ {
+  "label": "04a",
+  "desc": "trang 1 (50 dong) cua COMPARE_ID 760, trang thai 03 -> IX_COMPARE_STATUS_PAGE phu kin",
+  "tables": {
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 3,
+    "physical_reads": 2,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 1,
+    "elapsed_ms": 0
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT TOP 50 @a = DETAIL_ID, @b = TRANS_STATUS, @c = REVERT_STATUS, @v = VPB_DETAIL_ID, @m = MERCHANT_DETAIL_ID\nFROM recon.TRANSACTION_COMPARE_DETAIL WHERE COMPARE_ID = 760 AND RECONCILIATION_STATUS = '03' ORDER BY DETAIL_ID",
+    "est_cost": 0.00355742,
+    "est_rows": 50.0,
+    "dop": 1,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Top",
+      "logical": "Top",
+      "object": "",
+      "est_rows": 50.0,
+      "est_execs": 1.0,
+      "actual_rows": 50,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 0.00355742,
+      "est_io": 0.0,
+      "est_cpu": 5e-06
+     },
+     {
+      "id": 1,
+      "physical": "Index Seek",
+      "logical": "Index Seek",
+      "object": "TRANSACTION_COMPARE_DETAIL.IX_COMPARE_STATUS_PAGE",
+      "est_rows": 50.0,
+      "est_execs": 1.0,
+      "actual_rows": 50,
+      "actual_execs": 1,
+      "actual_reads": 3,
+      "subtree_cost": 0.00355242,
+      "est_io": 0.180787,
+      "est_cpu": 0.0446106
+     }
+    ],
+    "xml_cpu_ms": 0,
+    "xml_elapsed_ms": 0,
+    "memory_grant_kb": 0,
+    "file": "plans/04a.sqlplan"
+   }
+  ],
+  "text": []
+ },
+ {
+  "label": "04b",
+  "desc": "cung query, ep index chi co COMPARE_ID (IX_CMP_DETAIL_COMPARE)",
+  "tables": {
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 3157,
+    "physical_reads": 3,
+    "read_ahead": 1364
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 4,
+    "elapsed_ms": 16
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT TOP 50 @a = DETAIL_ID, @b = TRANS_STATUS, @c = REVERT_STATUS, @v = VPB_DETAIL_ID, @m = MERCHANT_DETAIL_ID\nFROM recon.TRANSACTION_COMPARE_DETAIL WITH (INDEX(IX_CMP_DETAIL_COMPARE))\nWHERE COMPARE_ID = 760 AND RECONCILIATION_STATUS = '03' ORDER BY DETAIL_ID OPTION (MAXDOP 1)",
+    "est_cost": 2.01621,
+    "est_rows": 50.0,
+    "dop": 0,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Top",
+      "logical": "Top",
+      "object": "",
+      "est_rows": 50.0,
+      "est_execs": 1.0,
+      "actual_rows": 50,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 2.01621,
+      "est_io": 0.0,
+      "est_cpu": 5e-06
+     },
+     {
+      "id": 1,
+      "physical": "Nested Loops",
+      "logical": "Inner Join",
+      "object": "",
+      "est_rows": 50.0,
+      "est_execs": 1.0,
+      "actual_rows": 50,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 2.01591,
+      "est_io": 0.0,
+      "est_cpu": 2.09
+     },
+     {
+      "id": 3,
+      "physical": "Index Seek",
+      "logical": "Index Seek",
+      "object": "TRANSACTION_COMPARE_DETAIL.IX_CMP_DETAIL_COMPARE",
+      "est_rows": 618.622,
+      "est_execs": 1.0,
+      "actual_rows": 1024,
+      "actual_execs": 1,
+      "actual_reads": 12,
+      "subtree_cost": 0.00520493,
+      "est_io": 1.00895,
+      "est_cpu": 0.550157
+     },
+     {
+      "id": 5,
+      "physical": "Key Lookup",
+      "logical": "Clustered Index Seek",
+      "object": "TRANSACTION_COMPARE_DETAIL.PK_TRANSACTION_COMPARE_DETAIL",
+      "est_rows": 0.0806945,
+      "est_execs": 619.621,
+      "actual_rows": 50,
+      "actual_execs": 1024,
+      "actual_reads": 2926,
+      "subtree_cost": 2.00812,
+      "est_io": 0.003125,
+      "est_cpu": 0.0001581
+     }
+    ],
+    "xml_cpu_ms": 6,
+    "xml_elapsed_ms": 16,
+    "memory_grant_kb": 0,
+    "file": "plans/04b.sqlplan"
+   }
+  ],
+  "text": []
+ },
+ {
+  "label": "04c",
+  "desc": "them ORG_TRANS_AMOUNT (khong nam trong index) -> key lookup cho 50 dong",
+  "tables": {
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 4205,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 28,
+    "elapsed_ms": 33
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT TOP 50 @a = DETAIL_ID, @b = TRANS_STATUS, @c = REVERT_STATUS, @v = VPB_DETAIL_ID, @m = MERCHANT_DETAIL_ID, @amt = ORG_TRANS_AMOUNT\nFROM recon.TRANSACTION_COMPARE_DETAIL WHERE COMPARE_ID = 760 AND RECONCILIATION_STATUS = '03' ORDER BY DETAIL_ID",
+    "est_cost": 0.0283396,
+    "est_rows": 50.0,
+    "dop": 1,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Top",
+      "logical": "Top",
+      "object": "",
+      "est_rows": 50.0,
+      "est_execs": 1.0,
+      "actual_rows": 50,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 0.0283396,
+      "est_io": 0.0,
+      "est_cpu": 5e-06
+     },
+     {
+      "id": 1,
+      "physical": "Clustered Index Scan",
+      "logical": "Clustered Index Scan",
+      "object": "TRANSACTION_COMPARE_DETAIL.PK_TRANSACTION_COMPARE_DETAIL",
+      "est_rows": 50.0,
+      "est_execs": 1.0,
+      "actual_rows": 50,
+      "actual_execs": 1,
+      "actual_reads": 4205,
+      "subtree_cost": 0.0276596,
+      "est_io": 19.0491,
+      "est_cpu": 0.682161
+     }
+    ],
+    "xml_cpu_ms": 32,
+    "xml_elapsed_ms": 32,
+    "memory_grant_kb": 0,
+    "file": "plans/04c.sqlplan"
+   }
+  ],
+  "text": []
+ },
+ {
+  "label": "04d",
+  "desc": "nhu 04c nhung ep IX_COMPARE_STATUS_PAGE -> seek + 50 key lookup",
+  "tables": {
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 165,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 0,
+    "elapsed_ms": 0
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT TOP 50 @a = DETAIL_ID, @b = TRANS_STATUS, @c = REVERT_STATUS, @v = VPB_DETAIL_ID, @m = MERCHANT_DETAIL_ID, @amt = ORG_TRANS_AMOUNT\nFROM recon.TRANSACTION_COMPARE_DETAIL WITH (INDEX(IX_COMPARE_STATUS_PAGE))\nWHERE COMPARE_ID = 760 AND RECONCILIATION_STATUS = '03' ORDER BY DETAIL_ID",
+    "est_cost": 0.167927,
+    "est_rows": 50.0,
+    "dop": 1,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Top",
+      "logical": "Top",
+      "object": "",
+      "est_rows": 50.0,
+      "est_execs": 1.0,
+      "actual_rows": 50,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 0.167927,
+      "est_io": 0.0,
+      "est_cpu": 5e-06
+     },
+     {
+      "id": 1,
+      "physical": "Nested Loops",
+      "logical": "Inner Join",
+      "object": "",
+      "est_rows": 50.0,
+      "est_execs": 1.0,
+      "actual_rows": 50,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 0.167922,
+      "est_io": 0.0,
+      "est_cpu": 0.168924
+     },
+     {
+      "id": 3,
+      "physical": "Index Seek",
+      "logical": "Index Seek",
+      "object": "TRANSACTION_COMPARE_DETAIL.IX_COMPARE_STATUS_PAGE",
+      "est_rows": 50.0,
+      "est_execs": 1.0,
+      "actual_rows": 50,
+      "actual_execs": 1,
+      "actual_reads": 3,
+      "subtree_cost": 0.00355242,
+      "est_io": 0.180787,
+      "est_cpu": 0.0446106
+     },
+     {
+      "id": 5,
+      "physical": "Key Lookup",
+      "logical": "Clustered Index Seek",
+      "object": "TRANSACTION_COMPARE_DETAIL.PK_TRANSACTION_COMPARE_DETAIL",
+      "est_rows": 1.0,
+      "est_execs": 50.9995,
+      "actual_rows": 50,
+      "actual_execs": 50,
+      "actual_reads": 126,
+      "subtree_cost": 0.164163,
+      "est_io": 0.003125,
+      "est_cpu": 0.0001581
+     }
+    ],
+    "xml_cpu_ms": 0,
+    "xml_elapsed_ms": 0,
+    "memory_grant_kb": 0,
+    "file": "plans/04d.sqlplan"
+   }
+  ],
+  "text": []
+ },
+ {
+  "label": "04s",
+  "desc": "kich thuoc: index hep vs index co INCLUDE vs clustered (page tang la)",
+  "tables": {},
+  "times": [],
+  "plans": [],
+  "text": [
+   "IX_CMP_DETAIL_COMPARE 3 1685 20.0",
+   "IX_CMP_DETAIL_ORG_TRACE 3 2384 29.1",
+   "IX_CMP_DETAIL_ORG_FT 3 2759 33.9",
+   "IX_COMPARE_STATUS_PAGE 3 3695 46.0",
+   "PK_TRANSACTION_COMPARE_DETAIL 3 25713 323.6"
+  ]
+ },
+ {
+  "label": "04e",
+  "desc": "bang co clustered: COMPARE_ID = 922 (1.000 dong) -> seek + key lookup",
+  "tables": {
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 3078,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 1,
+    "elapsed_ms": 2
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT @amt = MAX(ORG_TRANS_AMOUNT) FROM recon.TRANSACTION_COMPARE_DETAIL WITH (INDEX(IX_CMP_DETAIL_COMPARE)) WHERE COMPARE_ID = 922",
+    "est_cost": 3.2306,
+    "est_rows": 1.0,
+    "dop": 1,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Stream Aggregate",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 3.2306,
+      "est_io": 0.0,
+      "est_cpu": 0.0006005
+     },
+     {
+      "id": 1,
+      "physical": "Nested Loops",
+      "logical": "Inner Join",
+      "object": "",
+      "est_rows": 1000.0,
+      "est_execs": 1.0,
+      "actual_rows": 1000,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 3.23,
+      "est_io": 0.0,
+      "est_cpu": 0.00418
+     },
+     {
+      "id": 3,
+      "physical": "Index Seek",
+      "logical": "Index Seek",
+      "object": "TRANSACTION_COMPARE_DETAIL.IX_CMP_DETAIL_COMPARE",
+      "est_rows": 1000.0,
+      "est_execs": 1.0,
+      "actual_rows": 1000,
+      "actual_execs": 1,
+      "actual_reads": 7,
+      "subtree_cost": 0.00565439,
+      "est_io": 0.00439739,
+      "est_cpu": 0.001257
+     },
+     {
+      "id": 5,
+      "physical": "Key Lookup",
+      "logical": "Clustered Index Seek",
+      "object": "TRANSACTION_COMPARE_DETAIL.PK_TRANSACTION_COMPARE_DETAIL",
+      "est_rows": 1.0,
+      "est_execs": 1000.0,
+      "actual_rows": 1000,
+      "actual_execs": 1000,
+      "actual_reads": 2858,
+      "subtree_cost": 3.22017,
+      "est_io": 0.003125,
+      "est_cpu": 0.0001581
+     }
+    ],
+    "xml_cpu_ms": 1,
+    "xml_elapsed_ms": 1,
+    "memory_grant_kb": 0,
+    "missing_index_impact": 95.7116,
+    "file": "plans/04e.sqlplan"
+   }
+  ],
+  "text": []
+ },
+ {
+  "label": "04f",
+  "desc": "heap: COMPARE_ID = 922 -> seek + RID lookup",
+  "tables": {
+   "cmp_heap": {
+    "scan_count": 1,
+    "logical_reads": 1007,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 1,
+    "elapsed_ms": 1
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT @amt = MAX(ORG_TRANS_AMOUNT) FROM lab.cmp_heap WITH (INDEX(lab_ix_heap_compare)) WHERE COMPARE_ID = 922",
+    "est_cost": 3.2306,
+    "est_rows": 1.0,
+    "dop": 1,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Stream Aggregate",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 3.2306,
+      "est_io": 0.0,
+      "est_cpu": 0.0006005
+     },
+     {
+      "id": 1,
+      "physical": "Nested Loops",
+      "logical": "Inner Join",
+      "object": "",
+      "est_rows": 1000.0,
+      "est_execs": 1.0,
+      "actual_rows": 1000,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 3.23,
+      "est_io": 0.0,
+      "est_cpu": 0.00418
+     },
+     {
+      "id": 4,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1000.0,
+      "est_execs": 1.0,
+      "actual_rows": null,
+      "actual_execs": null,
+      "actual_reads": null,
+      "subtree_cost": 0.00565439,
+      "est_io": 0.00439739,
+      "est_cpu": 0.001257
+     },
+     {
+      "id": 5,
+      "physical": "Index Seek",
+      "logical": "Index Seek",
+      "object": "cmp_heap.lab_ix_heap_compare",
+      "est_rows": 1000.0,
+      "est_execs": 1.0,
+      "actual_rows": 1000,
+      "actual_execs": 1,
+      "actual_reads": 7,
+      "subtree_cost": 0.00565439,
+      "est_io": 0.00439739,
+      "est_cpu": 0.001257
+     },
+     {
+      "id": 7,
+      "physical": "RID Lookup",
+      "logical": "RID Lookup",
+      "object": "cmp_heap.",
+      "est_rows": 1.0,
+      "est_execs": 1000.0,
+      "actual_rows": 1000,
+      "actual_execs": 1000,
+      "actual_reads": 1000,
+      "subtree_cost": 3.22017,
+      "est_io": 0.003125,
+      "est_cpu": 0.0001581
+     }
+    ],
+    "xml_cpu_ms": 1,
+    "xml_elapsed_ms": 1,
+    "memory_grant_kb": 1024,
+    "missing_index_impact": 95.7116,
+    "file": "plans/04f.sqlplan"
+   }
+  ],
+  "text": []
+ },
+ {
+  "label": "04r",
+  "desc": "RID = (file:page:slot) cua vai dong trong heap; khoa clustered trong index thuong",
+  "tables": {},
+  "times": [],
+  "plans": [],
+  "text": [
+   "3610102 (1:24083:6)",
+   "3610103 (1:24083:7)",
+   "3610104 (1:24083:8)",
+   "lab_ix_heap_compare 0 20.0",
+   "IX_CMP_DETAIL_COMPARE 0 20.0"
+  ]
+ }
+]

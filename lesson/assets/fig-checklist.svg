@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" role="img" aria-labelledby="fig-checklist-t">
+<title id="fig-checklist-t">Bảng tra: triệu chứng trong plan, cách sửa, và số đo trước/sau trên dữ liệu đối soát</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-checklist-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-checklist-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-checklist-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-checklist-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="760" height="400" rx="8"/>
+<text class="c-t c-b" x="16" y="24" text-anchor="start">Thấy gì trong plan → làm gì → lab đo được bao nhiêu</text>
+<rect class="c-crash" x="20" y="44" width="220" height="40" rx="6"/>
+<text class="c-t c-s" x="30" y="68" text-anchor="start">Scan trên cột đang lọc</text>
+<path class="c-ln" d="M242,64 L262,64" marker-end="url(#fig-checklist-faint)"/>
+<rect class="c-ok" x="264" y="44" width="270" height="40" rx="6"/>
+<text class="c-t c-s" x="274" y="68" text-anchor="start">index đúng cột; composite đúng thứ tự</text>
+<rect class="c-box" x="544" y="44" width="196" height="40" rx="6"/>
+<text class="c-t c-m" x="552" y="68" text-anchor="start">3.713 → 16 reads (07b→07d)</text>
+<rect class="c-crash" x="20" y="92" width="220" height="40" rx="6"/>
+<text class="c-t c-s" x="30" y="116" text-anchor="start">Key Lookup chiếm % lớn</text>
+<path class="c-ln" d="M242,112 L262,112" marker-end="url(#fig-checklist-faint)"/>
+<rect class="c-ok" x="264" y="92" width="270" height="40" rx="6"/>
+<text class="c-t c-s" x="274" y="116" text-anchor="start">INCLUDE cột thiếu, bớt cột SELECT</text>
+<rect class="c-box" x="544" y="92" width="196" height="40" rx="6"/>
+<text class="c-t c-m" x="552" y="116" text-anchor="start">3.157 → 3 reads (04b→04a)</text>
+<rect class="c-crash" x="20" y="140" width="220" height="40" rx="6"/>
+<text class="c-t c-s" x="30" y="164" text-anchor="start">Hàm / CONVERT_IMPLICIT trên cột</text>
+<path class="c-ln" d="M242,160 L262,160" marker-end="url(#fig-checklist-faint)"/>
+<rect class="c-ok" x="264" y="140" width="270" height="40" rx="6"/>
+<text class="c-t c-s" x="274" y="164" text-anchor="start">sargable: dải nửa mở, đúng kiểu</text>
+<rect class="c-box" x="544" y="140" width="196" height="40" rx="6"/>
+<text class="c-t c-m" x="552" y="164" text-anchor="start">2.776 → 3 reads (08h→08i)</text>
+<rect class="c-crash" x="20" y="188" width="220" height="40" rx="6"/>
+<text class="c-t c-s" x="30" y="212" text-anchor="start">LIKE &#x27;%…%&#x27; trên chuỗi dài</text>
+<path class="c-ln" d="M242,208 L262,208" marker-end="url(#fig-checklist-faint)"/>
+<rect class="c-ok" x="264" y="188" width="270" height="40" rx="6"/>
+<text class="c-t c-s" x="274" y="212" text-anchor="start">full-text CONTAINS tiền tố</text>
+<rect class="c-box" x="544" y="188" width="196" height="40" rx="6"/>
+<text class="c-t c-m" x="552" y="212" text-anchor="start">3.754 → 1 ms (08j→08k)</text>
+<rect class="c-crash" x="20" y="236" width="220" height="40" rx="6"/>
+<text class="c-t c-s" x="30" y="260" text-anchor="start">Ước tính lệch xa thực tế</text>
+<path class="c-ln" d="M242,256 L262,256" marker-end="url(#fig-checklist-faint)"/>
+<rect class="c-ok" x="264" y="236" width="270" height="40" rx="6"/>
+<text class="c-t c-s" x="274" y="260" text-anchor="start">resolve tham số, stats FULLSCAN, RECOMPILE</text>
+<rect class="c-box" x="544" y="236" width="196" height="40" rx="6"/>
+<text class="c-t c-m" x="552" y="260" text-anchor="start">1.532.631 vs 25.770 (13m/13l)</text>
+<rect class="c-crash" x="20" y="284" width="220" height="40" rx="6"/>
+<text class="c-t c-s" x="30" y="308" text-anchor="start">TOP + ORDER BY quét cả bảng</text>
+<path class="c-ln" d="M242,304 L262,304" marker-end="url(#fig-checklist-faint)"/>
+<rect class="c-ok" x="264" y="284" width="270" height="40" rx="6"/>
+<text class="c-t c-s" x="274" y="308" text-anchor="start">index khớp WHERE + ORDER BY</text>
+<rect class="c-box" x="544" y="284" width="196" height="40" rx="6"/>
+<text class="c-t c-m" x="552" y="308" text-anchor="start">87.879 → 165 (07n1→07n4)</text>
+<rect class="c-crash" x="20" y="332" width="220" height="40" rx="6"/>
+<text class="c-t c-s" x="30" y="356" text-anchor="start">Spool / toán tử chạy nghìn lần</text>
+<path class="c-ln" d="M242,352 L262,352" marker-end="url(#fig-checklist-faint)"/>
+<rect class="c-ok" x="264" y="332" width="270" height="40" rx="6"/>
+<text class="c-t c-s" x="274" y="356" text-anchor="start">CTE / JOIN / window</text>
+<rect class="c-box" x="544" y="332" width="196" height="40" rx="6"/>
+<text class="c-t c-m" x="552" y="356" text-anchor="start">2.745 → 2 ms (12a→12c)</text>
+</svg>

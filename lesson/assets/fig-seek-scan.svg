@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 250" role="img" aria-labelledby="fig-seek-scan-t">
+<title id="fig-seek-scan-t">Seek đi từ root xuống một page lá; scan đọc lần lượt mọi page lá</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-seek-scan-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-seek-scan-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-seek-scan-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-seek-scan-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="760" height="250" rx="8"/>
+<text class="c-t c-b" x="16" y="24" text-anchor="start">Seek vs Scan trên recon.TRANSACTION_COMPARE_DETAIL (620.004 dòng)</text>
+<rect class="c-ok" x="20" y="44" width="350" height="190" rx="6"/>
+<text class="c-t c-b" x="195" y="64" text-anchor="middle">Clustered Index Seek (02a)</text>
+<rect class="c-box" x="155.0" y="84" width="80" height="26" rx="3"/>
+<text class="c-t c-m" x="195" y="101" text-anchor="middle">root</text>
+<rect class="c-box" x="135.0" y="124" width="120" height="26" rx="3"/>
+<text class="c-t c-m" x="195" y="141" text-anchor="middle">tầng 1</text>
+<path class="c-lok" d="M195,110 L195,122" marker-end="url(#fig-seek-scan-ok)"/>
+<rect class="c-box" x="95.0" y="164" width="200" height="26" rx="3"/>
+<text class="c-t c-m" x="195" y="181" text-anchor="middle">page lá chứa 1000</text>
+<path class="c-lok" d="M195,150 L195,162" marker-end="url(#fig-seek-scan-ok)"/>
+<text class="c-t c-s" x="195" y="216" text-anchor="middle">WHERE DETAIL_ID = 1000 → 3 logical reads</text>
+<rect class="c-comp" x="390" y="44" width="350" height="190" rx="6"/>
+<text class="c-t c-b" x="565" y="64" text-anchor="middle">Clustered Index Scan (02b, 03t_*_scan)</text>
+<rect class="c-box" x="404.0" y="120" width="20" height="30" rx="2"/>
+<rect class="c-box" x="427.5" y="120" width="20" height="30" rx="2"/>
+<rect class="c-box" x="451.0" y="120" width="20" height="30" rx="2"/>
+<rect class="c-box" x="474.5" y="120" width="20" height="30" rx="2"/>
+<rect class="c-box" x="498.0" y="120" width="20" height="30" rx="2"/>
+<rect class="c-box" x="521.5" y="120" width="20" height="30" rx="2"/>
+<rect class="c-box" x="545.0" y="120" width="20" height="30" rx="2"/>
+<rect class="c-box" x="568.5" y="120" width="20" height="30" rx="2"/>
+<rect class="c-box" x="592.0" y="120" width="20" height="30" rx="2"/>
+<rect class="c-box" x="615.5" y="120" width="20" height="30" rx="2"/>
+<rect class="c-box" x="639.0" y="120" width="20" height="30" rx="2"/>
+<rect class="c-box" x="662.5" y="120" width="20" height="30" rx="2"/>
+<rect class="c-box" x="686.0" y="120" width="20" height="30" rx="2"/>
+<rect class="c-box" x="709.5" y="120" width="20" height="30" rx="2"/>
+<path class="c-lcomp" d="M404,165 L726,165" marker-end="url(#fig-seek-scan-comp)"/>
+<text class="c-t c-s" x="565" y="104" text-anchor="middle">đọc mọi page lá theo chuỗi Next</text>
+<text class="c-t c-s" x="565" y="196" text-anchor="middle">lọc ORG_TRANS_DATE (chưa có index) → 25.770 reads</text>
+<text class="c-t c-s" x="565" y="214" text-anchor="middle">(bản song song 02b: 27.029 reads, 16 luồng)</text>
+</svg>

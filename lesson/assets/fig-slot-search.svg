@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" role="img" aria-labelledby="fig-slot-search-t">
+<title id="fig-slot-search-t">Slot cố định 2 byte cho phép nhảy thẳng tới dòng thứ k và tìm nhị phân trong page dù dòng dài ngắn khác nhau</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-slot-search-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-slot-search-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-slot-search-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-slot-search-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="760" height="300" rx="8"/>
+<text class="c-t c-b" x="16" y="24" text-anchor="start">1 · Dòng dài ngắn khác nhau, nhưng slot thì luôn 2 byte → tìm nhị phân được</text>
+<rect class="c-ok" x="20" y="46" width="92.0" height="40" rx="2"/>
+<text class="c-t c-m" x="24" y="62" text-anchor="start">khoá 30</text>
+<text class="c-t c-s" x="24" y="78" text-anchor="start">@96 · 50 B</text>
+<rect class="c-ok" x="115.0" y="46" width="177.0" height="40" rx="2"/>
+<text class="c-t c-m" x="119.0" y="62" text-anchor="start">khoá 45</text>
+<text class="c-t c-s" x="119.0" y="78" text-anchor="start">@146 · 220 B</text>
+<rect class="c-ok" x="295.0" y="46" width="127.0" height="40" rx="2"/>
+<text class="c-t c-m" x="299.0" y="62" text-anchor="start">khoá 52</text>
+<text class="c-t c-s" x="299.0" y="78" text-anchor="start">@366 · 120 B</text>
+<rect class="c-ok" x="425.0" y="46" width="107.0" height="40" rx="2"/>
+<text class="c-t c-m" x="429.0" y="62" text-anchor="start">khoá 61</text>
+<text class="c-t c-s" x="429.0" y="78" text-anchor="start">@486 · 80 B</text>
+<rect class="c-ok" x="535.0" y="46" width="147.0" height="40" rx="2"/>
+<text class="c-t c-m" x="539.0" y="62" text-anchor="start">khoá 77</text>
+<text class="c-t c-s" x="539.0" y="78" text-anchor="start">@566 · 160 B</text>
+<text class="c-t c-s" x="20" y="104" text-anchor="start">Không thể tính “dòng thứ k bắt đầu ở byte nào” từ đầu page: phải biết độ dài mọi dòng trước nó.</text>
+<text class="c-t c-b" x="20" y="136" text-anchor="start">Slot array ở cuối page: offset dòng thứ k nằm ở byte 8192 − 2·(k+1)</text>
+<rect class="c-box" x="652" y="150" width="84" height="46" rx="3"/>
+<text class="c-t c-s" x="694" y="168" text-anchor="middle">Slot[0] @8190</text>
+<text class="c-t c-s" x="694" y="186" text-anchor="middle">→ 96 · khoá 30</text>
+<rect class="c-box" x="564" y="150" width="84" height="46" rx="3"/>
+<text class="c-t c-s" x="606" y="168" text-anchor="middle">Slot[1] @8188</text>
+<text class="c-t c-s" x="606" y="186" text-anchor="middle">→ 146 · khoá 45</text>
+<rect class="c-comp" x="476" y="150" width="84" height="46" rx="3"/>
+<text class="c-t c-s" x="518" y="168" text-anchor="middle">Slot[2] @8186</text>
+<text class="c-t c-s" x="518" y="186" text-anchor="middle">→ 366 · khoá 52</text>
+<rect class="c-comp" x="388" y="150" width="84" height="46" rx="3"/>
+<text class="c-t c-s" x="430" y="168" text-anchor="middle">Slot[3] @8184</text>
+<text class="c-t c-s" x="430" y="186" text-anchor="middle">→ 486 · khoá 61</text>
+<rect class="c-box" x="300" y="150" width="84" height="46" rx="3"/>
+<text class="c-t c-s" x="342" y="168" text-anchor="middle">Slot[4] @8182</text>
+<text class="c-t c-s" x="342" y="186" text-anchor="middle">→ 566 · khoá 77</text>
+<rect class="c-box" x="20" y="150" width="270" height="46" rx="6"/>
+<text class="c-t c-s" x="30" y="168" text-anchor="start">đọc 2 byte ở 8186 → 366 → nhảy tới byte 366,</text>
+<text class="c-t c-s" x="30" y="184" text-anchor="start">không cần đi qua dòng 0 và 1</text>
+<rect class="c-ok" x="20" y="212" width="720" height="72" rx="6"/>
+<text class="c-t c-s" x="32" y="232" text-anchor="start">Tìm khoá 61 trong 5 slot (đã theo thứ tự khoá): giữa = Slot[2] → 52 &lt; 61 → bỏ nửa trái;</text>
+<text class="c-t c-s" x="32" y="250" text-anchor="start">giữa phần còn lại = Slot[3] → 61 = 61 → thấy. 2 lần so thay vì đi lần lượt.</text>
+<text class="c-t c-s" x="32" y="268" text-anchor="start">Page lá thật của recon.TRANSACTION_COMPARE_DETAIL có 25 slot: ≤ 5 lần so cho mỗi page.</text>
+</svg>

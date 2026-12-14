@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 320" role="img" aria-labelledby="fig-heap-rid-t">
+<title id="fig-heap-rid-t">Heap: dòng không theo thứ tự, page không nối Prev/Next; non-clustered index trỏ bằng RID file:page:slot nên RID Lookup đọc thẳng 1 page</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-heap-rid-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-heap-rid-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-heap-rid-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-heap-rid-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="760" height="320" rx="8"/>
+<text class="c-t c-b" x="16" y="24" text-anchor="start">Heap + RID: bản sao lab.cmp_heap (cùng 620.004 dòng, không clustered index)</text>
+<rect class="c-box" x="20" y="44" width="330" height="170" rx="6"/>
+<text class="c-t c-b" x="185" y="64" text-anchor="middle">lab_ix_heap_compare (COMPARE_ID)</text>
+<rect class="c-ok" x="36" y="78" width="298" height="30" rx="3"/>
+<text class="c-t c-m" x="46" y="98" text-anchor="start">922 | RID (1:24083:6)</text>
+<rect class="c-box" x="36" y="114" width="298" height="30" rx="3"/>
+<text class="c-t c-m" x="46" y="134" text-anchor="start">922 | RID (1:24083:7)</text>
+<rect class="c-box" x="36" y="150" width="298" height="30" rx="3"/>
+<text class="c-t c-m" x="46" y="170" text-anchor="start">922 | RID (1:24083:8)</text>
+<text class="c-t c-s" x="185" y="200" text-anchor="middle">con trỏ = RID 8 byte (file:page:slot)</text>
+<rect class="c-box" x="410" y="44" width="330" height="170" rx="6"/>
+<text class="c-t c-b" x="575" y="64" text-anchor="middle">heap: page rời, không thứ tự khoá</text>
+<rect class="c-box" x="426" y="90" width="46" height="60" rx="3"/>
+<text class="c-t c-m" x="449" y="124" text-anchor="middle">…</text>
+<rect class="c-box" x="478" y="90" width="46" height="60" rx="3"/>
+<text class="c-t c-m" x="501" y="124" text-anchor="middle">…</text>
+<rect class="c-comp" x="530" y="90" width="46" height="60" rx="3"/>
+<text class="c-t c-m" x="553" y="124" text-anchor="middle">24083</text>
+<rect class="c-box" x="582" y="90" width="46" height="60" rx="3"/>
+<text class="c-t c-m" x="605" y="124" text-anchor="middle">…</text>
+<rect class="c-box" x="634" y="90" width="46" height="60" rx="3"/>
+<text class="c-t c-m" x="657" y="124" text-anchor="middle">…</text>
+<rect class="c-box" x="686" y="90" width="46" height="60" rx="3"/>
+<text class="c-t c-m" x="709" y="124" text-anchor="middle">…</text>
+<text class="c-t c-s c-tcomp" x="575" y="176" text-anchor="middle">đọc thẳng page 24083, slot 6: 1 page</text>
+<path class="c-lcomp" d="M334,93 C380,93 400,120 448,120" marker-end="url(#fig-heap-rid-comp)"/>
+<rect class="c-box" x="20" y="228" width="720" height="80" rx="6"/>
+<text class="c-t c-s" x="32" y="248" text-anchor="start">1.000 dòng của COMPARE_ID 922: Key Lookup trên bảng clustered 3.078 reads (≈3 page/dòng: phải đi lại B-tree);</text>
+<text class="c-t c-s" x="32" y="266" text-anchor="start">RID Lookup trên heap 1.007 reads (≈1 page/dòng). Video nói RID chậm hơn — đo được thì RID ít reads hơn.</text>
+<text class="c-t c-s" x="32" y="284" text-anchor="start">Cái giá của heap ở chỗ khác: không có thứ tự nên mọi dải/ORDER BY phải sort; UPDATE làm dòng to ra để lại forwarding pointer.</text>
+</svg>

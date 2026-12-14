@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 360" role="img" aria-labelledby="fig-nc-lookup-t">
+<title id="fig-nc-lookup-t">Non-clustered index IX_CMP_DETAIL_ORG_FT chứa ORG_FT và DETAIL_ID; cột khác phải Key Lookup xuống clustered index</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-nc-lookup-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-nc-lookup-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-nc-lookup-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-nc-lookup-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="760" height="360" rx="8"/>
+<text class="c-t c-b" x="16" y="24" text-anchor="start">IX_CMP_DETAIL_ORG_FT (ORG_FT): tìm theo mã FT rồi quay về bảng lấy cột còn thiếu</text>
+<rect class="c-box" x="20" y="44" width="330" height="230" rx="6"/>
+<text class="c-t c-b" x="185" y="64" text-anchor="middle">non-clustered: tầng lá sắp theo ORG_FT</text>
+<rect class="c-box" x="36" y="78" width="298" height="28" rx="3"/>
+<text class="c-t c-m" x="46" y="97" text-anchor="start">FT26…***01</text>
+<text class="c-t c-m" x="324" y="97" text-anchor="end">DETAIL_ID …</text>
+<rect class="c-box" x="36" y="112" width="298" height="28" rx="3"/>
+<text class="c-t c-m" x="46" y="131" text-anchor="start">FT26…***07</text>
+<text class="c-t c-m" x="324" y="131" text-anchor="end">DETAIL_ID …</text>
+<rect class="c-ok" x="36" y="146" width="298" height="28" rx="3"/>
+<text class="c-t c-m" x="46" y="165" text-anchor="start">FT26…*** (= @ft)</text>
+<text class="c-t c-m" x="324" y="165" text-anchor="end">DETAIL_ID 1000</text>
+<rect class="c-box" x="36" y="180" width="298" height="28" rx="3"/>
+<text class="c-t c-m" x="46" y="199" text-anchor="start">FT26…***12</text>
+<text class="c-t c-m" x="324" y="199" text-anchor="end">DETAIL_ID …</text>
+<rect class="c-box" x="36" y="214" width="298" height="28" rx="3"/>
+<text class="c-t c-m" x="46" y="233" text-anchor="start">FT26…***19</text>
+<text class="c-t c-m" x="324" y="233" text-anchor="end">DETAIL_ID …</text>
+<text class="c-t c-s" x="185" y="262" text-anchor="middle">khoá + DETAIL_ID (khoá clustered = con trỏ)</text>
+<rect class="c-box" x="410" y="44" width="330" height="230" rx="6"/>
+<text class="c-t c-b" x="575" y="64" text-anchor="middle">clustered PK_TRANSACTION_COMPARE_DETAIL</text>
+<rect class="c-box" x="500" y="80" width="150" height="26" rx="3"/>
+<text class="c-t c-m" x="575" y="97" text-anchor="middle">root</text>
+<rect class="c-box" x="500" y="118" width="150" height="26" rx="3"/>
+<text class="c-t c-m" x="575" y="135" text-anchor="middle">tầng 1</text>
+<rect class="c-comp" x="430" y="160" width="290" height="60" rx="3"/>
+<text class="c-t c-m" x="440" y="180" text-anchor="start">page lá: dòng đầy đủ 12 cột</text>
+<text class="c-t c-m" x="440" y="198" text-anchor="start">ORG_TRANS_AMOUNT, ORG_TRANS_DATE, TAG…</text>
+<path class="c-lcomp" d="M334,163 C380,163 380,93 498,93" marker-end="url(#fig-nc-lookup-comp)"/>
+<text class="c-t c-s c-tcomp" x="380" y="236" text-anchor="middle">Key Lookup: seek lại B-tree clustered (3 page)</text>
+<rect class="c-box" x="20" y="288" width="720" height="56" rx="6"/>
+<text class="c-t c-s" x="32" y="308" text-anchor="start">03b COUNT(*) / 03c chỉ DETAIL_ID: 3 reads — index đủ. 03a / 03d thêm ORG_TRANS_AMOUNT: 6 reads = 3 (index) + 3 (lookup).</text>
+<text class="c-t c-s" x="32" y="326" text-anchor="start">1 dòng thì lookup rẻ; 8.000 dòng thì 8.000 × 3 page → lúc đó optimizer bỏ index và scan (tipping point).</text>
+</svg>

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tuning query SQL Server — từ page 8 KB tới execution plan</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600&family=JetBrains+Mono:wght@400;600&display=swap&subset=vietnamese">
+<link rel="stylesheet" href="../system-design/lessons/assets/lesson.css"><script src="../system-design/lessons/assets/theme.js"></script><link rel="stylesheet" href="assets/sqltuning.css"></head>
+<body data-slug="sql-tuning-toc"><header class="bar"><button class="nav-toggle" type="button" aria-expanded="false" aria-controls="course">Mục lục</button><a class="brand" href="lesson-query-tuning.html">Tuning query SQL Server <span></span></a><span class="spacer"></span><button class="toc-btn" type="button" aria-expanded="false">Trên trang này</button><a class="back" href="lesson-query-tuning.html">Mục lục khoá →</a></header>
+<div class="shell"><nav class="course" id="course" aria-label="Các phần"><h2>Bài giảng</h2><ul><li class="here"><a href="lesson-query-tuning.html">Mục lục và cách đọc</a></li><li><a href="lesson-query-tuning-1-index.html">Phần 1. Index từ bên trong</a></li><li><a href="lesson-query-tuning-2-plan.html">Phần 2. Optimizer và execution plan</a></li><li><a href="lesson-query-tuning-3-stats.html">Phần 3. Statistics, procedure, UDF, checklist</a></li></ul></nav><article>
+<p class="kicker"><b>Bài giảng SQL Server 2022</b><span>T-SQL · lab trên dữ liệu đối soát</span></p><h1>Tuning query SQL Server — từ page 8 KB tới execution plan</h1><p class="lead">Bài giảng theo video SQL Server Indexes &amp; Query Tuning, mọi demo chạy thật trên bản sao dữ liệu đối soát (reconciliation) — đi từ cấu trúc page lên index, optimizer và statistics.</p><h2 id="cach-doc" data-extra>Cách đọc</h2><p>Bài đi <b>từ nền lên</b>: một page 8 KB → extent → B-tree → các loại index và cách đọc chúng → optimizer chọn cách đọc nào → statistics khiến nó chọn đúng hay sai. Mỗi mục chỉ dùng thuật ngữ đã giải thích trước đó. Mỗi demo theo khuôn <b>mục tiêu → câu lệnh → plan → số đo → cơ chế → bài học</b>, dưới heading có mốc thời gian video; phần ngoài video gắn nhãn <b>[bổ sung]</b>; chỗ số đo khác video ghi <span class="diff">video: X; đo được: Y</span>. Cuối mỗi mục có câu hỏi tự kiểm tra (bấm để xem đáp án).</p><figure><div class="canvas"><!--svg:assets/fig-page.svg-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" role="img" aria-labelledby="fig-page-t">
+<title id="fig-page-t">Bản đồ byte của một page 8 KB: header 96 byte, dòng ghi xuôi theo thứ tự chèn, slot array mọc ngược từ cuối page giữ thứ tự khoá</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-page-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-page-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-page-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-page-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="760" height="400" rx="8"/>
+<text class="c-t c-b" x="16" y="24" text-anchor="start">Một page 8 KB (8.192 byte) nhìn theo byte — hình minh hoạ, không theo tỉ lệ</text>
+<rect class="c-comp" x="20" y="70" width="110" height="64" rx="2"/>
+<text class="c-t c-b" x="75.0" y="92" text-anchor="middle">PAGE HEADER</text>
+<text class="c-t c-s" x="75.0" y="107" text-anchor="middle">96 byte</text>
+<text class="c-t c-m" x="20" y="62" text-anchor="start">0</text>
+<rect class="c-ok" x="130" y="70" width="100" height="64" rx="2"/>
+<text class="c-t c-b" x="180.0" y="92" text-anchor="middle">OrderId 30</text>
+<text class="c-t c-s" x="180.0" y="107" text-anchor="middle">Alice · 84 B</text>
+<text class="c-t c-m" x="130" y="62" text-anchor="start">96</text>
+<rect class="c-ok" x="230" y="70" width="100" height="64" rx="2"/>
+<text class="c-t c-b" x="280.0" y="92" text-anchor="middle">OrderId 52</text>
+<text class="c-t c-s" x="280.0" y="107" text-anchor="middle">Emma · 80 B</text>
+<text class="c-t c-m" x="230" y="62" text-anchor="start">180</text>
+<rect class="c-ok" x="330" y="70" width="100" height="64" rx="2"/>
+<text class="c-t c-b" x="380.0" y="92" text-anchor="middle">OrderId 45</text>
+<text class="c-t c-s" x="380.0" y="107" text-anchor="middle">John · 90 B</text>
+<text class="c-t c-s" x="380.0" y="122" text-anchor="middle">(mới chèn)</text>
+<text class="c-t c-m" x="330" y="62" text-anchor="start">260</text>
+<rect class="c-box" x="430" y="70" width="200" height="64" rx="2"/>
+<text class="c-t c-b" x="530.0" y="92" text-anchor="middle">VÙNG TRỐNG</text>
+<text class="c-t c-s" x="530.0" y="107" text-anchor="middle">→  hai đầu mọc dần vào giữa  ←</text>
+<text class="c-t c-m" x="430" y="62" text-anchor="start">350</text>
+<rect class="c-comp" x="630" y="70" width="40" height="64" rx="2"/>
+<text class="c-t c-m" x="650" y="92" text-anchor="middle">[2]</text>
+<text class="c-t c-b" x="650" y="108" text-anchor="middle">180</text>
+<rect class="c-comp" x="673" y="70" width="40" height="64" rx="2"/>
+<text class="c-t c-m" x="693" y="92" text-anchor="middle">[1]</text>
+<text class="c-t c-b" x="693" y="108" text-anchor="middle">260</text>
+<rect class="c-comp" x="716" y="70" width="40" height="64" rx="2"/>
+<text class="c-t c-m" x="736" y="92" text-anchor="middle">[0]</text>
+<text class="c-t c-b" x="736" y="108" text-anchor="middle">96</text>
+<text class="c-t c-m" x="630" y="62" text-anchor="start">8186</text>
+<text class="c-t c-m" x="756" y="62" text-anchor="end">8192</text>
+<text class="c-t c-s" x="744" y="48" text-anchor="end">slot array: 2 B/slot, mọc ngược từ byte 8192 ←</text>
+<path class="c-lok" d="M650,134 L650,194 L280,194 L280,136" marker-end="url(#fig-page-ok)"/>
+<text class="c-t c-s" x="530" y="190" text-anchor="middle">Slot[2] → byte 180 → khoá 52</text>
+<path class="c-lcomp" d="M693,134 L693,172 L380,172 L380,136" marker-end="url(#fig-page-comp)"/>
+<text class="c-t c-s" x="530" y="168" text-anchor="middle">Slot[1] → byte 260 → khoá 45</text>
+<path class="c-lok" d="M736,134 L736,150 L180,150 L180,136" marker-end="url(#fig-page-ok)"/>
+<text class="c-t c-s" x="530" y="146" text-anchor="middle">Slot[0] → byte 96 → khoá 30</text>
+<rect class="c-box" x="20" y="236" width="350" height="70" rx="6"/>
+<text class="c-t c-s" x="32" y="256" text-anchor="start">Thứ tự vật lý (theo byte, = thứ tự chèn):</text>
+<text class="c-t c-s" x="32" y="276" text-anchor="start">30 → 52 → 45</text>
+<rect class="c-ok" x="390" y="236" width="350" height="70" rx="6"/>
+<text class="c-t c-s" x="402" y="256" text-anchor="start">Thứ tự logic (đọc theo Slot[0], [1], [2]):</text>
+<text class="c-t c-s" x="402" y="276" text-anchor="start">30 → 45 → 52  = thứ tự khoá</text>
+<rect class="c-box" x="20" y="324" width="150" height="50" rx="6"/>
+<text class="c-t c-b" x="95" y="354" text-anchor="middle">page 501</text>
+<rect class="c-ok" x="305" y="324" width="150" height="50" rx="6"/>
+<text class="c-t c-b" x="380" y="346" text-anchor="middle">page 502</text>
+<text class="c-t c-m" x="380" y="362" text-anchor="middle">Prev = 501 · Next = 503</text>
+<rect class="c-box" x="590" y="324" width="150" height="50" rx="6"/>
+<text class="c-t c-b" x="665" y="354" text-anchor="middle">page 503</text>
+<path class="c-ln" d="M305,342 L172,342" marker-end="url(#fig-page-faint)"/>
+<path class="c-ln" d="M172,358 L303,358" marker-end="url(#fig-page-faint)"/>
+<path class="c-ln" d="M455,342 L588,342" marker-end="url(#fig-page-faint)"/>
+<path class="c-ln" d="M588,358 L457,358" marker-end="url(#fig-page-faint)"/>
+<text class="c-t c-s" x="380" y="392" text-anchor="middle">Prev/Next trong header nối các page cùng tầng thành danh sách liên kết đôi → range scan đi dọc tầng lá</text>
+</svg>
+<!--/svg--></div><figcaption>Điểm xuất phát của cả bài: một page 8 KB.</figcaption></figure><h2 id="mach-bai" data-extra>Mạch bài</h2><h3>Phần 1. Index từ bên trong</h3><ol><li><a href="lesson-query-tuning-1-index.html#page-8kb">Page 8 KB: bản đồ byte, slot array, ghost/compaction</a></li><li><a href="lesson-query-tuning-1-index.html#extent-iam">Extent và IAM [bổ sung]</a></li><li><a href="lesson-query-tuning-1-index.html#b-tree">B-tree: xếp page thành cây (3 tầng thật)</a></li><li><a href="lesson-query-tuning-1-index.html#clustered-seek-scan">Clustered index — seek và scan</a></li><li><a href="lesson-query-tuning-1-index.html#non-clustered-key-lookup">Non-clustered + Key Lookup, tipping point</a></li><li><a href="lesson-query-tuning-1-index.html#include-covering">INCLUDE và covering index</a></li><li><a href="lesson-query-tuning-1-index.html#heap-rid">Heap và RID Lookup</a></li><li><a href="lesson-query-tuning-1-index.html#do-chon-loc">Độ chọn lọc và chi phí ghi</a></li><li><a href="lesson-query-tuning-1-index.html#bay-select-star">Bẫy SELECT *</a></li><li><a href="lesson-query-tuning-1-index.html#composite">Composite index</a></li></ol><h3>Phần 2. Optimizer và execution plan</h3><ol><li><a href="lesson-query-tuning-2-plan.html#optimizer-cardinality">Optimizer, cardinality, row goal (NAPAS)</a></li><li><a href="lesson-query-tuning-2-plan.html#sargability">SARGability, NVARCHAR từ JDBC, full-text</a></li><li><a href="lesson-query-tuning-2-plan.html#doc-plan">Đọc plan: listCompareDetail</a></li><li><a href="lesson-query-tuning-2-plan.html#join-vat-ly">Ba cách join vật lý</a></li><li><a href="lesson-query-tuning-2-plan.html#aggregate">Hash vs Stream Aggregate</a></li><li><a href="lesson-query-tuning-2-plan.html#correlated-cte">Subquery tương quan vs CTE</a></li></ol><h3>Phần 3. Statistics, procedure, UDF, checklist</h3><ol><li><a href="lesson-query-tuning-3-stats.html#statistics">Statistics, sniffing, ngưỡng tự cập nhật</a></li><li><a href="lesson-query-tuning-3-stats.html#procedure-udf">Procedure và UDF</a></li><li><a href="lesson-query-tuning-3-stats.html#checklist">Checklist tuning</a></li></ol><h2 id="du-lieu" data-extra>Dữ liệu dùng trong bài</h2><p>Bản sao (<code>SELECT … INTO</code>, chỉ đọc từ DB gốc) của DB đối soát vào <code>TUNING_LAB.recon</code>, tái tạo đúng index gốc:</p><div class="table-wrap"><table class=""><thead><tr><th>Bảng</th><th>Dòng</th><th>Vai trò trong bài</th></tr></thead><tbody><tr><td>TRANSACTION_COMPARE_DETAIL</td><td>620.004</td><td>bảng chính: chi tiết đối soát (Phần 1–3)</td></tr><tr><td>TRANSACTION_VPB_DETAIL / _MERCHANT_DETAIL</td><td>616.603 / 616.603</td><td>hai phía nguồn: join, UDF ngày dd/MM/yyyy</td></tr><tr><td>NAPAS_TRANSACTION_COMPARE_DETAIL</td><td>2.963.123</td><td>bảng lớn: độ sâu cây, row goal khi phân trang</td></tr><tr><td>TRANSACTION_COMPARE / _VPB / _MERCHANT</td><td>107 header</td><td>header lần đối soát: JOIN che giá trị, tổng đã tính sẵn</td></tr></tbody></table></div><p>Không có giá trị nghiệp vụ từng dòng trong bài: output lab che mã dài (<code>FT26…***</code>), chỉ in số đếm, khoá kỹ thuật (DETAIL_ID) và plan.</p><h2 id="thuat-ngu" data-extra>Thuật ngữ (dùng thống nhất trong bài)</h2><div class="table-wrap"><table class="gloss"><thead><tr><th>Dùng trong bài</th><th>Tiếng Anh / tên trong plan</th><th>Nghĩa ngắn</th></tr></thead><tbody><tr><td>page</td><td>page</td><td>đơn vị đọc/ghi 8 KB</td></tr><tr><td>slot array</td><td>slot array / row offset array</td><td>mảng offset 2 byte ở cuối page, giữ thứ tự khoá</td></tr><tr><td>ghost record</td><td>ghost record</td><td>dòng đã DELETE, chờ dọn nền</td></tr><tr><td>extent</td><td>extent</td><td>8 page liền nhau, đơn vị cấp phát</td></tr><tr><td>tầng lá / tầng trên</td><td>leaf level / intermediate, root</td><td>tầng chứa dòng (hoặc khoá index) / tầng chỉ mục</td></tr><tr><td>seek / scan</td><td>Index Seek / Index Scan</td><td>đi theo cây / đọc mọi page lá</td></tr><tr><td>Key Lookup / RID Lookup</td><td>Key Lookup / RID Lookup</td><td>quay về bảng lấy cột thiếu</td></tr><tr><td>covering</td><td>covering index</td><td>index chứa đủ cột của query</td></tr><tr><td>độ chọn lọc</td><td>selectivity</td><td>tỉ lệ dòng điều kiện giữ lại</td></tr><tr><td>số dòng ước tính</td><td>cardinality estimate</td><td>optimizer đoán bao nhiêu dòng qua toán tử</td></tr><tr><td>row goal</td><td>row goal</td><td>tối ưu để ra N dòng đầu (TOP, EXISTS)</td></tr><tr><td>SARGable</td><td>search argument</td><td>điều kiện dùng được thứ tự index</td></tr><tr><td>statistics</td><td>statistics: histogram + density</td><td>phân bố giá trị cột</td></tr><tr><td>parameter sniffing</td><td>parameter sniffing</td><td>plan biên dịch theo tham số đầu tiên</td></tr></tbody></table></div><h2 id="slide" data-extra>Dùng cho slide</h2><p>Mỗi mục có một hình chính tái dùng được (<code>assets/fig-*.svg</code>, plan <code>assets/plan-*.svg</code>); vẽ lại bằng <code>lab/concepts.py</code>, <code>lab/plan2svg.py --all</code>, <code>lab/charts.py</code>.</p></article><aside class="toc" aria-label="Trên trang này"><h2>Trên trang này</h2><ol></ol></aside></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/sql.min.js"></script><script>window.hljs && hljs.highlightAll();</script><script src="assets/sqltuning.js"></script></body></html>

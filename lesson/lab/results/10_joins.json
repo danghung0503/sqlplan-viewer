@@ -1,0 +1,874 @@
+[
+ {
+  "label": "10a",
+  "desc": "50 dong (trang 1) -> Nested Loops + seek theo PK hai phia",
+  "tables": {
+   "TRANSACTION_MERCHANT_DETAIL": {
+    "scan_count": 0,
+    "logical_reads": 245,
+    "physical_reads": 0,
+    "read_ahead": 18
+   },
+   "TRANSACTION_VPB_DETAIL": {
+    "scan_count": 0,
+    "logical_reads": 250,
+    "physical_reads": 0,
+    "read_ahead": 23
+   },
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 3,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 2,
+    "elapsed_ms": 7
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT COUNT(*) AS n, SUM(v.TRANS_AMOUNT) AS vpb_amt, SUM(m.TRANS_AMOUNT) AS mer_amt\nFROM (SELECT TOP 50 DETAIL_ID, VPB_DETAIL_ID, MERCHANT_DETAIL_ID FROM recon.TRANSACTION_COMPARE_DETAIL\n      WHERE COMPARE_ID = 760 AND RECONCILIATION_STATUS = '03' ORDER BY DETAIL_ID) c\nLEFT JOIN recon.TRANSACTION_VPB_DETAIL v ON v.DETAIL_ID = c.VPB_DETAIL_ID\nLEFT JOIN recon.TRANSACTION_MERCHANT_DETAIL m ON m.DETAIL_ID = c.MERCHANT_DETAIL_ID",
+    "est_cost": 0.325446,
+    "est_rows": 1.0,
+    "dop": 1,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": null,
+      "actual_execs": null,
+      "actual_reads": null,
+      "subtree_cost": 0.325446,
+      "est_io": 0.0,
+      "est_cpu": 0.0
+     },
+     {
+      "id": 1,
+      "physical": "Stream Aggregate",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 0.325446,
+      "est_io": 0.0,
+      "est_cpu": 3.05e-05
+     },
+     {
+      "id": 2,
+      "physical": "Nested Loops",
+      "logical": "Left Outer Join",
+      "object": "",
+      "est_rows": 50.0,
+      "est_execs": 1.0,
+      "actual_rows": 50,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 0.325415,
+      "est_io": 0.0,
+      "est_cpu": 0.000209
+     },
+     {
+      "id": 4,
+      "physical": "Nested Loops",
+      "logical": "Left Outer Join",
+      "object": "",
+      "est_rows": 50.0,
+      "est_execs": 1.0,
+      "actual_rows": 50,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 0.164515,
+      "est_io": 0.0,
+      "est_cpu": 0.000209
+     },
+     {
+      "id": 6,
+      "physical": "Top",
+      "logical": "Top",
+      "object": "",
+      "est_rows": 50.0,
+      "est_execs": 1.0,
+      "actual_rows": 50,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 0.00355742,
+      "est_io": 0.0,
+      "est_cpu": 5e-06
+     },
+     {
+      "id": 7,
+      "physical": "Index Seek",
+      "logical": "Index Seek",
+      "object": "TRANSACTION_COMPARE_DETAIL.IX_COMPARE_STATUS_PAGE",
+      "est_rows": 50.0,
+      "est_execs": 1.0,
+      "actual_rows": 50,
+      "actual_execs": 1,
+      "actual_reads": 3,
+      "subtree_cost": 0.00355242,
+      "est_io": 0.180787,
+      "est_cpu": 0.0446106
+     },
+     {
+      "id": 8,
+      "physical": "Clustered Index Seek",
+      "logical": "Clustered Index Seek",
+      "object": "TRANSACTION_VPB_DETAIL.PK_TRANSACTION_VPB_DETAIL",
+      "est_rows": 1.0,
+      "est_execs": 50.000032055999995,
+      "actual_rows": 50,
+      "actual_execs": 50,
+      "actual_reads": 50,
+      "subtree_cost": 0.160748,
+      "est_io": 0.003125,
+      "est_cpu": 0.0001581
+     },
+     {
+      "id": 9,
+      "physical": "Clustered Index Seek",
+      "logical": "Clustered Index Seek",
+      "object": "TRANSACTION_MERCHANT_DETAIL.PK_TRANSACTION_MERCHANT_DETAIL",
+      "est_rows": 1.0,
+      "est_execs": 50.000030054999996,
+      "actual_rows": 50,
+      "actual_execs": 50,
+      "actual_reads": 50,
+      "subtree_cost": 0.160692,
+      "est_io": 0.003125,
+      "est_cpu": 0.0001581
+     }
+    ],
+    "xml_cpu_ms": 1,
+    "xml_elapsed_ms": 6,
+    "memory_grant_kb": 0,
+    "file": "plans/10a.sqlplan"
+   }
+  ],
+  "text": [
+   "50 75600.00000 75600.00000"
+  ]
+ },
+ {
+  "label": "10b",
+  "desc": "ca lan doi soat 760 (500.000 dong, nhu xuat Excel) -> Hash Match",
+  "tables": {
+   "TRANSACTION_MERCHANT_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 10967,
+    "physical_reads": 123,
+    "read_ahead": 5000
+   },
+   "TRANSACTION_VPB_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 13179,
+    "physical_reads": 564,
+    "read_ahead": 12469
+   },
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 2993,
+    "physical_reads": 0,
+    "read_ahead": 0
+   },
+   "Worktable": {
+    "scan_count": 0,
+    "logical_reads": 0,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 262,
+    "elapsed_ms": 475
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT COUNT(*) AS n, SUM(v.TRANS_AMOUNT) AS vpb_amt, SUM(m.TRANS_AMOUNT) AS mer_amt\nFROM recon.TRANSACTION_COMPARE_DETAIL c\nLEFT JOIN recon.TRANSACTION_VPB_DETAIL v ON v.DETAIL_ID = c.VPB_DETAIL_ID\nLEFT JOIN recon.TRANSACTION_MERCHANT_DETAIL m ON m.DETAIL_ID = c.MERCHANT_DETAIL_ID\nWHERE c.COMPARE_ID = 760 OPTION (MAXDOP 1)",
+    "est_cost": 32.9249,
+    "est_rows": 1.0,
+    "dop": 0,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 32.9249,
+      "est_io": 0.0,
+      "est_cpu": 0.0
+     },
+     {
+      "id": 1,
+      "physical": "Hash Match",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 32.9249,
+      "est_io": 0.0,
+      "est_cpu": 0.0338754
+     },
+     {
+      "id": 2,
+      "physical": "Adaptive Join",
+      "logical": "Left Outer Join",
+      "object": "",
+      "est_rows": 500000.0,
+      "est_execs": 1.0,
+      "actual_rows": 500000,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 32.9249,
+      "est_io": 0.0,
+      "est_cpu": 0.05
+     },
+     {
+      "id": 4,
+      "physical": "Adaptive Join",
+      "logical": "Left Outer Join",
+      "object": "",
+      "est_rows": 500000.0,
+      "est_execs": 1.0,
+      "actual_rows": 500000,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 18.6928,
+      "est_io": 0.0,
+      "est_cpu": 0.05
+     },
+     {
+      "id": 6,
+      "physical": "Index Seek",
+      "logical": "Index Seek",
+      "object": "TRANSACTION_COMPARE_DETAIL.IX_COMPARE_STATUS_PAGE",
+      "est_rows": 500000.0,
+      "est_execs": 1.0,
+      "actual_rows": 500000,
+      "actual_execs": 1,
+      "actual_reads": 2993,
+      "subtree_cost": 2.75981,
+      "est_io": 2.20966,
+      "est_cpu": 0.550157
+     },
+     {
+      "id": 8,
+      "physical": "Clustered Index Scan",
+      "logical": "Clustered Index Scan",
+      "object": "TRANSACTION_VPB_DETAIL.PK_TRANSACTION_VPB_DETAIL",
+      "est_rows": 616603.0,
+      "est_execs": 1.0,
+      "actual_rows": 500000,
+      "actual_execs": 1,
+      "actual_reads": 13179,
+      "subtree_cost": 10.4208,
+      "est_io": 9.74238,
+      "est_cpu": 0.67842
+     },
+     {
+      "id": 12,
+      "physical": "Clustered Index Seek",
+      "logical": "Clustered Index Seek",
+      "object": "TRANSACTION_VPB_DETAIL.PK_TRANSACTION_VPB_DETAIL",
+      "est_rows": 1.0,
+      "est_execs": 500000.39911,
+      "actual_rows": 0,
+      "actual_execs": 0,
+      "actual_reads": 0,
+      "subtree_cost": 32.9249,
+      "est_io": 0.003125,
+      "est_cpu": 0.0001581
+     },
+     {
+      "id": 14,
+      "physical": "Clustered Index Scan",
+      "logical": "Clustered Index Scan",
+      "object": "TRANSACTION_MERCHANT_DETAIL.PK_TRANSACTION_MERCHANT_DETAIL",
+      "est_rows": 616603.0,
+      "est_execs": 1.0,
+      "actual_rows": 500000,
+      "actual_execs": 1,
+      "actual_reads": 10967,
+      "subtree_cost": 8.78599,
+      "est_io": 8.10757,
+      "est_cpu": 0.67842
+     },
+     {
+      "id": 18,
+      "physical": "Clustered Index Seek",
+      "logical": "Clustered Index Seek",
+      "object": "TRANSACTION_MERCHANT_DETAIL.PK_TRANSACTION_MERCHANT_DETAIL",
+      "est_rows": 1.0,
+      "est_execs": 500000.44316,
+      "actual_rows": 0,
+      "actual_execs": 0,
+      "actual_reads": 0,
+      "subtree_cost": 32.9249,
+      "est_io": 0.003125,
+      "est_cpu": 0.0001581
+     }
+    ],
+    "xml_cpu_ms": 344,
+    "xml_elapsed_ms": 472,
+    "memory_grant_kb": 214784,
+    "file": "plans/10b.sqlplan"
+   }
+  ],
+  "text": [
+   "500000 125499750000.00000 125499750000.00000"
+  ]
+ },
+ {
+  "label": "10c",
+  "desc": "ca lan doi soat 760, ep LOOP JOIN -> 1 trieu seek",
+  "tables": {
+   "TRANSACTION_MERCHANT_DETAIL": {
+    "scan_count": 0,
+    "logical_reads": 1531259,
+    "physical_reads": 0,
+    "read_ahead": 0
+   },
+   "Worktable": {
+    "scan_count": 0,
+    "logical_reads": 0,
+    "physical_reads": 0,
+    "read_ahead": 0
+   },
+   "TRANSACTION_VPB_DETAIL": {
+    "scan_count": 0,
+    "logical_reads": 1539978,
+    "physical_reads": 122,
+    "read_ahead": 130
+   },
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 2993,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 1067,
+    "elapsed_ms": 1270
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT COUNT(*) AS n, SUM(v.TRANS_AMOUNT) AS vpb_amt, SUM(m.TRANS_AMOUNT) AS mer_amt\nFROM recon.TRANSACTION_COMPARE_DETAIL c\nLEFT JOIN recon.TRANSACTION_VPB_DETAIL v ON v.DETAIL_ID = c.VPB_DETAIL_ID\nLEFT JOIN recon.TRANSACTION_MERCHANT_DETAIL m ON m.DETAIL_ID = c.MERCHANT_DETAIL_ID\nWHERE c.COMPARE_ID = 760 OPTION (MAXDOP 1, LOOP JOIN)",
+    "est_cost": 240.099,
+    "est_rows": 1.0,
+    "dop": 0,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 240.099,
+      "est_io": 0.0,
+      "est_cpu": 0.0
+     },
+     {
+      "id": 1,
+      "physical": "Hash Match",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 240.099,
+      "est_io": 0.0,
+      "est_cpu": 0.0338754
+     },
+     {
+      "id": 2,
+      "physical": "Nested Loops",
+      "logical": "Left Outer Join",
+      "object": "",
+      "est_rows": 500000.0,
+      "est_execs": 1.0,
+      "actual_rows": 500000,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 239.864,
+      "est_io": 0.0,
+      "est_cpu": 2.09
+     },
+     {
+      "id": 5,
+      "physical": "Nested Loops",
+      "logical": "Left Outer Join",
+      "object": "",
+      "est_rows": 500000.0,
+      "est_execs": 1.0,
+      "actual_rows": 500000,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 124.739,
+      "est_io": 0.0,
+      "est_cpu": 2.09
+     },
+     {
+      "id": 8,
+      "physical": "Index Seek",
+      "logical": "Index Seek",
+      "object": "TRANSACTION_COMPARE_DETAIL.IX_COMPARE_STATUS_PAGE",
+      "est_rows": 500000.0,
+      "est_execs": 1.0,
+      "actual_rows": 500000,
+      "actual_execs": 1,
+      "actual_reads": 2993,
+      "subtree_cost": 2.75981,
+      "est_io": 2.20966,
+      "est_cpu": 0.550157
+     },
+     {
+      "id": 9,
+      "physical": "Clustered Index Seek",
+      "logical": "Clustered Index Seek",
+      "object": "TRANSACTION_VPB_DETAIL.PK_TRANSACTION_VPB_DETAIL",
+      "est_rows": 1.0,
+      "est_execs": 500000.39911,
+      "actual_rows": 500000,
+      "actual_execs": 500000,
+      "actual_reads": 1427234,
+      "subtree_cost": 119.89,
+      "est_io": 0.003125,
+      "est_cpu": 0.0001581
+     },
+     {
+      "id": 10,
+      "physical": "Clustered Index Seek",
+      "logical": "Clustered Index Seek",
+      "object": "TRANSACTION_MERCHANT_DETAIL.PK_TRANSACTION_MERCHANT_DETAIL",
+      "est_rows": 1.0,
+      "est_execs": 500000.44316,
+      "actual_rows": 500000,
+      "actual_execs": 500000,
+      "actual_reads": 1437482,
+      "subtree_cost": 113.035,
+      "est_io": 0.003125,
+      "est_cpu": 0.0001581
+     }
+    ],
+    "xml_cpu_ms": 1246,
+    "xml_elapsed_ms": 1269,
+    "memory_grant_kb": 51760,
+    "file": "plans/10c.sqlplan"
+   }
+  ],
+  "text": [
+   "500000 125499750000.00000 125499750000.00000"
+  ]
+ },
+ {
+  "label": "10d",
+  "desc": "lan doi soat 922 (1.000 dong) -> optimizer tu chon",
+  "tables": {
+   "TRANSACTION_MERCHANT_DETAIL": {
+    "scan_count": 0,
+    "logical_reads": 2305,
+    "physical_reads": 0,
+    "read_ahead": 0
+   },
+   "TRANSACTION_VPB_DETAIL": {
+    "scan_count": 0,
+    "logical_reads": 2306,
+    "physical_reads": 0,
+    "read_ahead": 0
+   },
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 11,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 2,
+    "elapsed_ms": 2
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT COUNT(*) AS n, SUM(v.TRANS_AMOUNT) AS vpb_amt, SUM(m.TRANS_AMOUNT) AS mer_amt\nFROM recon.TRANSACTION_COMPARE_DETAIL c\nLEFT JOIN recon.TRANSACTION_VPB_DETAIL v ON v.DETAIL_ID = c.VPB_DETAIL_ID\nLEFT JOIN recon.TRANSACTION_MERCHANT_DETAIL m ON m.DETAIL_ID = c.MERCHANT_DETAIL_ID\nWHERE c.COMPARE_ID = 922 OPTION (MAXDOP 1)",
+    "est_cost": 6.31073,
+    "est_rows": 1.0,
+    "dop": 0,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": null,
+      "actual_execs": null,
+      "actual_reads": null,
+      "subtree_cost": 6.31073,
+      "est_io": 0.0,
+      "est_cpu": 0.0
+     },
+     {
+      "id": 1,
+      "physical": "Stream Aggregate",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 6.31073,
+      "est_io": 0.0,
+      "est_cpu": 0.0006005
+     },
+     {
+      "id": 2,
+      "physical": "Nested Loops",
+      "logical": "Left Outer Join",
+      "object": "",
+      "est_rows": 1000.0,
+      "est_execs": 1.0,
+      "actual_rows": 1000,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 6.31013,
+      "est_io": 0.0,
+      "est_cpu": 0.00418
+     },
+     {
+      "id": 5,
+      "physical": "Nested Loops",
+      "logical": "Left Outer Join",
+      "object": "",
+      "est_rows": 1000.0,
+      "est_execs": 1.0,
+      "actual_rows": 1000,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 3.17044,
+      "est_io": 0.0,
+      "est_cpu": 0.00418
+     },
+     {
+      "id": 8,
+      "physical": "Index Seek",
+      "logical": "Index Seek",
+      "object": "TRANSACTION_COMPARE_DETAIL.IX_COMPARE_STATUS_PAGE",
+      "est_rows": 1000.0,
+      "est_execs": 1.0,
+      "actual_rows": 1000,
+      "actual_execs": 1,
+      "actual_reads": 11,
+      "subtree_cost": 0.00805581,
+      "est_io": 0.00679881,
+      "est_cpu": 0.001257
+     },
+     {
+      "id": 9,
+      "physical": "Clustered Index Seek",
+      "logical": "Clustered Index Seek",
+      "object": "TRANSACTION_VPB_DETAIL.PK_TRANSACTION_VPB_DETAIL",
+      "est_rows": 1.0,
+      "est_execs": 1000.00041233,
+      "actual_rows": 750,
+      "actual_execs": 1000,
+      "actual_reads": 2138,
+      "subtree_cost": 3.1582,
+      "est_io": 0.003125,
+      "est_cpu": 0.0001581
+     },
+     {
+      "id": 10,
+      "physical": "Clustered Index Seek",
+      "logical": "Clustered Index Seek",
+      "object": "TRANSACTION_MERCHANT_DETAIL.PK_TRANSACTION_MERCHANT_DETAIL",
+      "est_rows": 1.0,
+      "est_execs": 1000.00048654,
+      "actual_rows": 750,
+      "actual_execs": 1000,
+      "actual_reads": 2140,
+      "subtree_cost": 3.13551,
+      "est_io": 0.003125,
+      "est_cpu": 0.0001581
+     }
+    ],
+    "xml_cpu_ms": 2,
+    "xml_elapsed_ms": 2,
+    "memory_grant_kb": 1280,
+    "file": "plans/10d.sqlplan"
+   }
+  ],
+  "text": [
+   "1000 19327080143.00000 18875062707.00000"
+  ]
+ },
+ {
+  "label": "10e",
+  "desc": "toan bang: chi tiet ? VPB theo VPB_DETAIL_ID, hai phia da sap -> Merge Join",
+  "tables": {
+   "Worktable": {
+    "scan_count": 0,
+    "logical_reads": 0,
+    "physical_reads": 0,
+    "read_ahead": 0
+   },
+   "Workfile": {
+    "scan_count": 0,
+    "logical_reads": 0,
+    "physical_reads": 0,
+    "read_ahead": 0
+   },
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 2156,
+    "physical_reads": 0,
+    "read_ahead": 0
+   },
+   "TRANSACTION_VPB_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 13179,
+    "physical_reads": 0,
+    "read_ahead": 1736
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 287,
+    "elapsed_ms": 341
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT c.RECONCILIATION_STATUS, COUNT(*) AS n, SUM(v.TRANS_AMOUNT) AS vpb_amt\nFROM recon.TRANSACTION_COMPARE_DETAIL c JOIN recon.TRANSACTION_VPB_DETAIL v ON v.DETAIL_ID = c.VPB_DETAIL_ID\nGROUP BY c.RECONCILIATION_STATUS OPTION (MAXDOP 1)",
+    "est_cost": 19.495,
+    "est_rows": 4.0,
+    "dop": 0,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 4.0,
+      "est_execs": 1.0,
+      "actual_rows": null,
+      "actual_execs": null,
+      "actual_reads": null,
+      "subtree_cost": 19.495,
+      "est_io": 0.0,
+      "est_cpu": 0.0
+     },
+     {
+      "id": 1,
+      "physical": "Hash Match",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 4.0,
+      "est_execs": 1.0,
+      "actual_rows": 3,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 19.495,
+      "est_io": 0.0,
+      "est_cpu": 4.13592
+     },
+     {
+      "id": 2,
+      "physical": "Merge Join",
+      "logical": "Inner Join",
+      "object": "",
+      "est_rows": 616603.0,
+      "est_execs": 1.0,
+      "actual_rows": 616603,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 15.3591,
+      "est_io": 0.0,
+      "est_cpu": 2.66413
+     },
+     {
+      "id": 3,
+      "physical": "Clustered Index Scan",
+      "logical": "Clustered Index Scan",
+      "object": "TRANSACTION_VPB_DETAIL.PK_TRANSACTION_VPB_DETAIL",
+      "est_rows": 616603.0,
+      "est_execs": 1.0,
+      "actual_rows": 616603,
+      "actual_execs": 1,
+      "actual_reads": 13179,
+      "subtree_cost": 10.4208,
+      "est_io": 9.74238,
+      "est_cpu": 0.67842
+     },
+     {
+      "id": 4,
+      "physical": "Index Scan",
+      "logical": "Index Scan",
+      "object": "TRANSACTION_COMPARE_DETAIL.lab_ix_cmp_vpb",
+      "est_rows": 620004.0,
+      "est_execs": 1.0,
+      "actual_rows": 620004,
+      "actual_execs": 1,
+      "actual_reads": 2156,
+      "subtree_cost": 2.27418,
+      "est_io": 1.59201,
+      "est_cpu": 0.682161
+     }
+    ],
+    "xml_cpu_ms": 338,
+    "xml_elapsed_ms": 340,
+    "memory_grant_kb": 1040,
+    "file": "plans/10e.sqlplan"
+   }
+  ],
+  "text": [
+   "00 580201 221309991621.00000",
+   "03 33001 64081748078.00000",
+   "01 3401 48754298730.00000"
+  ]
+ },
+ {
+  "label": "10f",
+  "desc": "nhu 10e, ep HASH JOIN",
+  "tables": {
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 2156,
+    "physical_reads": 0,
+    "read_ahead": 0
+   },
+   "TRANSACTION_VPB_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 13179,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 129,
+    "elapsed_ms": 153
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT c.RECONCILIATION_STATUS, COUNT(*) AS n, SUM(v.TRANS_AMOUNT) AS vpb_amt\nFROM recon.TRANSACTION_COMPARE_DETAIL c JOIN recon.TRANSACTION_VPB_DETAIL v ON v.DETAIL_ID = c.VPB_DETAIL_ID\nGROUP BY c.RECONCILIATION_STATUS OPTION (MAXDOP 1, HASH JOIN)",
+    "est_cost": 21.171,
+    "est_rows": 4.0,
+    "dop": 0,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 4.0,
+      "est_execs": 1.0,
+      "actual_rows": 3,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 21.171,
+      "est_io": 0.0,
+      "est_cpu": 0.0
+     },
+     {
+      "id": 1,
+      "physical": "Hash Match",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 4.0,
+      "est_execs": 1.0,
+      "actual_rows": 3,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 21.171,
+      "est_io": 0.0,
+      "est_cpu": 2.06796
+     },
+     {
+      "id": 2,
+      "physical": "Hash Match",
+      "logical": "Inner Join",
+      "object": "",
+      "est_rows": 616603.0,
+      "est_execs": 1.0,
+      "actual_rows": 616603,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 19.103,
+      "est_io": 0.0,
+      "est_cpu": 6.40805
+     },
+     {
+      "id": 3,
+      "physical": "Clustered Index Scan",
+      "logical": "Clustered Index Scan",
+      "object": "TRANSACTION_VPB_DETAIL.PK_TRANSACTION_VPB_DETAIL",
+      "est_rows": 616603.0,
+      "est_execs": 1.0,
+      "actual_rows": 616603,
+      "actual_execs": 1,
+      "actual_reads": 13179,
+      "subtree_cost": 10.4208,
+      "est_io": 9.74238,
+      "est_cpu": 0.67842
+     },
+     {
+      "id": 4,
+      "physical": "Index Scan",
+      "logical": "Index Scan",
+      "object": "TRANSACTION_COMPARE_DETAIL.lab_ix_cmp_vpb",
+      "est_rows": 620004.0,
+      "est_execs": 1.0,
+      "actual_rows": 620004,
+      "actual_execs": 1,
+      "actual_reads": 2156,
+      "subtree_cost": 2.27418,
+      "est_io": 1.59201,
+      "est_cpu": 0.682161
+     }
+    ],
+    "xml_cpu_ms": 150,
+    "xml_elapsed_ms": 152,
+    "memory_grant_kb": 132624,
+    "file": "plans/10f.sqlplan"
+   }
+  ],
+  "text": [
+   "00 580201 221309991621.00000",
+   "03 33001 64081748078.00000",
+   "01 3401 48754298730.00000"
+  ]
+ }
+]

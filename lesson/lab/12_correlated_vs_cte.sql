@@ -1,0 +1,57 @@
+/* 12 — Subquery tương quan vs CTE / window (video 3:58:06–4:13:07).
+   Đề (cut-off đối soát): các giao dịch xảy ra ĐÚNG thời điểm cuối cùng trong ngày của chính nó.
+   Chạy trên lab.cmp_days = chi tiết của 6 lần đối soát 922–927 (6 ngày, 5.920 dòng) vì bản compat 150
+   so mỗi dòng với cả bảng: trên 620.004 dòng sẽ chạy hàng giờ. Query chậm giữ MAXDOP 1. */
+SET NOCOUNT ON;
+EXEC dbo.lab_reset;
+SELECT DETAIL_ID, COMPARE_ID, RECONCILIATION_STATUS, ORG_TRANS_DATE, ORG_TRANS_AMOUNT
+INTO lab.cmp_days FROM recon.TRANSACTION_COMPARE_DETAIL WHERE COMPARE_ID BETWEEN 922 AND 927;
+ALTER TABLE lab.cmp_days ADD CONSTRAINT lab_pk_cmp_days PRIMARY KEY (DETAIL_ID);
+SELECT COUNT(*) AS n_rows, COUNT(DISTINCT ORG_TRANS_DATE) AS n_distinct_ts, COUNT(DISTINCT CAST(ORG_TRANS_DATE AS DATE)) AS n_days FROM lab.cmp_days;
+GO
+SET NOCOUNT ON;
+DECLARE @n INT;
+SET STATISTICS IO, TIME ON;
+PRINT '### 12a | subquery tuong quan, optimizer muc compat 150 (nhu video), MAXDOP 1';
+SET STATISTICS XML ON;
+SELECT @n = COUNT(*) FROM lab.cmp_days s
+WHERE s.ORG_TRANS_DATE IN (SELECT MAX(sp.ORG_TRANS_DATE) FROM lab.cmp_days sp
+                           WHERE CAST(sp.ORG_TRANS_DATE AS DATE) = CAST(s.ORG_TRANS_DATE AS DATE)
+                           GROUP BY CAST(sp.ORG_TRANS_DATE AS DATE))
+OPTION (MAXDOP 1, USE HINT ('QUERY_OPTIMIZER_COMPATIBILITY_LEVEL_150'));
+SET STATISTICS XML OFF;
+PRINT '### 12b | cung query, optimizer 2022 (compat 160)';
+SET STATISTICS XML ON;
+SELECT @n = COUNT(*) FROM lab.cmp_days s
+WHERE s.ORG_TRANS_DATE IN (SELECT MAX(sp.ORG_TRANS_DATE) FROM lab.cmp_days sp
+                           WHERE CAST(sp.ORG_TRANS_DATE AS DATE) = CAST(s.ORG_TRANS_DATE AS DATE)
+                           GROUP BY CAST(sp.ORG_TRANS_DATE AS DATE))
+OPTION (MAXDOP 1);
+SET STATISTICS XML OFF;
+PRINT '### 12c | CTE: tinh MAX theo ngay mot lan roi JOIN (compat 150)';
+SET STATISTICS XML ON;
+WITH cte AS (SELECT CAST(ORG_TRANS_DATE AS DATE) AS d, MAX(ORG_TRANS_DATE) AS last_ts FROM lab.cmp_days GROUP BY CAST(ORG_TRANS_DATE AS DATE))
+SELECT @n = COUNT(*) FROM lab.cmp_days s JOIN cte c ON s.ORG_TRANS_DATE = c.last_ts
+OPTION (MAXDOP 1, USE HINT ('QUERY_OPTIMIZER_COMPATIBILITY_LEVEL_150'));
+SET STATISTICS XML OFF;
+PRINT '### 12d | ca bang 620.004 dong: subquery tuong quan, compat 160';
+SET STATISTICS XML ON;
+SELECT @n = COUNT(*) FROM recon.TRANSACTION_COMPARE_DETAIL s
+WHERE s.ORG_TRANS_DATE IN (SELECT MAX(sp.ORG_TRANS_DATE) FROM recon.TRANSACTION_COMPARE_DETAIL sp
+                           WHERE CAST(sp.ORG_TRANS_DATE AS DATE) = CAST(s.ORG_TRANS_DATE AS DATE)
+                           GROUP BY CAST(sp.ORG_TRANS_DATE AS DATE))
+OPTION (MAXDOP 1);
+SET STATISTICS XML OFF;
+PRINT '### 12e | ca bang: CTE + JOIN';
+SET STATISTICS XML ON;
+WITH cte AS (SELECT CAST(ORG_TRANS_DATE AS DATE) AS d, MAX(ORG_TRANS_DATE) AS last_ts FROM recon.TRANSACTION_COMPARE_DETAIL GROUP BY CAST(ORG_TRANS_DATE AS DATE))
+SELECT @n = COUNT(*) FROM recon.TRANSACTION_COMPARE_DETAIL s JOIN cte c ON s.ORG_TRANS_DATE = c.last_ts OPTION (MAXDOP 1);
+SET STATISTICS XML OFF;
+PRINT '### 12f | ca bang: window MAX() OVER (PARTITION BY ngay)';
+SET STATISTICS XML ON;
+SELECT @n = COUNT(*) FROM (SELECT ORG_TRANS_DATE, MAX(ORG_TRANS_DATE) OVER (PARTITION BY CAST(ORG_TRANS_DATE AS DATE)) AS last_ts
+                           FROM recon.TRANSACTION_COMPARE_DETAIL) x WHERE ORG_TRANS_DATE = last_ts OPTION (MAXDOP 1);
+SET STATISTICS XML OFF;
+SET STATISTICS IO, TIME OFF;
+SELECT @n AS rows_at_daily_cutoff;
+EXEC dbo.lab_reset;

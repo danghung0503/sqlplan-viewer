@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1768 249" width="1768" height="249" role="img" aria-label="Execution plan 11e" class="plan-svg">
+<style>
+.pv-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c)}
+.pv-op{font-size:12.5px;font-weight:600}
+.pv-sm{font-size:10.5px;fill:var(--muted,#57635d)}
+.pv-mono{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10px;fill:var(--muted,#57635d)}
+.pv-head{font-size:13px;font-weight:600}
+.pv-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.pv-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.pv-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.pv-bar0{fill:var(--rule,#d6dcd8)}
+.pv-bar{fill:var(--faint,#7c8882)}
+.pv-barhot{fill:var(--crash,#be2a31)}
+.pv-hot{fill:var(--crash,#be2a31);font-weight:600}
+.pv-ln{stroke:var(--faint,#7c8882);fill:none;stroke-linecap:round}
+.pv-arrow{fill:var(--faint,#7c8882)}
+.pv-bg{fill:var(--surface,#ffffff)}
+.pv-warn{fill:var(--crash,#be2a31);font-size:11px;font-weight:600}
+</style>
+<rect class="pv-bg" x="0" y="0" width="1768" height="249" rx="8"/>
+<text class="pv-t pv-warn" x="16" y="20">gợi ý missing index (impact 90,7 %)</text>
+<path class="pv-ln" stroke-width="1.9" d="M324,63 H232.94618449501357 V63 H219.0"/>
+<path class="pv-arrow" d="M213,63 L221.0,58.0 L221.0,68.0 z"/>
+<text class="pv-t pv-mono" x="237.9" y="58.1">1 dòng</text>
+<path class="pv-ln" stroke-width="1.9" d="M632,63 H540.9461844950135 V63 H527.0"/>
+<path class="pv-arrow" d="M521,63 L529.0,58.0 L529.0,68.0 z"/>
+<text class="pv-t pv-mono" x="545.9" y="58.1">1 dòng</text>
+<path class="pv-ln" stroke-width="8.1" d="M940,63 H852.0504991891012 V63 H842.4"/>
+<path class="pv-arrow" d="M829,63 L845.5,52.7 L845.5,73.3 z"/>
+<text class="pv-t pv-mono" x="860.1" y="54.9">1.000 dòng</text>
+<path class="pv-ln" stroke-width="8.1" d="M1248,63 H1160.0504991891012 V63 H1150.4"/>
+<path class="pv-arrow" d="M1137,63 L1153.5,52.7 L1153.5,73.3 z"/>
+<text class="pv-t pv-mono" x="1168.1" y="54.9">1.000 dòng</text>
+<path class="pv-ln" stroke-width="8.1" d="M1556,63 H1468.0504991891012 V63 H1458.4"/>
+<path class="pv-arrow" d="M1445,63 L1461.5,52.7 L1461.5,73.3 z"/>
+<text class="pv-t pv-mono" x="1476.1" y="54.9">1.000 dòng</text>
+<path class="pv-ln" stroke-width="8.1" d="M1556,177 H1468.0504991891012 V75 H1458.4"/>
+<path class="pv-arrow" d="M1445,75 L1461.5,64.7 L1461.5,85.3 z"/>
+<text class="pv-t pv-mono" x="1476.1" y="168.9">1.000 dòng</text>
+<g>
+<rect class="pv-box" x="16" y="33" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="24" y="50">Compute Scalar</text>
+<rect class="pv-bar0" x="24" y="71" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="24" y="71" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="24" y="89">cost 0 %</text>
+<text class="pv-t pv-sm" x="24" y="103">ước 1 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="324" y="33" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="332" y="50">Compute Scalar</text>
+<rect class="pv-bar0" x="332" y="71" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="332" y="71" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="332" y="89">cost 0 %</text>
+<text class="pv-t pv-sm" x="332" y="103">ước 1 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="632" y="33" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="640" y="50">Stream Aggregate</text>
+<rect class="pv-bar0" x="640" y="71" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="640" y="71" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="640" y="89">cost &lt;1 %</text>
+<text class="pv-t pv-sm" x="640" y="103">thực 1 / ước 1 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="940" y="33" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="948" y="50">Compute Scalar</text>
+<rect class="pv-bar0" x="948" y="71" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="948" y="71" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="948" y="89">cost &lt;1 %</text>
+<text class="pv-t pv-sm" x="948" y="103">ước 1.000 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="1248" y="33" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="1256" y="50">Nested Loops (Inner Join)</text>
+<rect class="pv-bar0" x="1256" y="71" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="1256" y="71" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="1256" y="89">cost &lt;1 %</text>
+<text class="pv-t pv-sm" x="1256" y="103">thực 1.000 / ước 1.000 dòng</text>
+</g>
+<g>
+<rect class="pv-ok" x="1556" y="33" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="1564" y="50">Index Seek</text>
+<text class="pv-t pv-mono" x="1564" y="64">IX_CMP_DETAIL_COMPARE</text>
+<rect class="pv-bar0" x="1564" y="71" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="1564" y="71" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="1564" y="89">cost &lt;1 %</text>
+<text class="pv-t pv-sm" x="1564" y="103">thực 1.000 / ước 1.000 dòng</text>
+<text class="pv-t pv-mono" x="1564" y="117">seek: COMPARE_ID=922</text>
+</g>
+<g>
+<rect class="pv-comp" x="1556" y="147" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="1564" y="164">Key Lookup</text>
+<text class="pv-t pv-mono" x="1564" y="178">PK_COMPARE_DETAIL</text>
+<rect class="pv-bar0" x="1564" y="185" width="180" height="5" rx="2"/>
+<rect class="pv-barhot" x="1564" y="185" width="179.4" height="5" rx="2"/>
+<text class="pv-t pv-sm pv-hot" x="1564" y="203">cost 100 % · đắt nhất plan</text>
+<text class="pv-t pv-sm" x="1564" y="217">thực 1.000 / ước 1.000 dòng</text>
+<text class="pv-t pv-mono" x="1564" y="231">chạy 1.000 lần</text>
+</g>
+</svg>
