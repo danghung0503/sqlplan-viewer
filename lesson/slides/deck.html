@@ -1422,7 +1422,7 @@ LEFT JOIN recon.TRANSACTION_MERCHANT_DETAIL m
   ON m.DETAIL_ID = c.MERCHANT_DETAIL_ID
 WHERE c.COMPARE_ID = 760
 OPTION (MAXDOP 1, LOOP JOIN);</code></pre><p class="d-m"><b>3.074.230</b> reads · CPU 1.067 ms · elapsed 1.270 ms</p></div></div></div></div></section>
-<section class="slide " id="s25" data-n="25"><header><span class="part">Phần 2 · Query optimizer và execution plan</span><span class="num">25 / 32</span></header><h1>Subquery tương quan: compat 150 chạy lại 5.922 lần, compat 160 tự gỡ</h1><div class="cols many"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" role="img" aria-labelledby="fig-correlated-t">
+<section class="slide " id="s25" data-n="25"><header><span class="part">Phần 2 · Query optimizer và execution plan</span><span class="num">25 / 32</span></header><h1>Subquery tương quan: SQL Server 2019 chạy lại 5.922 lần, SQL Server 2022 tự gỡ</h1><div class="cols many"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" role="img" aria-labelledby="fig-correlated-t">
 <title id="fig-correlated-t">Subquery tương quan chạy lại phần bên trong theo từng giá trị ngoài; bản CTE gom nhóm một lần rồi join</title>
 <style>
 .c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
@@ -1455,7 +1455,7 @@ OPTION (MAXDOP 1, LOOP JOIN);</code></pre><p class="d-m"><b>3.074.230</b> reads 
 <rect class="c-bg" width="760" height="330" rx="8"/>
 <text class="c-t c-b" x="16" y="24" text-anchor="start">Giao dịch đúng thời điểm cuối ngày (cut-off): 6.000 dòng của 6 lần đối soát, đo thật</text>
 <rect class="c-crash" x="20" y="44" width="350" height="270" rx="6"/>
-<text class="c-t c-b" x="195" y="64" text-anchor="middle">Subquery tương quan, compat 150 (12a)</text>
+<text class="c-t c-b" x="195" y="64" text-anchor="middle">Tương quan, SQL Server 2019 (12a)</text>
 <text class="c-t c-m" x="36" y="90" text-anchor="start">cho mỗi dòng s (sắp theo ORG_TRANS_DATE):</text>
 <text class="c-t c-m" x="36" y="107" text-anchor="start">  thời điểm mới? → chạy lại bên trong:</text>
 <text class="c-t c-m" x="36" y="124" text-anchor="start">    scan cả lab.cmp_days</text>
@@ -1472,14 +1472,14 @@ OPTION (MAXDOP 1, LOOP JOIN);</code></pre><p class="d-m"><b>3.074.230</b> reads 
 <text class="c-t c-m" x="406" y="124" text-anchor="start">2. scan lần hai, Hash Join theo thời điểm</text>
 <text class="c-t c-s c-tok" x="406" y="214" text-anchor="start">2 lượt scan, 76 logical reads</text>
 <text class="c-t c-s c-tok" x="406" y="232" text-anchor="start">CPU 2 ms · elapsed 2 ms</text>
-<text class="c-t c-s c-tok" x="406" y="250" text-anchor="start">Optimizer 2022 (compat 160) tự viết lại 12a thành đúng plan này (12b: 3 ms)</text>
-</svg></div><ul class="pts"><li>Viết dạng tính-một-lần (CTE/JOIN, window) để không phụ thuộc optimizer có gỡ được hay không.</li></ul></div><div class="r"><div class="demos grid"><div class="d"><p class="d-h"><code>12a</code> subquery tương quan, compat 150</p><pre><code class="language-sql">SELECT COUNT(*)
+<text class="c-t c-s c-tok" x="406" y="250" text-anchor="start">Optimizer SQL Server 2022 (compat 160) tự viết lại 12a thành đúng plan này (12b: 3 ms)</text>
+</svg></div><ul class="pts"><li>Viết dạng tính-một-lần (CTE/JOIN, window) để không phụ thuộc optimizer có gỡ được hay không.</li></ul></div><div class="r"><div class="demos grid"><div class="d"><p class="d-h"><code>12a</code> subquery tương quan, SQL Server 2019 (compat 150)</p><pre><code class="language-sql">SELECT COUNT(*)
 FROM lab.cmp_days s
 WHERE s.ORG_TRANS_DATE IN (SELECT MAX(sp.ORG_TRANS_DATE)
   FROM lab.cmp_days sp
   WHERE CAST(sp.ORG_TRANS_DATE AS DATE) = CAST(s.ORG_TRANS_DATE AS DATE)
   GROUP BY CAST(sp.ORG_TRANS_DATE AS DATE))
-OPTION (MAXDOP 1, USE HINT (&#x27;QUERY_OPTIMIZER_COMPATIBILITY_LEVEL_150&#x27;));</code></pre><p class="d-m"><b>225.074</b> reads · CPU 2.340 ms · elapsed 2.745 ms</p></div><div class="d"><p class="d-h"><code>12b</code> cùng câu, compat 160</p><pre><code class="language-sql">SELECT COUNT(*)
+OPTION (MAXDOP 1, USE HINT (&#x27;QUERY_OPTIMIZER_COMPATIBILITY_LEVEL_150&#x27;));</code></pre><p class="d-m"><b>225.074</b> reads · CPU 2.340 ms · elapsed 2.745 ms</p></div><div class="d"><p class="d-h"><code>12b</code> cùng câu, SQL Server 2022 (compat 160)</p><pre><code class="language-sql">SELECT COUNT(*)
 FROM lab.cmp_days s
 WHERE s.ORG_TRANS_DATE IN (SELECT MAX(sp.ORG_TRANS_DATE)
   FROM lab.cmp_days sp
@@ -1783,7 +1783,7 @@ OPTION (RECOMPILE, MAXDOP 1);</code></pre><p class="d-m"><b>25.770</b> reads · 
 <line class="ch-line-crash" x1="70" x2="740" y1="123.6" y2="123.6"/>
 <text class="ch-t ch-s" x="70" y="356">trục ngang: COMPARE_ID (RANGE_HI_KEY). Biết giá trị lúc compile (752) → ước đúng 4; biến cục bộ (không biết giá trị) → ước theo density (13n);</text>
 <text class="ch-t ch-s" x="70" y="372">plan compile cho 752 rồi dùng lại cho 760 (500.000 dòng) → 1,5 triệu logical reads (demo 13k, 14r).</text>
-</svg></div></div><div class="r"><ul class="pts"><li>Ngưỡng compat ≥ 130: MIN(500 + 20 %·n, √(1000·n)) = 24.899 với n = 620.004.</li><li>Stats lấy mẫu mất bước 752 → ước 787 / thực 4; FULLSCAN → ước 4 / thực 4.</li></ul><div class="demos"><div class="d"><p class="d-h"><code>13v</code> sau UPDATE 25.000 dòng + ROLLBACK</p><pre><code class="language-sql">SELECT SUM(ORG_TRANS_AMOUNT)
+</svg></div></div><div class="r"><ul class="pts"><li>Ngưỡng từ SQL Server 2016 (compat ≥ 130): MIN(500 + 20 %·n, √(1000·n)) = 24.899 với n = 620.004.</li><li>Stats lấy mẫu mất bước 752 → ước 787 / thực 4; FULLSCAN → ước 4 / thực 4.</li></ul><div class="demos"><div class="d"><p class="d-h"><code>13v</code> sau UPDATE 25.000 dòng + ROLLBACK</p><pre><code class="language-sql">SELECT SUM(ORG_TRANS_AMOUNT)
 FROM recon.TRANSACTION_COMPARE_DETAIL
 WHERE COMPARE_ID = 752
 OPTION (RECOMPILE);</code></pre><p class="d-m"><b>20</b> reads · CPU 1 ms · elapsed 0 ms</p></div><div class="d"><p class="d-h"><code>13w</code> sau UPDATE STATISTICS … WITH FULLSCAN</p><pre><code class="language-sql">SELECT SUM(ORG_TRANS_AMOUNT)

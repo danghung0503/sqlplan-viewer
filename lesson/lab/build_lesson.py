@@ -861,17 +861,17 @@ p2 += h2("correlated-cte", "Subquery tương quan và phép khử tương quan",
 p2 += ('<p>Bài toán: lấy các giao dịch đúng thời điểm cuối cùng của mỗi ngày (cut-off) trong 6 lần đối soát 922–927 (bản sao <code>lab.cmp_days</code>, 6.000 dòng, 5.922 thời điểm khác nhau). '
        '<b>Subquery tương quan</b> (correlated) tham chiếu dòng ngoài, nên về logic phải chạy lại cho mỗi dòng ngoài. Bản viết lại dùng <b>CTE</b> chứa <code>GROUP BY</code>: gom MAX theo ngày một lần trong plan rồi JOIN.</p>')
 p2 += fig("fig-correlated", "Subquery tương quan chạy lại 5.922 lần; CTE scan hai lượt.")
-p2 += demo("Cùng kết quả bằng subquery tương quan (optimizer mức compat 150, rồi 160), bằng CTE và window function; trên 6.000 dòng rồi cả bảng.",
-           [("12a", f'Compat 150: phần bên trong chạy lại 5.922 lần (Row Count Spool chỉ cứu dòng trùng thời điểm): {N("12a")} reads, {T("12a")} ms.'),
+p2 += demo("Cùng kết quả bằng subquery tương quan (optimizer của SQL Server 2019 — compat 150, rồi của SQL Server 2022 — compat 160), bằng CTE và window function; trên 6.000 dòng rồi cả bảng.",
+           [("12a", f'Optimizer SQL Server 2019 (compat 150): phần bên trong chạy lại 5.922 lần (Row Count Spool chỉ cứu dòng trùng thời điểm): {N("12a")} reads, {T("12a")} ms.'),
             ("12c", f'CTE chứa GROUP BY: gom MAX theo ngày một lần rồi Hash Join: {N("12c")} reads, {T("12c")} ms.'),
-            ("12b", f'Cùng câu 12a ở compat 160: optimizer 2022 tự gỡ tương quan, {T("12b")} ms. <b>Ở compat 160, subquery tương quan nhanh như CTE.</b>'),
+            ("12b", f'Cùng câu 12a với optimizer SQL Server 2022 (compat 160): tự gỡ tương quan, {T("12b")} ms. <b>Ở SQL Server 2022 (compat 160), subquery tương quan nhanh như CTE.</b>'),
             ("12d", f'Cả bảng 620.004 dòng, subquery: {T("12d")} ms.'),
             ("12e", f'Cả bảng, CTE: {T("12e")} ms.'),
             ("12f", f'Cả bảng, window MAX() OVER (PARTITION BY ngày): {T("12f")} ms.')],
            "Viết dạng tính-một-lần (CTE/JOIN hoặc window) để không phụ thuộc vào việc optimizer có gỡ được tương quan hay không. CTE không tự lưu kết quả — lợi ích đến từ GROUP BY trước JOIN.",
            setup="DECLARE @n INT;", pairs=[("12a", "12c")])
 p2 += quiz([("Row Count Spool trong 12a làm gì?", "Lưu kết quả bên trong cho giá trị ngoài vừa gặp; dòng ngoài kế tiếp trùng giá trị thì dùng lại, khác thì chạy lại."),
-            ("Vì sao 12b nhanh dù cùng câu SQL với 12a?", "Compat 160 cho optimizer viết lại subquery thành join + aggregate (decorrelation), y như CTE.")])
+            ("Vì sao 12b nhanh dù cùng câu SQL với 12a?", "Optimizer SQL Server 2022 (compat 160) viết lại subquery thành join + aggregate (decorrelation), y như CTE.")])
 p2 += h2("cte-tai-cao", "Chi phí thực thi của CTE")
 p2 += ('<p>Nhận định hay gặp: “dùng CTE dễ gây tải cao, nên tránh”. Demo 16 kiểm tra trực tiếp. Cơ chế cần biết trước: CTE không đệ quy (<code>WITH s AS (…)</code>) '
        'chỉ là <b>tên đặt cho một subquery</b>. SQL Server không lưu kết quả CTE vào đâu cả; optimizer thay định nghĩa CTE vào mỗi chỗ nó được dùng (inline) rồi tối ưu cả câu như một khối.</p>')
@@ -936,9 +936,9 @@ official = [
     ('Result set caching (Azure Synapse)', 'https://learn.microsoft.com/en-us/azure/synapse-analytics/sql-data-warehouse/performance-tuning-result-set-caching', 'Cache kết quả là tính năng của Synapse dedicated SQL pool; cú pháp ALTER DATABASE SET của SQL Server không có RESULT_SET_CACHING.', 'Phần 0 · Không cache kết quả (15)'),
     ('WITH common_table_expression', '../t-sql/queries/with-common-table-expression-transact-sql', 'Kết quả CTE không được materialize; MAXRECURSION mặc định 100. Lợi ích demo 12 đến từ GROUP BY trước JOIN; demo 16 đo chi phí khi dùng 2 lần và khi đệ quy.', 'Phần 2 · CTE (12, 16)'),
     ('table (Transact-SQL)', '../t-sql/data-types/table-transact-sql', 'Table variable không chỉ nằm trong bộ nhớ, không có statistics, không bị rollback, sống trong batch/proc/function.', 'Phần 3 · #temp vs @table (17)'),
-    ('Table variable deferred compilation', 'performance/intelligent-query-processing-details#table-variable-deferred-compilation', 'Compat ≥ 150 dùng số dòng thật của table variable nhưng không thêm column statistics.', 'Phần 3 · #temp vs @table (17)'),
+    ('Table variable deferred compilation', 'performance/intelligent-query-processing-details#table-variable-deferred-compilation', 'Từ SQL Server 2019 (compat ≥ 150) dùng số dòng thật của table variable nhưng không thêm column statistics.', 'Phần 3 · #temp vs @table (17)'),
     ('tempdb database', 'databases/tempdb-database', 'tempdb chứa temp table, table variable, worktable của spool.', 'Phần 3 · #temp vs @table (17)'),
-    ('Statistics', 'statistics/statistics', 'AUTO_CREATE_STATISTICS, AUTO_UPDATE_STATISTICS và ngưỡng động ở compatibility level ≥ 130.', 'Phần 3 · Statistics'),
+    ('Statistics', 'statistics/statistics', 'AUTO_CREATE_STATISTICS, AUTO_UPDATE_STATISTICS và ngưỡng động từ SQL Server 2016 (compatibility level ≥ 130).', 'Phần 3 · Statistics'),
     ('DBCC SHOW_STATISTICS', '../t-sql/database-console-commands/dbcc-show-statistics-transact-sql', 'Histogram tối đa 200 bước; RANGE_HI_KEY, EQ_ROWS, RANGE_ROWS, AVG_RANGE_ROWS.', 'Phần 3 · Histogram'),
     ('Query Processing Architecture Guide', 'query-processing-architecture-guide', 'Plan cache và parameter sensitivity khi compile stored procedure/query có tham số.', 'Phần 3 · Procedure'),
     ('Scalar UDF Inlining', 'user-defined-functions/scalar-udf-inlining', 'UDF có thể được gọi theo từng dòng; inlining đưa logic vào plan để optimizer nhìn thấy.', 'Phần 3 · UDF'),
@@ -987,7 +987,7 @@ p3 += demo("sp_executesql có parameter: chạy 752 trước (plan được cach
 DECLARE @amt DECIMAL(18,5);""",
            pairs=[("13k", "13l")])
 p3 += ('<p><b>Parameter Sensitive Plan optimization</b> (PSP, SQL Server 2022, compat 160): với điều kiện bằng (=) trên cột phân bố lệch, SQL Server có thể giữ vài biến thể plan '
-       'cho cùng một câu, theo khoảng số dòng ước tính. Lab chạy ở compat 160 (plan ghi CE 160) nhưng plan 13k không có phần <code>Dispatcher</code>: PSP không tạo biến thể cho câu này, '
+       'cho cùng một câu, theo khoảng số dòng ước tính. Lab chạy SQL Server 2022 ở compat 160 (plan ghi CE 160) nhưng plan 13k không có phần <code>Dispatcher</code>: PSP không tạo biến thể cho câu này, '
        'plan của 752 vẫn được dùng lại cho 760. Muốn biết PSP có áp dụng hay không, xem <code>Dispatcher</code> / <code>QueryVariantID</code> trong plan.</p>')
 # ---- Hai chiều lệch ước lượng + memory grant (demo 18, 2026-12-14)
 _q18 = """DECLARE @big DECIMAL(18,5) = 999999999999;   -- biến cục bộ: lúc compile không biết giá trị
@@ -1033,7 +1033,7 @@ p3 += table(["Demo", "Dòng ước → thực (Sort)", "Grant cấp", "Dùng th�
      (f'{vn(_mg(l, "spill_pages"))} page' if _mg(l, "spill_pages") else "–"), f'{T(l)} ms']
     for l in ("18a1", "18a2", "18b", "18c", "18d")])
 p3 += (f'<p><b>18a2</b> là 18a1 chạy lại đúng text, dùng plan trong cache: plan ghi <code>IsMemoryGrantFeedbackAdjusted = Yes: Adjusting</code> và grant giảm từ '
-       f'{_mb(_mg("18a1", "memory_grant_kb"))} xuống {_mb(_mg("18a2", "memory_grant_kb"))} MB. Đó là <b>memory grant feedback</b> (row mode từ compat 150): SQL Server ghi nhớ lượng bộ nhớ đã dùng '
+       f'{_mb(_mg("18a1", "memory_grant_kb"))} xuống {_mb(_mg("18a2", "memory_grant_kb"))} MB. Đó là <b>memory grant feedback</b> (row mode từ SQL Server 2019, compat 150): SQL Server ghi nhớ lượng bộ nhớ đã dùng '
        'và chỉnh grant cho lần sau. Nó giúp nhưng không thay được ước lượng đúng: lần chạy đầu vẫn cấp thừa, plan biên dịch lại thì mất phần đã học, '
        'và query có tham số dao động (lúc nhiều lúc ít dòng) làm feedback tự tắt.</p>'
        f'<p><b>18d</b> ước đúng số dòng nhưng vẫn cấp {_mb(_mg("18d", "memory_grant_kb"))} MB, dùng {_mb(_mg("18d", "memory_used_kb"))} MB: grant còn nhân với <b>kích thước dòng ước</b>, '
@@ -1060,7 +1060,7 @@ p3 += quiz([("Ước quá cao thì query đó có chậm không? Vậy vì sao v
             ("Thấy cảnh báo spill trên Sort, nghi chiều ước nào?",
              "Ước quá thấp: grant tính theo số dòng ước nên không đủ cho số dòng thật (18c: ước 787, thực 580.201).")])
 p3 += h3("auto-update", "Khi nào statistics tự cập nhật — và một bất ngờ", extra=True)
-p3 += (f'<p>Từ compat 130, ngưỡng tự cập nhật = MIN(500 + 20 %·n, √(1000·n)) = <b>24.899</b> thay đổi với n = 620.004 (13g). '
+p3 += (f'<p>Từ SQL Server 2016 (compat 130), ngưỡng tự cập nhật = MIN(500 + 20 %·n, √(1000·n)) = <b>24.899</b> thay đổi với n = 620.004 (13g). '
        f'Thử UPDATE 25.000 dòng trong transaction rồi <b>ROLLBACK</b>: dữ liệu không đổi nhưng <code>modification_counter</code> vẫn lên 25.000. Lần compile kế tiếp (13v) thấy vượt ngưỡng → tự cập nhật stats '
        f'<b>lấy mẫu</b> ({vn(int(STAT_V[0][2])) if STAT_V else "48.106"} dòng) → histogram còn {STAT_V[0][3] if STAT_V else "11"} bước, mất bước 752 → ước tính 752 thành ~787 dòng thay vì 4. '
        f'<code>UPDATE STATISTICS … WITH FULLSCAN</code> (13w) trả lại ước tính 4. Stats tự tạo trên ORG_TRANS_DATE: lấy mẫu {vn(int(STAT_U[0][2]))} dòng, {STAT_U[0][3]} bước; FULLSCAN {STAT_U[1][3]} bước (13u) — số dòng mẫu và số bước đổi theo mỗi lần lấy mẫu.</p>')
@@ -1128,7 +1128,7 @@ p3 += demo("So #t và @t trên cùng dữ liệu: nạp, lọc trạng thái hi�
            setup="CREATE TABLE #t (DETAIL_ID BIGINT PRIMARY KEY, COMPARE_ID BIGINT,\n  RECONCILIATION_STATUS VARCHAR(10), ORG_TRANS_AMOUNT DECIMAL(18,5));\n"
                  "DECLARE @t TABLE (DETAIL_ID BIGINT PRIMARY KEY, COMPARE_ID BIGINT,\n  RECONCILIATION_STATUS VARCHAR(10), ORG_TRANS_AMOUNT DECIMAL(18,5));",
            pairs=[("17a", "17b"), ("17c", "17d"), ("17e", "17f")], show=3)
-p3 += '<div class="source"><b>Tài liệu chính thống</b>: <a href="https://learn.microsoft.com/en-us/sql/t-sql/data-types/table-transact-sql" target="_blank" rel="noopener">table (Transact-SQL)</a> — table variable không phải cấu trúc chỉ nằm trong bộ nhớ; không giữ statistics; transaction rollback không ảnh hưởng tới nó; tự dọn khi hết batch, procedure hoặc function; không tạo index riêng sau khi khai báo được (chỉ khai báo inline). <a href="https://learn.microsoft.com/en-us/sql/relational-databases/performance/intelligent-query-processing-details#table-variable-deferred-compilation" target="_blank" rel="noopener">Table variable deferred compilation</a> — từ compat 150, optimizer dùng số dòng thật của table variable thay cho mức đoán 1 dòng, nhưng không thêm column statistics (đúng với ước 787 ở 17d/17f). <a href="https://learn.microsoft.com/en-us/sql/relational-databases/databases/tempdb-database" target="_blank" rel="noopener">tempdb database</a> — tempdb chứa temp table, table variable và worktable của spool.</div>'
+p3 += '<div class="source"><b>Tài liệu chính thống</b>: <a href="https://learn.microsoft.com/en-us/sql/t-sql/data-types/table-transact-sql" target="_blank" rel="noopener">table (Transact-SQL)</a> — table variable không phải cấu trúc chỉ nằm trong bộ nhớ; không giữ statistics; transaction rollback không ảnh hưởng tới nó; tự dọn khi hết batch, procedure hoặc function; không tạo index riêng sau khi khai báo được (chỉ khai báo inline). <a href="https://learn.microsoft.com/en-us/sql/relational-databases/performance/intelligent-query-processing-details#table-variable-deferred-compilation" target="_blank" rel="noopener">Table variable deferred compilation</a> — từ SQL Server 2019 (compat 150), optimizer dùng số dòng thật của table variable thay cho mức đoán 1 dòng, nhưng không thêm column statistics (đúng với ước 787 ở 17d/17f). <a href="https://learn.microsoft.com/en-us/sql/relational-databases/databases/tempdb-database" target="_blank" rel="noopener">tempdb database</a> — tempdb chứa temp table, table variable và worktable của spool.</div>'
 p3 += table(["", "#temp table (<code>#t</code>)", "table variable (<code>@t</code>)", "Bằng chứng trong lab"], [
     ["Nơi lưu", "tempdb", "tempdb", f"17a/17b: {_t17('17a', 'tempdb_pages')} / {_t17('17b', 'tempdb_pages')} page; tên <code>{_v17}</code> trong tempdb.sys.tables"],
     ["Statistics cột", "có, tự tạo khi cần", "không (chỉ index khai báo)", f"17o: stats {_o17['#t']['stats']} / {_o17[_v17]['stats']}"],
@@ -1225,6 +1225,10 @@ toc += table(["Bảng", "Dòng", "Vai trò trong bài"],
               ["TRANSACTION_VPB_DETAIL / _MERCHANT_DETAIL", "616.603 / 616.603", "hai phía nguồn: join, UDF ngày dd/MM/yyyy"],
               ["NAPAS_TRANSACTION_COMPARE_DETAIL", "2.963.123", "bảng lớn: độ sâu cây, row goal khi phân trang"],
               ["TRANSACTION_COMPARE / _VPB / _MERCHANT", "107 header", "header lần đối soát: JOIN che giá trị, tổng đã tính sẵn"]])
+toc += ('<p><b>Compatibility level</b> (“compat”) là mức hành vi của database, thường gắn với phiên bản ra mắt nó. Lab chạy <b>SQL Server 2022, compat 160</b>; '
+        'vài demo ép optimizer đời cũ bằng <code>USE HINT (\'QUERY_OPTIMIZER_COMPATIBILITY_LEVEL_150\')</code> để so sánh.</p>')
+toc += table(["Compat level", "100", "110", "120", "130", "140", "150", "160"],
+             [["Phiên bản SQL Server", "2008 / 2008 R2", "2012", "2014", "2016", "2017", "2019", "2022"]])
 toc += '<p>Không có giá trị nghiệp vụ từng dòng trong bài: output lab che mã dài (<code>FT26…***</code>), chỉ in số đếm, key kỹ thuật (DETAIL_ID) và plan.</p>'
 toc += '<h2 id="thuat-ngu" data-extra>Thuật ngữ (dùng thống nhất trong bài)</h2>'
 toc += table(["Dùng trong bài", "Tiếng Anh / tên trong plan", "Nghĩa ngắn"],

@@ -720,7 +720,7 @@ def fig_correlated():
     f = Fig("fig-correlated", 330, "Subquery tương quan chạy lại phần bên trong theo từng giá trị ngoài; bản CTE gom nhóm một lần rồi join")
     f.text(16, 24, "Giao dịch đúng thời điểm cuối ngày (cut-off): 6.000 dòng của 6 lần đối soát, đo thật", "c-b")
     f.box(20, 44, 350, 270, "c-crash")
-    f.text(195, 64, "Subquery tương quan, compat 150 (12a)", "c-b", "middle")
+    f.text(195, 64, "Tương quan, SQL Server 2019 (12a)", "c-b", "middle")
     f.lines(36, 90, ["cho mỗi dòng s (sắp theo ORG_TRANS_DATE):",
                      "  thời điểm mới? → chạy lại bên trong:",
                      "    scan cả lab.cmp_days",
@@ -738,7 +738,7 @@ def fig_correlated():
                       "2. scan lần hai, Hash Join theo thời điểm"], "c-m", 17)
     f.lines(406, 214, [f"2 lượt scan, {reads(c)} logical reads",
                        f"CPU {cpu(c)} ms · elapsed {el(c)} ms",
-                       f"Optimizer 2022 (compat 160) tự viết lại 12a thành đúng plan này (12b: {el('12b')} ms)"], "c-s c-tok", 18)
+                       f"Optimizer SQL Server 2022 (compat 160) tự viết lại 12a thành đúng plan này (12b: {el('12b')} ms)"], "c-s c-tok", 18)
     f.save()
 
 

@@ -31,7 +31,7 @@
 <rect class="c-bg" width="760" height="330" rx="8"/>
 <text class="c-t c-b" x="16" y="24" text-anchor="start">Giao dịch đúng thời điểm cuối ngày (cut-off): 6.000 dòng của 6 lần đối soát, đo thật</text>
 <rect class="c-crash" x="20" y="44" width="350" height="270" rx="6"/>
-<text class="c-t c-b" x="195" y="64" text-anchor="middle">Subquery tương quan, compat 150 (12a)</text>
+<text class="c-t c-b" x="195" y="64" text-anchor="middle">Tương quan, SQL Server 2019 (12a)</text>
 <text class="c-t c-m" x="36" y="90" text-anchor="start">cho mỗi dòng s (sắp theo ORG_TRANS_DATE):</text>
 <text class="c-t c-m" x="36" y="107" text-anchor="start">  thời điểm mới? → chạy lại bên trong:</text>
 <text class="c-t c-m" x="36" y="124" text-anchor="start">    scan cả lab.cmp_days</text>
@@ -48,5 +48,5 @@
 <text class="c-t c-m" x="406" y="124" text-anchor="start">2. scan lần hai, Hash Join theo thời điểm</text>
 <text class="c-t c-s c-tok" x="406" y="214" text-anchor="start">2 lượt scan, 76 logical reads</text>
 <text class="c-t c-s c-tok" x="406" y="232" text-anchor="start">CPU 2 ms · elapsed 2 ms</text>
-<text class="c-t c-s c-tok" x="406" y="250" text-anchor="start">Optimizer 2022 (compat 160) tự viết lại 12a thành đúng plan này (12b: 3 ms)</text>
+<text class="c-t c-s c-tok" x="406" y="250" text-anchor="start">Optimizer SQL Server 2022 (compat 160) tự viết lại 12a thành đúng plan này (12b: 3 ms)</text>
 </svg>

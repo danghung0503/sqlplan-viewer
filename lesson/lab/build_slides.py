@@ -234,8 +234,8 @@ slide("Trang 400 đọc gấp 20 lần trang 1 dù cùng trả 50 dòng", P2,
 slide("Không có join “tốt nhất”: Loops cho ít dòng, Hash cho nhiều", P2, fig="fig-joins",
       demos=[card("10a", "50 dòng → Nested Loops"), card("10b", "500.000 dòng → Adaptive Join chọn Hash"), card("10c", "ép LOOP JOIN cho 500.000 dòng")],
       points=["Plan sai join thường vì ước sai số dòng — sửa ước tính, đừng ép hint."])
-slide("Subquery tương quan: compat 150 chạy lại 5.922 lần, compat 160 tự gỡ", P2, fig="fig-correlated",
-      demos=[card("12a", "subquery tương quan, compat 150"), card("12b", "cùng câu, compat 160"), card("12c", "CTE: GROUP BY một lần rồi JOIN")],
+slide("Subquery tương quan: SQL Server 2019 chạy lại 5.922 lần, SQL Server 2022 tự gỡ", P2, fig="fig-correlated",
+      demos=[card("12a", "subquery tương quan, SQL Server 2019 (compat 150)"), card("12b", "cùng câu, SQL Server 2022 (compat 160)"), card("12c", "CTE: GROUP BY một lần rồi JOIN")],
       points=["Viết dạng tính-một-lần (CTE/JOIN, window) để không phụ thuộc optimizer có gỡ được hay không."])
 slide("Case NAPAS: đổi ORDER BY không cứu được row goal", P2, fig="plan-07n1",
       demos=[card("07n1", "như service: ORDER BY DETAIL_ID + TOP"), card("07n3", "tắt row goal"), card("07n4", "ép IX_NAPAS_CMP_HDR")],
@@ -252,7 +252,7 @@ slide("Parameter sniffing: plan của 4 dòng chạy cho 500.000 dòng", P3, fig
               "PSP (SQL Server 2022) không tạo biến thể cho câu này: plan 13k không có Dispatcher."])
 slide("ROLLBACK vẫn làm statistics tự cập nhật lấy mẫu", P3, fig="chart-histogram",
       demos=[card("13v", "sau UPDATE 25.000 dòng + ROLLBACK"), card("13w", "sau UPDATE STATISTICS … WITH FULLSCAN")],
-      points=["Ngưỡng compat ≥ 130: MIN(500 + 20 %·n, √(1000·n)) = 24.899 với n = 620.004.",
+      points=["Ngưỡng từ SQL Server 2016 (compat ≥ 130): MIN(500 + 20 %·n, √(1000·n)) = 24.899 với n = 620.004.",
               f"Stats lấy mẫu mất bước 752 → {L.E('13v', 'Index Seek')}; FULLSCAN → {L.E('13w', 'Index Seek')}."])
 slide("Cùng 13.179 reads, UDF không inline chậm gấp 13–40 lần", P3, fig="fig-proc-udf",
       demos=[card("14a", "scalar UDF được inline"), card("14b", "cùng UDF, WITH INLINE = OFF"), card("14f", "so chuỗi, không đổi kiểu")],
