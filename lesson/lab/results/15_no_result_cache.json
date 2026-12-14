@@ -1,0 +1,573 @@
+[
+ {
+  "label": "15p",
+  "desc": "page cua bang chi tiet trong buffer pool, ngay sau OFFLINE/ONLINE",
+  "tables": {},
+  "times": [],
+  "plans": [],
+  "text": [
+   "buffer_pages=0"
+  ]
+ },
+ {
+  "label": "15r1",
+  "desc": "lan chay thu 1: cung mot cau, cung tham so",
+  "tables": {
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 25770,
+    "physical_reads": 3,
+    "read_ahead": 25766
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 95,
+    "elapsed_ms": 281
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT @n = COUNT(*) FROM recon.TRANSACTION_COMPARE_DETAIL WHERE ORG_TRANS_AMOUNT >= 100000 OPTION (MAXDOP 1)",
+    "est_cost": 20.0577,
+    "est_rows": 1.0,
+    "dop": 0,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 20.0577,
+      "est_io": 0.0,
+      "est_cpu": 0.0
+     },
+     {
+      "id": 1,
+      "physical": "Hash Match",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 20.0577,
+      "est_io": 0.0,
+      "est_cpu": 0.0289287
+     },
+     {
+      "id": 2,
+      "physical": "Clustered Index Scan",
+      "logical": "Clustered Index Scan",
+      "object": "TRANSACTION_COMPARE_DETAIL.PK_TRANSACTION_COMPARE_DETAIL",
+      "est_rows": 401067.0,
+      "est_execs": 1.0,
+      "actual_rows": 411983,
+      "actual_execs": 1,
+      "actual_reads": 25770,
+      "subtree_cost": 19.7312,
+      "est_io": 19.0491,
+      "est_cpu": 0.682161
+     }
+    ],
+    "xml_cpu_ms": 137,
+    "xml_elapsed_ms": 280,
+    "memory_grant_kb": 3104,
+    "missing_index_impact": 98.0491,
+    "file": "plans/15r1.sqlplan"
+   }
+  ],
+  "text": [
+   "result=411983",
+   "buffer_pages=25769"
+  ]
+ },
+ {
+  "label": "15r2",
+  "desc": "lan chay thu 2: cung mot cau, cung tham so",
+  "tables": {
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 25770,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 53,
+    "elapsed_ms": 63
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT @n = COUNT(*) FROM recon.TRANSACTION_COMPARE_DETAIL WHERE ORG_TRANS_AMOUNT >= 100000 OPTION (MAXDOP 1)",
+    "est_cost": 20.0577,
+    "est_rows": 1.0,
+    "dop": 0,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 20.0577,
+      "est_io": 0.0,
+      "est_cpu": 0.0
+     },
+     {
+      "id": 1,
+      "physical": "Hash Match",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 20.0577,
+      "est_io": 0.0,
+      "est_cpu": 0.0289287
+     },
+     {
+      "id": 2,
+      "physical": "Clustered Index Scan",
+      "logical": "Clustered Index Scan",
+      "object": "TRANSACTION_COMPARE_DETAIL.PK_TRANSACTION_COMPARE_DETAIL",
+      "est_rows": 401067.0,
+      "est_execs": 1.0,
+      "actual_rows": 411983,
+      "actual_execs": 1,
+      "actual_reads": 25770,
+      "subtree_cost": 19.7312,
+      "est_io": 19.0491,
+      "est_cpu": 0.682161
+     }
+    ],
+    "xml_cpu_ms": 61,
+    "xml_elapsed_ms": 62,
+    "memory_grant_kb": 3104,
+    "missing_index_impact": 98.0491,
+    "file": "plans/15r2.sqlplan"
+   }
+  ],
+  "text": [
+   "result=411983",
+   "buffer_pages=25769"
+  ]
+ },
+ {
+  "label": "15r3",
+  "desc": "lan chay thu 3: cung mot cau, cung tham so",
+  "tables": {
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 25770,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 55,
+    "elapsed_ms": 64
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT @n = COUNT(*) FROM recon.TRANSACTION_COMPARE_DETAIL WHERE ORG_TRANS_AMOUNT >= 100000 OPTION (MAXDOP 1)",
+    "est_cost": 20.0577,
+    "est_rows": 1.0,
+    "dop": 0,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 20.0577,
+      "est_io": 0.0,
+      "est_cpu": 0.0
+     },
+     {
+      "id": 1,
+      "physical": "Hash Match",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 20.0577,
+      "est_io": 0.0,
+      "est_cpu": 0.0289287
+     },
+     {
+      "id": 2,
+      "physical": "Clustered Index Scan",
+      "logical": "Clustered Index Scan",
+      "object": "TRANSACTION_COMPARE_DETAIL.PK_TRANSACTION_COMPARE_DETAIL",
+      "est_rows": 401067.0,
+      "est_execs": 1.0,
+      "actual_rows": 411983,
+      "actual_execs": 1,
+      "actual_reads": 25770,
+      "subtree_cost": 19.7312,
+      "est_io": 19.0491,
+      "est_cpu": 0.682161
+     }
+    ],
+    "xml_cpu_ms": 63,
+    "xml_elapsed_ms": 63,
+    "memory_grant_kb": 3104,
+    "missing_index_impact": 98.0491,
+    "file": "plans/15r3.sqlplan"
+   }
+  ],
+  "text": [
+   "result=411983",
+   "buffer_pages=25769"
+  ]
+ },
+ {
+  "label": "15r4",
+  "desc": "lan chay thu 4: cung mot cau, cung tham so",
+  "tables": {
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 25770,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 55,
+    "elapsed_ms": 64
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT @n = COUNT(*) FROM recon.TRANSACTION_COMPARE_DETAIL WHERE ORG_TRANS_AMOUNT >= 100000 OPTION (MAXDOP 1)",
+    "est_cost": 20.0577,
+    "est_rows": 1.0,
+    "dop": 0,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 20.0577,
+      "est_io": 0.0,
+      "est_cpu": 0.0
+     },
+     {
+      "id": 1,
+      "physical": "Hash Match",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 20.0577,
+      "est_io": 0.0,
+      "est_cpu": 0.0289287
+     },
+     {
+      "id": 2,
+      "physical": "Clustered Index Scan",
+      "logical": "Clustered Index Scan",
+      "object": "TRANSACTION_COMPARE_DETAIL.PK_TRANSACTION_COMPARE_DETAIL",
+      "est_rows": 401067.0,
+      "est_execs": 1.0,
+      "actual_rows": 411983,
+      "actual_execs": 1,
+      "actual_reads": 25770,
+      "subtree_cost": 19.7312,
+      "est_io": 19.0491,
+      "est_cpu": 0.682161
+     }
+    ],
+    "xml_cpu_ms": 62,
+    "xml_elapsed_ms": 63,
+    "memory_grant_kb": 3104,
+    "missing_index_impact": 98.0491,
+    "file": "plans/15r4.sqlplan"
+   }
+  ],
+  "text": [
+   "result=411983",
+   "buffer_pages=25769"
+  ]
+ },
+ {
+  "label": "15r5",
+  "desc": "lan chay thu 5: cung mot cau, cung tham so",
+  "tables": {
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 25770,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 55,
+    "elapsed_ms": 64
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT @n = COUNT(*) FROM recon.TRANSACTION_COMPARE_DETAIL WHERE ORG_TRANS_AMOUNT >= 100000 OPTION (MAXDOP 1)",
+    "est_cost": 20.0577,
+    "est_rows": 1.0,
+    "dop": 0,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 20.0577,
+      "est_io": 0.0,
+      "est_cpu": 0.0
+     },
+     {
+      "id": 1,
+      "physical": "Hash Match",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 20.0577,
+      "est_io": 0.0,
+      "est_cpu": 0.0289287
+     },
+     {
+      "id": 2,
+      "physical": "Clustered Index Scan",
+      "logical": "Clustered Index Scan",
+      "object": "TRANSACTION_COMPARE_DETAIL.PK_TRANSACTION_COMPARE_DETAIL",
+      "est_rows": 401067.0,
+      "est_execs": 1.0,
+      "actual_rows": 411983,
+      "actual_execs": 1,
+      "actual_reads": 25770,
+      "subtree_cost": 19.7312,
+      "est_io": 19.0491,
+      "est_cpu": 0.682161
+     }
+    ],
+    "xml_cpu_ms": 62,
+    "xml_elapsed_ms": 63,
+    "memory_grant_kb": 3104,
+    "missing_index_impact": 98.0491,
+    "file": "plans/15r5.sqlplan"
+   }
+  ],
+  "text": [
+   "result=411983",
+   "buffer_pages=25769"
+  ]
+ },
+ {
+  "label": "15q",
+  "desc": "plan cache sau 5 lan chay",
+  "tables": {},
+  "times": [],
+  "plans": [],
+  "text": [
+   "plans=1 executions=5 total_logical_reads=128850 min_logical_reads=25770 max_logical_reads=25770 total_physical_reads=25769 total_worker_time_ms=391"
+  ]
+ },
+ {
+  "label": "15u",
+  "desc": "sau UPDATE 1.000 dong (chua commit, cung session): chay lai dung cau do",
+  "tables": {
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 25770,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 55,
+    "elapsed_ms": 65
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT @n = COUNT(*) FROM recon.TRANSACTION_COMPARE_DETAIL WHERE ORG_TRANS_AMOUNT >= 100000 OPTION (MAXDOP 1)",
+    "est_cost": 20.0577,
+    "est_rows": 1.0,
+    "dop": 0,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 20.0577,
+      "est_io": 0.0,
+      "est_cpu": 0.0
+     },
+     {
+      "id": 1,
+      "physical": "Hash Match",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 20.0577,
+      "est_io": 0.0,
+      "est_cpu": 0.0289287
+     },
+     {
+      "id": 2,
+      "physical": "Clustered Index Scan",
+      "logical": "Clustered Index Scan",
+      "object": "TRANSACTION_COMPARE_DETAIL.PK_TRANSACTION_COMPARE_DETAIL",
+      "est_rows": 401067.0,
+      "est_execs": 1.0,
+      "actual_rows": 410983,
+      "actual_execs": 1,
+      "actual_reads": 25770,
+      "subtree_cost": 19.7312,
+      "est_io": 19.0491,
+      "est_cpu": 0.682161
+     }
+    ],
+    "xml_cpu_ms": 63,
+    "xml_elapsed_ms": 64,
+    "memory_grant_kb": 3104,
+    "missing_index_impact": 98.0491,
+    "file": "plans/15u.sqlplan"
+   }
+  ],
+  "text": [
+   "result=410983"
+  ]
+ },
+ {
+  "label": "15v",
+  "desc": "sau ROLLBACK: chay lai lan nua",
+  "tables": {
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 25770,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 53,
+    "elapsed_ms": 63
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT @n = COUNT(*) FROM recon.TRANSACTION_COMPARE_DETAIL WHERE ORG_TRANS_AMOUNT >= 100000 OPTION (MAXDOP 1)",
+    "est_cost": 20.0577,
+    "est_rows": 1.0,
+    "dop": 0,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Compute Scalar",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 20.0577,
+      "est_io": 0.0,
+      "est_cpu": 0.0
+     },
+     {
+      "id": 1,
+      "physical": "Hash Match",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 20.0577,
+      "est_io": 0.0,
+      "est_cpu": 0.0289287
+     },
+     {
+      "id": 2,
+      "physical": "Clustered Index Scan",
+      "logical": "Clustered Index Scan",
+      "object": "TRANSACTION_COMPARE_DETAIL.PK_TRANSACTION_COMPARE_DETAIL",
+      "est_rows": 401067.0,
+      "est_execs": 1.0,
+      "actual_rows": 411983,
+      "actual_execs": 1,
+      "actual_reads": 25770,
+      "subtree_cost": 19.7312,
+      "est_io": 19.0491,
+      "est_cpu": 0.682161
+     }
+    ],
+    "xml_cpu_ms": 61,
+    "xml_elapsed_ms": 63,
+    "memory_grant_kb": 3104,
+    "missing_index_impact": 98.0491,
+    "file": "plans/15v.sqlplan"
+   }
+  ],
+  "text": [
+   "result=411983"
+  ]
+ }
+]

@@ -58,6 +58,7 @@ Mọi demo phải chạy trên **bản sao** dữ liệu của DB `RECONCILIATIO
 | Mạch mới phần 1: page 8 KB → slot array → page thật → extent/IAM → B-tree → clustered seek/scan → NC + lookup + tipping → INCLUDE → heap/RID → độ chọn lọc + chi phí ghi → SELECT * → composite | xong |
 | Mỗi phần: hộp "Tóm tắt" 3 dòng + quiz mỗi h2; trang mục lục có mạch bài, bảng dữ liệu, bảng thuật ngữ | xong |
 | Đợt 1 theo review sư phạm (2026-12-14): Phần 0 (`lesson-query-tuning-0-nen.html`, hình `fig-journey`), khối `predict()` đoán trước, `sim()` + `assets/sims.js` (B+ tree, tipping point, sniffing — chỉ dùng số đo thật), Phần 2 mở bằng "Đọc một plan đơn giản" và NAPAS thành case study cuối, sửa các câu nói tuyệt đối | xong |
+| Demo đo thật theo yêu cầu (2026-12-14): 15 không cache kết quả (Phần 0, cache lạnh riêng TUNING_LAB bằng OFFLINE/ONLINE), 16 CTE có gây tải không (Phần 2), 17 #temp vs @table (Phần 3); deck 32 slide chưa có 3 demo này | xong |
 | Còn lại từ review: chia nhỏ 21 bài + khuôn 9 bước, animation JOIN, cây quyết định thay checklist, PSP demo riêng, chuẩn hoá benchmark (chạy lại lab) | chưa |
 | `lab/README.md` (chạy, che dữ liệu, lệnh DROP) | xong |
 | Chạy lại toàn bộ từ đầu + headless Chrome | xong 2026-12-13 23:50: `run_demo.sh all` 19 phút 32 s (setup 854 s — chậm hơn ~2 phút lần trước, chủ yếu full-text + máy bận; demo 01 286 s do chờ ghost cleanup; 02–14 ~30 s), 0 lỗi; vẽ lại 89 plan + chart + concept, build 4 trang; tipping lần này 6.500 seek / 7.000 scan. Ảnh chụp ổn, plan rộng phải cuộn ngang |

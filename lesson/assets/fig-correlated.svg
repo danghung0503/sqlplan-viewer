@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" role="img" aria-labelledby="fig-correlated-t">
-<title id="fig-correlated-t">Subquery tương quan chạy lại phần bên trong theo từng giá trị ngoài; CTE tính trước một lần rồi join</title>
+<title id="fig-correlated-t">Subquery tương quan chạy lại phần bên trong theo từng giá trị ngoài; bản CTE gom nhóm một lần rồi join</title>
 <style>
 .c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
 .c-b{font-weight:600;font-size:13px}
@@ -42,7 +42,7 @@
 <text class="c-t c-s c-tcrash" x="36" y="232" text-anchor="start">5.922.000 dòng đi qua, 225.074 logical reads</text>
 <text class="c-t c-s c-tcrash" x="36" y="250" text-anchor="start">CPU 2.340 ms · elapsed 2.745 ms</text>
 <rect class="c-ok" x="390" y="44" width="350" height="270" rx="6"/>
-<text class="c-t c-b" x="565" y="64" text-anchor="middle">CTE tính trước rồi JOIN (12c)</text>
+<text class="c-t c-b" x="565" y="64" text-anchor="middle">CTE: GROUP BY một lần rồi JOIN (12c)</text>
 <text class="c-t c-m" x="406" y="90" text-anchor="start">1. scan lab.cmp_days một lần:</text>
 <text class="c-t c-m" x="406" y="107" text-anchor="start">   GROUP BY ngày → 6 dòng (ngày, MAX)</text>
 <text class="c-t c-m" x="406" y="124" text-anchor="start">2. scan lần hai, Hash Join theo thời điểm</text>

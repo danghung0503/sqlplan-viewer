@@ -300,6 +300,19 @@ def render(plan_path, out_path, title=None, idx=0):
 
 # Danh sách hình plan dùng trong bài giảng: nhãn plan -> tiêu đề ngắn.
 FIGS = {
+    "16a": "CTE dùng một lần",
+    "16b": "derived table, cùng logic",
+    "16g": "CTE, câu ngoài không dùng SUM(amt)",
+    "16c": "CTE dùng hai lần",
+    "16d": "SELECT … INTO #s một lần",
+    "16e": "CTE đệ quy sinh 100.000 số",
+    "16f": "GENERATE_SERIES 100.000 số",
+    "17a": "INSERT 620.004 dòng vào #t",
+    "17b": "INSERT 620.004 dòng vào @t",
+    "17c": "#t, STATUS = '01'",
+    "17d": "@t, STATUS = '01'",
+    "17e": "#t, STATUS = '00'",
+    "17f": "@t, STATUS = '00'",
     "01e": "seek theo PK DETAIL_ID = 1000: 3 page",
     "02a": "WHERE DETAIL_ID = 1000",
     "02b": "lọc ORG_TRANS_DATE một ngày, chưa có index",

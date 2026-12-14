@@ -367,6 +367,40 @@ p0 += callout("warn", "Hiểu lầm thường gặp", "<p>“Logical reads khôn
 p0 += quiz([("Chạy cùng một câu hai lần liền, physical reads lần hai thường bằng bao nhiêu? Logical reads thì sao?", "Physical thường về 0 vì page đã nằm trong buffer pool; logical reads giữ nguyên vì plan vẫn đọc đúng chừng ấy page."),
             ("Vì sao logical reads có thể lớn hơn số page của bảng?", "Vì nó đếm lượt đọc: Key Lookup hay Nested Loops đọc lại cùng một page nhiều lần.")])
 
+p0 += h2("khong-cache-ket-qua", "SQL Server cache page, không cache kết quả")
+_txt = lambda lab, key: next(int(x.split("=")[1]) for x in RES[lab]["text"] if x.startswith(key + "="))
+_q15 = dict(kv.split("=") for kv in RES["15q"]["text"][0].split())
+_r1, _r2 = _ct("15r1"), _ct("15r2")
+p0 += ('<p>Lần chạy thứ hai của một câu thường nhanh hơn hẳn, nên nhiều người kết luận SQL Server “nhớ kết quả”. Không phải vậy. '
+       'SQL Server có hai cache liên quan tới một câu SELECT: <b>buffer pool</b> giữ <i>page</i> dữ liệu và index, <b>plan cache</b> giữ <i>execution plan</i>. '
+       'Nó <b>không có cache kết quả</b>: lần chạy nào cũng chạy lại plan, đọc lại page, đếm lại từng dòng. '
+       '(Một số hệ khác có: MySQL ≤ 5.7 có query cache, Azure Synapse có result set caching. SQL Server thì không; muốn dùng lại kết quả phải tự làm — indexed view, bảng tổng hợp, cache ở ứng dụng.)</p>')
+p0 += predict("Chạy cùng một câu đếm trên bảng chi tiết 5 lần liền. Lần đầu đọc 25.770 page. Lần thứ 5 đọc bao nhiêu page, và bao nhiêu page phải lấy từ đĩa?",
+              f'<p>Vẫn <b>{N("15r5")}</b> logical reads; <b>0</b> page từ đĩa. Elapsed giảm từ {T("15r1")} ms xuống {T("15r5")} ms chỉ vì page đã nằm trong RAM.</p>')
+p0 += ('<div class="demo"><p class="step">Mục tiêu</p><p>Chứng minh bằng số đo rằng thứ được cache là page và plan, không phải kết quả. '
+       'Demo 15 đưa riêng DB lab về cache lạnh bằng <code>ALTER DATABASE TUNING_LAB SET OFFLINE / ONLINE</code> '
+       '(không dùng <code>DBCC DROPCLEANBUFFERS</code> vì lệnh đó xoá cache của cả server dùng chung), rồi chạy cùng một câu 5 lần qua <code>sp_executesql</code>.</p>'
+       '<p class="step">Câu lệnh (cùng văn bản, cùng tham số, 5 lần)</p>'
+       + code("SELECT COUNT(*)\nFROM recon.TRANSACTION_COMPARE_DETAIL\nWHERE ORG_TRANS_AMOUNT >= 100000\nOPTION (MAXDOP 1);")
+       + fig("fig-no-result-cache", "Kết quả demo 15: page vào buffer pool sau lần 1, plan được dùng lại, nhưng lần nào cũng đọc đủ 25.770 page để đếm lại.")
+       + metrics("15r1,15r2,15r3,15r4,15r5,15u,15v")
+       + '<p class="step">Ba bằng chứng</p><ul>'
+       f'<li><b>Logical reads không đổi</b>: {vn(_r1["logical_reads"])} ở cả 5 lần. Lần 1 có {vn(_r1["physical_reads"] + _r1["read_ahead"])} page đọc từ đĩa '
+       f'({vn(_r1["read_ahead"])} là read-ahead), từ lần 2 là 0. Nếu có cache kết quả, lần 2 phải là 0 logical reads.</li>'
+       f'<li><b>Thứ nằm trong RAM là page</b>: <code>sys.dm_os_buffer_descriptors</code> đếm page của bảng trong buffer pool — {_txt("15p", "buffer_pages")} trước khi chạy, '
+       f'{vn(_txt("15r1", "buffer_pages"))} sau lần 1 — gần như toàn bộ clustered index ({vn(int(PK0[3]))} page lá cộng các page tầng trên). '
+       f'<code>sys.dm_exec_query_stats</code> cho thấy <b>{_q15["plans"]} plan</b> dùng <b>{_q15["executions"]} lần</b>, tổng {vn(int(_q15["total_logical_reads"]))} logical reads = 5 × {vn(int(_q15["min_logical_reads"]))}, '
+       f'tổng CPU {_q15["total_worker_time_ms"]} ms: plan được dùng lại, công việc thì không.</li>'
+       f'<li><b>Đổi dữ liệu thấy ngay</b>: UPDATE 1.000 dòng trong transaction rồi chạy lại đúng câu đó — kết quả từ {vn(_txt("15r5", "result"))} thành {vn(_txt("15u", "result"))}; '
+       f'ROLLBACK xong chạy lại về {vn(_txt("15v", "result"))}. Không có bản kết quả cũ nào để trả lại, cũng không có cơ chế “xoá cache kết quả” nào cần chạy.</li></ul>'
+       '<p class="step">Bài học</p><p>“Lần 2 nhanh” là nhờ buffer pool (bớt đọc đĩa) và plan cache (bớt compile), không bớt việc đọc page và tính toán. '
+       'Vì vậy khi tuning, so <b>logical reads</b> chứ không so elapsed giữa lần chạy lạnh và lần chạy nóng; và một câu đọc 25.770 page thì lần nào cũng tốn 25.770 lượt đọc, dù đã chạy trăm lần.</p></div>')
+p0 += callout("warn", "Hiểu lầm thường gặp", "<p>“Câu này chạy lần đầu chậm, lần sau nhanh, nên không cần tối ưu.” — Lần sau chỉ hết phần đọc đĩa. "
+              f"Mỗi lần vẫn {N('15r2')} logical reads và ~{T('15r2', 'cpu_ms')} ms CPU; 100 request đồng thời là 100 lần như vậy. "
+              "Khi buffer pool bị đẩy ra (RAM thiếu, bảng khác chiếm chỗ), lần chạy “nóng” lại thành lần chạy lạnh.</p>")
+p0 += quiz([("Chạy lại cùng một câu, thứ gì SQL Server dùng lại được?", "Plan (plan cache) và page đã nằm trong buffer pool. Kết quả thì không: plan chạy lại từ đầu."),
+            ("Vì sao demo 15 không dùng DBCC DROPCLEANBUFFERS để làm lạnh cache?", "Lệnh đó xoá page sạch của mọi DB trên server; server lab dùng chung nên chỉ đưa riêng TUNING_LAB OFFLINE/ONLINE.")])
+
 p0 += h2("chi-so-do", "Đọc các con số đo trước khi dùng")
 p0 += ('<p>Cả bài dùng <code>SET STATISTICS IO, TIME ON</code> và actual execution plan. Mỗi con số trả lời một câu hỏi khác nhau:</p>')
 _b = RES["02b"]
@@ -730,13 +764,13 @@ p2 += demo("Đếm theo trạng thái; theo (COMPARE_ID, trạng thái); theo ng
 p2 += quiz([("Vì sao 11a là Hash dù đọc từ index có cột trạng thái?", "Cột trạng thái đứng thứ hai: trong index, dòng sắp theo COMPARE_ID trước nên các '00' không liền nhau."),
             ("Stream Aggregate có cần memory grant không?", "Không (11b grant 0): nó chỉ giữ bộ đếm của nhóm hiện tại.")])
 
-p2 += h2("correlated-cte", "Subquery tương quan và tính trước bằng CTE", "3:58:06,4:05:10,4:08:10")
+p2 += h2("correlated-cte", "Subquery tương quan và viết lại bằng GROUP BY + JOIN", "3:58:06,4:05:10,4:08:10")
 p2 += ('<p>Bài toán: lấy các giao dịch đúng thời điểm cuối cùng của mỗi ngày (cut-off) trong 6 lần đối soát 922–927 (bản sao <code>lab.cmp_days</code>, 6.000 dòng, 5.922 thời điểm khác nhau). '
-       '<b>Subquery tương quan</b> (correlated) tham chiếu dòng ngoài, nên về logic phải chạy lại cho mỗi dòng ngoài. <b>CTE</b> tính MAX theo ngày một lần rồi JOIN.</p>')
+       '<b>Subquery tương quan</b> (correlated) tham chiếu dòng ngoài, nên về logic phải chạy lại cho mỗi dòng ngoài. Bản viết lại dùng <b>CTE</b> chứa <code>GROUP BY</code>: gom MAX theo ngày một lần trong plan rồi JOIN.</p>')
 p2 += fig("fig-correlated", "Subquery tương quan chạy lại 5.922 lần; CTE scan hai lượt.")
 p2 += demo("Cùng kết quả bằng subquery tương quan (optimizer mức compat 150, rồi 160), bằng CTE và window function; trên 6.000 dòng rồi cả bảng.",
            [("12a", f'Compat 150: phần bên trong chạy lại 5.922 lần (Row Count Spool chỉ cứu dòng trùng thời điểm): {N("12a")} reads, {T("12a")} ms.'),
-            ("12c", f'CTE tính MAX theo ngày một lần rồi Hash Join: {N("12c")} reads, {T("12c")} ms.'),
+            ("12c", f'CTE chứa GROUP BY: gom MAX theo ngày một lần rồi Hash Join: {N("12c")} reads, {T("12c")} ms.'),
             ("12b", f'Cùng câu 12a ở compat 160: optimizer 2022 tự gỡ tương quan, {T("12b")} ms. <b>Ở compat 160, subquery tương quan nhanh như CTE.</b>'),
             ("12d", f'Cả bảng 620.004 dòng, subquery: {T("12d")} ms.'),
             ("12e", f'Cả bảng, CTE: {T("12e")} ms.'),
@@ -745,6 +779,29 @@ p2 += demo("Cùng kết quả bằng subquery tương quan (optimizer mức comp
            setup="DECLARE @n INT;", pairs=[("12a", "12c")])
 p2 += quiz([("Row Count Spool trong 12a làm gì?", "Lưu kết quả bên trong cho giá trị ngoài vừa gặp; dòng ngoài kế tiếp trùng giá trị thì dùng lại, khác thì chạy lại."),
             ("Vì sao 12b nhanh dù cùng câu SQL với 12a?", "Compat 160 cho optimizer viết lại subquery thành join + aggregate (decorrelation), y như CTE.")])
+p2 += h2("cte-tai-cao", "CTE có làm tăng tải không? Đo trên dữ liệu thật")
+p2 += ('<p>Nhận định hay gặp: “dùng CTE dễ gây tải cao, nên tránh”. Demo 16 kiểm tra trực tiếp. Cơ chế cần biết trước: CTE không đệ quy (<code>WITH s AS (…)</code>) '
+       'chỉ là <b>tên đặt cho một subquery</b>. SQL Server không lưu kết quả CTE vào đâu cả; optimizer thay định nghĩa CTE vào mỗi chỗ nó được dùng (inline) rồi tối ưu cả câu như một khối.</p>')
+p2 += predict("Câu tổng hợp theo lần đối soát viết bằng CTE và viết bằng derived table (subquery trong FROM): câu nào đọc nhiều page hơn?",
+              f'<p>Bằng nhau: <b>{N("16a")}</b> và <b>{N("16b")}</b> logical reads, cùng một plan. CTE không có chi phí riêng.</p>')
+p2 += fig("fig-cte-cost", "Kết quả demo 16 (thang log): CTE chỉ tốn thêm khi bị dùng nhiều lần (16c) hoặc khi là CTE đệ quy (16e).")
+p2 += demo("So cùng một phép tổng hợp viết bằng CTE, derived table, CTE dùng hai lần, #temp tính một lần; và CTE đệ quy với cách set-based.",
+           [("16a", f'CTE dùng một lần: clustered scan, {N("16a")} reads, {T("16a")} ms.'),
+            ("16b", f'Derived table cùng logic: <b>cùng plan, cùng {N("16b")} reads</b>. Với optimizer, hai cách viết là một.'),
+            ("16g", f'Cùng CTE nhưng câu ngoài không dùng <code>amt</code>: optimizer bỏ luôn <code>SUM(ORG_TRANS_AMOUNT)</code> và đọc index hẹp, chỉ {N("16g")} reads. '
+                    'Bằng chứng CTE được inline: phần không ai dùng thì không được tính.'),
+            ("16c", f'CTE được nhắc tới hai lần (lọc nhóm có <code>amt</code> lớn hơn trung bình của chính nó): bảng bị scan <b>hai lần</b>, {N("16c")} reads, {T("16c")} ms.'),
+            ("16d", f'Lưu kết quả tổng hợp một lần vào <code>#s</code> rồi dùng hai lần: {N("16d", "TRANSACTION_COMPARE_DETAIL")} reads trên bảng gốc + vài page của #s.'),
+            ("16e", f'CTE <b>đệ quy</b> sinh 100.000 số: mỗi vòng lặp một dòng qua Table Spool, <b>{N("16e")}</b> reads trên worktable, {T("16e")} ms.'),
+            ("16f", f'Cùng việc bằng <code>GENERATE_SERIES</code> (SQL Server 2022): {T("16f")} ms, không đọc page nào.')],
+           "Nhận định “CTE gây tải cao” <b>sai nếu hiểu là chính CTE tốn kém</b>: CTE dùng một lần đọc y như subquery tương đương (16a = 16b), và ở demo 12 bản CTE còn nhanh hơn subquery tương quan. "
+           "Nhận định <b>đúng trong hai trường hợp cụ thể</b>: (1) CTE được nhắc tới nhiều lần trong câu — mỗi lần là một lần tính lại (16c gấp đôi 16a); khi phần tính toán nặng, lưu một lần vào #temp (16d); "
+           "(2) CTE đệ quy xử lý từng dòng qua worktable (16e) — hợp với cây phân cấp nhỏ, không hợp để sinh dãy số hay thay vòng lặp trên dữ liệu lớn. "
+           "Nguyên nhân tải cao thường là thứ bên trong CTE (thiếu index, hàm trên cột, scan lớn) chứ không phải từ khoá <code>WITH</code>.",
+           setup="DECLARE @a INT, @b BIGINT, @c DECIMAL(38,5);", pairs=[("16a", "16b"), ("16c", "16d"), ("16e", "16f")])
+p2 += quiz([("CTE có được SQL Server lưu kết quả lại để dùng cho lần nhắc tới thứ hai không?", f"Không. Mỗi lần nhắc tới là một lần tính lại: 16c đọc {N('16c')} page, gấp đôi 16a. Muốn tính một lần thì lưu vào #temp."),
+            ("Vì sao 16g chỉ đọc 3.713 page dù CTE có SUM(ORG_TRANS_AMOUNT)?", "CTE được inline vào câu ngoài; câu ngoài không dùng cột amt nên optimizer bỏ phép SUM và chọn index hẹp (COMPARE_ID, STATUS, DETAIL_ID).")])
+
 p2 += h2("row-goal-napas", "Case study: row goal khi phân trang NAPAS")
 p2 += ('<p>Case này dùng cùng lúc những gì đã học: composite index (Phần 1), Key Lookup, estimated rows và row goal, Sort. '
        'Bảng NAPAS 2,96 triệu dòng, query thật của service.</p>')
@@ -878,6 +935,42 @@ p3 += (f'<p>14a, 14b, 14c, 14f đều <b>{N("14a")} logical reads</b> — đọc
 p3 += quiz([("Vì sao 14b chậm gấp >10 lần 14a dù cùng logic?", "Không inline: mỗi dòng là một lời gọi hàm riêng (ngữ cảnh thực thi riêng), chặn parallelism và optimizer không thấy bên trong."),
             ("Inline TVF khác scalar UDF ở plan thế nào?", "Thân inline TVF được nhúng vào plan ngoài như view — optimizer chọn index/join cho nó.")])
 
+p3 += h2("temp-table-var", "#temp table và @table variable: lưu ở đâu, truy xuất khác gì")
+_t17 = lambda lab, key: next(x.split("=", 1)[1] for x in RES[lab]["text"] if x.startswith(key + "="))
+_o17 = {x.split()[0].split("=")[1]: dict(t.split("=") for t in x.split()[1:]) for x in RES["17o"]["text"]}
+_v17 = next(k for k in _o17 if k != "#t")
+p3 += ('<p>Hai cách giữ dữ liệu tạm trong T-SQL: <code>CREATE TABLE #t</code> (temp table) và <code>DECLARE @t TABLE</code> (table variable). '
+       'Hiểu lầm phổ biến: “@table nằm trong RAM, #temp nằm trên đĩa”. Demo 17 nạp cùng 620.004 dòng (DETAIL_ID, COMPARE_ID, RECONCILIATION_STATUS, ORG_TRANS_AMOUNT) vào cả hai, cùng khoá chính DETAIL_ID, rồi đo.</p>')
+p3 += predict("@t và #t, cái nào được lưu trong tempdb?",
+              f'<p><b>Cả hai.</b> Nạp 620.004 dòng cấp phát {vn(int(_t17("17a", "tempdb_pages")))} page tempdb cho #t và {vn(int(_t17("17b", "tempdb_pages")))} page cho @t; '
+              f'@t xuất hiện trong <code>tempdb.sys.tables</code> dưới tên hệ thống sinh <code>{_v17}</code>.</p>')
+p3 += fig("fig-temp-var", "Kết quả demo 17: giống nhau về nơi lưu; khác ở statistics, ước số dòng, plan và transaction.")
+p3 += demo("So #t và @t trên cùng dữ liệu: nạp, lọc trạng thái hiếm (01, 3.401 dòng) và trạng thái chiếm 94 % (00, 580.201 dòng) rồi join lại bảng chi tiết.",
+           [("17a", f'INSERT vào #t: {T("17a")} ms; <code>sys.dm_db_task_space_usage</code> ghi nhận {vn(int(_t17("17a", "tempdb_pages")))} page cấp phát trong tempdb.'),
+            ("17b", f'INSERT vào @t: {T("17b")} ms, {vn(int(_t17("17b", "tempdb_pages")))} page tempdb — cùng chỗ lưu với #t.'),
+            ("17c", f'#t, STATUS = \'01\': auto stats cho ước {vn(round(OP("17c", "Nested Loops")["est_rows"]))} dòng / thực 3.401 → Nested Loops + seek, {N("17c", "TRANSACTION_COMPARE_DETAIL")} reads trên bảng chi tiết.'),
+            ("17d", f'@t, cùng câu: ước <b>{vn(round(OP("17d", "Nested Loops")["est_rows"]))}</b> dòng (không có statistics cột, SQL Server đoán ≈ √620.004) — vẫn ra Nested Loops; ở đây đoán sai không hại vì thật sự ít dòng.'),
+            ("17e", f'#t, STATUS = \'00\': ước {vn(round(OP("17e", "Merge Join")["est_rows"]))} / thực 580.201 → <b>Merge Join</b> hai scan theo DETAIL_ID, {N("17e", "TRANSACTION_COMPARE_DETAIL")} reads, {T("17e")} ms.'),
+            ("17f", f'@t, STATUS = \'00\': vẫn ước <b>{vn(round(OP("17f", "Nested Loops")["est_rows"]))}</b> dòng → Nested Loops 580.201 lần seek, <b>{N("17f", "TRANSACTION_COMPARE_DETAIL")}</b> reads, {T("17f")} ms.')],
+           f'Nơi lưu giống nhau: cả hai là bảng thật trong tempdb, page đi qua buffer pool như mọi bảng khác. Khác nhau nằm ở <b>truy xuất</b>: '
+           f'#t có statistics (tempdb.sys.stats: {_o17["#t"]["stats"]}, trong đó {_o17["#t"]["auto_stats"]} tự tạo khi lọc), @t chỉ có index khai báo ({_o17[_v17]["stats"]}, không tự tạo stats cột) '
+           'nên mọi điều kiện lọc trên @t là đoán. Từ SQL Server 2019 (compat 150+) optimizer biết <i>tổng số dòng</i> của @t lúc compile (deferred compilation), '
+           'nhưng vẫn không biết phân bố giá trị — 17f đọc gấp ~60 lần 17e vì vậy. Dùng @t cho tập nhỏ (vài trăm dòng) hoặc khi chỉ duyệt hết không lọc; dữ liệu lớn hoặc cần lọc/join thì dùng #t.',
+           setup="CREATE TABLE #t (DETAIL_ID BIGINT PRIMARY KEY, COMPARE_ID BIGINT,\n  RECONCILIATION_STATUS VARCHAR(10), ORG_TRANS_AMOUNT DECIMAL(18,5));\n"
+                 "DECLARE @t TABLE (DETAIL_ID BIGINT PRIMARY KEY, COMPARE_ID BIGINT,\n  RECONCILIATION_STATUS VARCHAR(10), ORG_TRANS_AMOUNT DECIMAL(18,5));",
+           pairs=[("17a", "17b"), ("17c", "17d"), ("17e", "17f")])
+p3 += table(["", "#temp table (<code>#t</code>)", "table variable (<code>@t</code>)", "Bằng chứng trong lab"], [
+    ["Nơi lưu", "tempdb", "tempdb", f"17a/17b: {_t17('17a', 'tempdb_pages')} / {_t17('17b', 'tempdb_pages')} page; tên <code>{_v17}</code> trong tempdb.sys.tables"],
+    ["Statistics cột", "có, tự tạo khi cần", "không (chỉ index khai báo)", f"17o: stats {_o17['#t']['stats']} / {_o17[_v17]['stats']}"],
+    ["Ước số dòng khi lọc", "theo histogram", "đoán", f"17f: ước {E('17f', 'Nested Loops')} / thực 580.201"],
+    ["Index sau khi tạo", "<code>CREATE INDEX</code> lúc nào cũng được", "chỉ khai báo inline trong <code>DECLARE</code>", "—"],
+    ["Transaction", "ROLLBACK hoàn tác", "ROLLBACK <b>không</b> hoàn tác", f"17r: {vn(int(_t17('17r', 'temp_rows_after_rollback')))} / {vn(int(_t17('17r', 'var_rows_after_rollback')))} dòng"],
+    ["Phạm vi", "session; proc tạo ra thì tới hết proc", "batch / proc / function khai báo nó", "—"],
+    ["Recompile", "có thể recompile khi dữ liệu đổi nhiều", "ít recompile hơn", "—"]])
+p3 += quiz([("@table variable có nằm hoàn toàn trong RAM không?", f"Không. Nó là bảng trong tempdb như #temp (17b cấp phát {_t17('17b', 'tempdb_pages')} page tempdb); page nóng thì nằm trong buffer pool, với cả hai loại như nhau."),
+            ("Vì sao 17f đọc 1,7 triệu page còn 17e chỉ ~29 nghìn?", "@t không có statistics cột nên optimizer đoán 787 dòng cho STATUS = '00' và chọn Nested Loops; thực tế 580.201 dòng = 580.201 lần seek. #t có histogram nên chọn Merge Join."),
+            ("Giữ log lỗi qua ROLLBACK thì dùng loại nào?", "@table: dữ liệu trong table variable không bị ROLLBACK hoàn tác (17r), nên có thể ghi lỗi vào @t rồi ghi ra bảng thật sau khi rollback.")])
+
 p3 += h2("checklist", "Checklist tuning theo số đo", "5:58:00")
 p3 += fig("fig-checklist", "Triệu chứng → cách sửa → số đo trước/sau trên dữ liệu đối soát.")
 p3 += ('<ol><li><b>Đo trước khi sửa</b>: <code>SET STATISTICS IO, TIME ON</code> + actual plan. So logical reads, không chỉ thời gian.</li>'
@@ -912,15 +1005,15 @@ page("lesson-query-tuning-3-stats.html", 3, "Statistics, procedure, UDF và chec
 
 # =============================================================== MỤC LỤC
 flow = [("0", "lesson-query-tuning-0-nen.html", [("cau-hoi-mo-dau", "Câu hỏi mở đầu: 3 page hay 27.029 page"), ("hanh-trinh", "Hành trình của một câu SQL"),
-         ("buffer-pool", "Page, buffer pool, logical/physical reads"), ("chi-so-do", "Đọc các con số đo")]),
+         ("buffer-pool", "Page, buffer pool, logical/physical reads"), ("khong-cache-ket-qua", "Cache page, không cache kết quả"), ("chi-so-do", "Đọc các con số đo")]),
         ("1", "lesson-query-tuning-1-index.html", [("page-8kb", "Page 8 KB: bản đồ byte, slot array, ghost/compaction"), ("extent-iam", "Extent và IAM (bổ sung)"),
          ("b-tree", "B-tree: xếp page thành cây (3 tầng thật)"), ("clustered-seek-scan", "Clustered index — seek và scan"),
          ("non-clustered-key-lookup", "Non-clustered + Key Lookup, tipping point"), ("include-covering", "INCLUDE và covering index"), ("heap-rid", "Heap và RID Lookup"),
          ("do-chon-loc", "Selectivity và chi phí ghi"), ("bay-select-star", "Bẫy SELECT *"), ("composite", "Composite index")]),
         ("2", "lesson-query-tuning-2-plan.html", [("plan-don-gian", "Đọc một plan đơn giản"), ("optimizer-cardinality", "Optimizer chọn plan theo estimated rows"), ("sargability", "SARGability, NVARCHAR từ JDBC, full-text"),
-         ("doc-plan", "Đọc plan: listCompareDetail, phân trang sâu"), ("join-vat-ly", "Ba cách join vật lý"), ("aggregate", "Hash vs Stream Aggregate"), ("correlated-cte", "Subquery tương quan vs CTE"),
+         ("doc-plan", "Đọc plan: listCompareDetail, phân trang sâu"), ("join-vat-ly", "Ba cách join vật lý"), ("aggregate", "Hash vs Stream Aggregate"), ("correlated-cte", "Subquery tương quan vs CTE"), ("cte-tai-cao", "CTE có làm tăng tải?"),
          ("row-goal-napas", "Case study: row goal khi phân trang NAPAS")]),
-        ("3", "lesson-query-tuning-3-stats.html", [("statistics", "Statistics, sniffing, ngưỡng tự cập nhật"), ("procedure-udf", "Procedure và UDF"), ("checklist", "Checklist tuning")])]
+        ("3", "lesson-query-tuning-3-stats.html", [("statistics", "Statistics, sniffing, ngưỡng tự cập nhật"), ("procedure-udf", "Procedure và UDF"), ("temp-table-var", "#temp vs @table"), ("checklist", "Checklist tuning")])]
 toc = ('<h2 id="cach-doc" data-extra>Cách đọc</h2><p>Bài mở bằng <b>Phần 0</b>: một câu SQL đi qua những khối nào và đọc các con số đo ra sao. Sau đó đi <b>từ nền lên</b>: một page 8 KB → extent → B-tree → các loại index và cách đọc chúng → optimizer chọn cách đọc nào → statistics khiến nó chọn đúng hay sai. '
        'Mỗi mục chỉ dùng thuật ngữ đã giải thích trước đó. Mỗi demo theo khuôn <b>mục tiêu → câu lệnh → plan → số đo → cơ chế → bài học</b>; '
        'phần kiến thức mở rộng gắn nhãn <b>bổ sung</b>. Mọi kết luận theo số đo thật trên mini PC. Câu SQL trong bài là dạng đọc cho dễ; script trong <code>lab/</code> gán kết quả vào biến (<code>SELECT @a = …</code>) để không tính thời gian trả dòng về client, plan như nhau. Mỗi phần mở đầu bằng một câu hỏi để <b>đoán trước</b> rồi mới xem kết quả; B-tree, tipping point và parameter sniffing có <b>mô phỏng</b> kéo thả dùng số đo thật. Cuối mỗi mục có câu hỏi tự kiểm tra (bấm để xem đáp án).</p>'

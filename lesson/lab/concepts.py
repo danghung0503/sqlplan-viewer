@@ -716,7 +716,7 @@ def fig_aggregate():
 def fig_correlated():
     s, c = "12a", "12c"
     spool = op(s, "Row Count Spool")
-    f = Fig("fig-correlated", 330, "Subquery tương quan chạy lại phần bên trong theo từng giá trị ngoài; CTE tính trước một lần rồi join")
+    f = Fig("fig-correlated", 330, "Subquery tương quan chạy lại phần bên trong theo từng giá trị ngoài; bản CTE gom nhóm một lần rồi join")
     f.text(16, 24, "Giao dịch đúng thời điểm cuối ngày (cut-off): 6.000 dòng của 6 lần đối soát, đo thật", "c-b")
     f.box(20, 44, 350, 270, "c-crash")
     f.text(195, 64, "Subquery tương quan, compat 150 (12a)", "c-b", "middle")
@@ -731,7 +731,7 @@ def fig_correlated():
                       f"{vn(inner['actual_rows'])} dòng đi qua, {vn(reads(s))} logical reads",
                       f"CPU {vn(cpu(s))} ms · elapsed {vn(el(s))} ms"], "c-s c-tcrash", 18)
     f.box(390, 44, 350, 270, "c-ok")
-    f.text(565, 64, "CTE tính trước rồi JOIN (12c)", "c-b", "middle")
+    f.text(565, 64, "CTE: GROUP BY một lần rồi JOIN (12c)", "c-b", "middle")
     f.lines(406, 90, ["1. scan lab.cmp_days một lần:",
                       "   GROUP BY ngày → 6 dòng (ngày, MAX)",
                       "2. scan lần hai, Hash Join theo thời điểm"], "c-m", 17)
@@ -837,12 +837,101 @@ def fig_journey():
     f.save()
 
 
+def fig_no_result_cache():
+    """Demo 15: 5 lần chạy cùng một câu — page được cache, kết quả thì không."""
+    runs = [R(f"15r{i}") for i in range(1, 6)]
+    t = lambda r: next(iter(r["tables"].values()))
+    txt = lambda lab, key: next(int(x.split("=")[1]) for x in R(lab)["text"] if x.startswith(key + "="))
+    q = dict(kv.split("=") for kv in R("15q")["text"][0].split())
+    f = Fig("fig-no-result-cache", 360, "SQL Server cache page và plan, không cache kết quả: 5 lần chạy cùng câu, logical reads lần nào cũng 25.770")
+    f.text(16, 26, "Trong RAM có gì sau lần chạy đầu?", "c-b")
+    items = [("c-ok", "Buffer pool: page dữ liệu", f"{vn(txt('15r1', 'buffer_pages'))} page của bảng (trước: {txt('15p', 'buffer_pages')})"),
+             ("c-ok", "Plan cache: execution plan", f"{q['plans']} plan, dùng lại {q['executions']} lần"),
+             ("c-crash", "Kết quả query", "không có — lần nào cũng tính lại")]
+    for i, (cls, a, b) in enumerate(items):
+        y = 44 + i * 70
+        f.box(16, y, 260, 58, cls)
+        f.text(28, y + 24, ("✓ " if cls == "c-ok" else "✗ ") + a, "c-b")
+        f.text(28, y + 44, b, "c-s")
+    x0, W = 330, 300
+    f.text(x0, 26, "Cùng một câu, chạy 5 lần (demo 15)", "c-b")
+    f.text(x0 + W + 12, 26, "elapsed", "c-s")
+    for i, r in enumerate(runs):
+        y = 44 + i * 38
+        tb = t(r)
+        disk = tb["physical_reads"] + tb["read_ahead"]
+        f.text(x0 - 8, y + 18, f"lần {i + 1}", "c-s", "end")
+        f.box(x0, y, W, 26, "c-ok", 3)
+        if disk:
+            f.box(x0, y, W * disk / tb["logical_reads"], 26, "c-comp", 3)
+            f.text(x0 + 10, y + 18, f"{vn(tb['logical_reads'])} logical · {vn(disk)} từ đĩa", "c-m")
+        else:
+            f.text(x0 + 10, y + 18, f"{vn(tb['logical_reads'])} logical · 0 từ đĩa", "c-m")
+        f.text(x0 + W + 12, y + 18, f"{r['times'][0]['elapsed_ms']} ms", "c-b")
+    f.text(x0, 248, "nhanh hơn từ lần 2 vì page đã ở RAM, không phải vì có sẵn kết quả", "c-s")
+    f.box(16, 268, 728, 76, "c-box")
+    f.text(28, 292, "Đổi dữ liệu rồi chạy lại đúng câu đó:", "c-b")
+    f.text(28, 314, f"trước: {vn(txt('15r5', 'result'))} · sau UPDATE 1.000 dòng: {vn(txt('15u', 'result'))} · sau ROLLBACK: {vn(txt('15v', 'result'))}", "c-m")
+    f.text(28, 334, f"mỗi lần vẫn {vn(t(R('15u'))['logical_reads'])} logical reads — kết quả tính lại từ page, không có bản cũ nào để trả về", "c-s")
+    f.save()
+
+
+def fig_cte_cost():
+    """Demo 16: CTE không có chi phí riêng; tốn khi dùng nhiều lần hoặc đệ quy."""
+    rows = [("16a", "CTE dùng 1 lần", "c-ok"), ("16b", "derived table, cùng logic", "c-ok"),
+            ("16g", "CTE, câu ngoài không dùng SUM", "c-ok"), ("16c", "CTE dùng 2 lần", "c-comp"),
+            ("16d", "#temp tính 1 lần, dùng 2 lần", "c-ok"), ("16e", "CTE đệ quy 100.000 số", "c-crash"),
+            ("16f", "GENERATE_SERIES 100.000 số", "c-ok")]
+    f = Fig("fig-cte-cost", 350, "Logical reads của 7 cách viết: CTE bằng derived table; tốn gấp đôi khi dùng 2 lần; CTE đệ quy đọc worktable 600.001 lần")
+    f.text(16, 26, "Logical reads (thang log) và elapsed, demo 16", "c-b")
+    import math
+    mx = math.log10(600001)
+    for i, (lab, name, cls) in enumerate(rows):
+        y = 44 + i * 40
+        r = reads(lab)
+        f.text(16, y + 18, lab, "c-m")
+        f.text(56, y + 18, name, "c-s")
+        w = 300 * (math.log10(r) / mx if r > 1 else 0.004)
+        f.box(290, y, max(w, 3), 26, cls, 3)
+        f.text(290 + max(w, 3) + 8, y + 18, f"{vn(r)} reads", "c-m")
+        f.text(744, y + 18, f"{el(lab)} ms", "c-b", "end")
+    f.text(16, 336, "16a = 16b: CTE được thay thẳng vào câu (inline), không lưu kết quả. 16g: không dùng cột amt thì cũng không đọc nó.", "c-s")
+    f.save()
+
+
+def fig_temp_var():
+    """Demo 17: #temp vs @table trên cùng 620.004 dòng."""
+    txt = lambda lab: R(lab)["text"]
+    kv = lambda lab, key: next(x.split("=", 1)[1] for x in txt(lab) if x.startswith(key + "="))
+    objs = {x.split()[0].split("=")[1]: dict(t.split("=") for t in x.split()[1:]) for x in txt("17o")}
+    var_name = next(k for k in objs if k != "#t")
+    op = lambda lab, phys: next(o for o in R(lab)["plans"][0]["ops"] if o["physical"] == phys)
+    f = Fig("fig-temp-var", 330, "#temp và @table cùng nằm trong tempdb; khác ở statistics, ước số dòng và transaction")
+    f.text(285, 26, "#t (temp table)", "c-b", "middle")
+    f.text(592, 26, "@t (table variable)", "c-b", "middle")
+    rowsd = [
+        ("Nơi lưu", f"tempdb, {vn(int(kv('17a', 'tempdb_pages')))} page", f"tempdb, {vn(int(kv('17b', 'tempdb_pages')))} page — tên {var_name}", "c-ok", "c-ok"),
+        ("Statistics", f"{objs['#t']['stats']} (PK + {objs['#t']['auto_stats']} tự tạo)", f"{objs[var_name]['stats']} (chỉ PK, không tự tạo)", "c-ok", "c-comp"),
+        ("Ước dòng '00'", f"{vn(round(op('17e', 'Merge Join')['est_rows']))} / thực 580.201", f"{vn(round(op('17f', 'Nested Loops')['est_rows']))} / thực 580.201", "c-ok", "c-crash"),
+        ("Plan + reads", f"Merge Join · {vn(reads('17e'))} reads · {el('17e')} ms", f"Nested Loops · {vn(reads('17f'))} reads · {el('17f')} ms", "c-ok", "c-crash"),
+        ("Sau ROLLBACK", f"{vn(int(kv('17r', 'temp_rows_after_rollback')))} dòng (hoàn tác)", f"{vn(int(kv('17r', 'var_rows_after_rollback')))} dòng (không hoàn tác)", "c-ok", "c-comp")]
+    for i, (k, a, b, ca, cb) in enumerate(rowsd):
+        y = 40 + i * 54
+        f.text(16, y + 28, k, "c-b")
+        f.box(140, y, 290, 44, ca)
+        f.text(152, y + 27, a, "c-s")
+        f.box(440, y, 304, 44, cb)
+        f.text(452, y + 27, b, "c-s")
+    f.text(16, 322, "Cả hai đều là bảng thật trong tempdb, page cũng qua buffer pool. @table không “nằm trong RAM” hơn #temp.", "c-s")
+    f.save()
+
+
 if __name__ == "__main__":
     ASSETS.mkdir(exist_ok=True)
     F = facts()
     for fn in [fig_page, fig_slot_search, fig_slot_insert, fig_seek_scan, fig_nc_lookup, fig_selectivity, fig_select_star,
                fig_composite, fig_optimizer, fig_sarg, fig_logical_order, fig_joins, fig_aggregate, fig_correlated,
-               fig_proc_udf, fig_checklist, fig_evidence, fig_journey]:
+               fig_proc_udf, fig_checklist, fig_evidence, fig_journey, fig_no_result_cache, fig_cte_cost, fig_temp_var]:
         fn()
     for fn in [fig_slot_delete, fig_page_real, fig_extent, fig_btree, fig_btree_capacity, fig_include, fig_heap_rid]:
         fn(F)

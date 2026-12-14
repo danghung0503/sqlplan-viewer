@@ -1421,7 +1421,7 @@ LEFT JOIN recon.TRANSACTION_MERCHANT_DETAIL m
 WHERE c.COMPARE_ID = 760
 OPTION (MAXDOP 1, LOOP JOIN);</code></pre><p class="d-m"><b>3.074.230</b> reads · CPU 1.067 ms · elapsed 1.270 ms</p></div></div></div></div></section>
 <section class="slide " id="s25" data-n="25"><header><span class="part">Phần 2 · Optimizer và execution plan</span><span class="num">25 / 32</span></header><h1>Subquery tương quan: compat 150 chạy lại 5.922 lần, compat 160 tự gỡ</h1><div class="cols many"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" role="img" aria-labelledby="fig-correlated-t">
-<title id="fig-correlated-t">Subquery tương quan chạy lại phần bên trong theo từng giá trị ngoài; CTE tính trước một lần rồi join</title>
+<title id="fig-correlated-t">Subquery tương quan chạy lại phần bên trong theo từng giá trị ngoài; bản CTE gom nhóm một lần rồi join</title>
 <style>
 .c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
 .c-b{font-weight:600;font-size:13px}
@@ -1464,7 +1464,7 @@ OPTION (MAXDOP 1, LOOP JOIN);</code></pre><p class="d-m"><b>3.074.230</b> reads 
 <text class="c-t c-s c-tcrash" x="36" y="232" text-anchor="start">5.922.000 dòng đi qua, 225.074 logical reads</text>
 <text class="c-t c-s c-tcrash" x="36" y="250" text-anchor="start">CPU 2.340 ms · elapsed 2.745 ms</text>
 <rect class="c-ok" x="390" y="44" width="350" height="270" rx="6"/>
-<text class="c-t c-b" x="565" y="64" text-anchor="middle">CTE tính trước rồi JOIN (12c)</text>
+<text class="c-t c-b" x="565" y="64" text-anchor="middle">CTE: GROUP BY một lần rồi JOIN (12c)</text>
 <text class="c-t c-m" x="406" y="90" text-anchor="start">1. scan lab.cmp_days một lần:</text>
 <text class="c-t c-m" x="406" y="107" text-anchor="start">   GROUP BY ngày → 6 dòng (ngày, MAX)</text>
 <text class="c-t c-m" x="406" y="124" text-anchor="start">2. scan lần hai, Hash Join theo thời điểm</text>
@@ -1483,7 +1483,7 @@ WHERE s.ORG_TRANS_DATE IN (SELECT MAX(sp.ORG_TRANS_DATE)
   FROM lab.cmp_days sp
   WHERE CAST(sp.ORG_TRANS_DATE AS DATE) = CAST(s.ORG_TRANS_DATE AS DATE)
   GROUP BY CAST(sp.ORG_TRANS_DATE AS DATE))
-OPTION (MAXDOP 1);</code></pre><p class="d-m"><b>76</b> reads · CPU 3 ms · elapsed 3 ms</p></div><div class="d"><p class="d-h"><code>12c</code> CTE tính MAX một lần</p><pre><code class="language-sql">WITH cte AS (SELECT CAST(ORG_TRANS_DATE AS DATE) AS d, MAX(ORG_TRANS_DATE) AS last_ts
+OPTION (MAXDOP 1);</code></pre><p class="d-m"><b>76</b> reads · CPU 3 ms · elapsed 3 ms</p></div><div class="d"><p class="d-h"><code>12c</code> CTE: GROUP BY một lần rồi JOIN</p><pre><code class="language-sql">WITH cte AS (SELECT CAST(ORG_TRANS_DATE AS DATE) AS d, MAX(ORG_TRANS_DATE) AS last_ts
   FROM lab.cmp_days
   GROUP BY CAST(ORG_TRANS_DATE AS DATE)) SELECT COUNT(*)
 FROM lab.cmp_days s

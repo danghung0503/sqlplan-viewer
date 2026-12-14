@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 350" role="img" aria-labelledby="fig-cte-cost-t">
+<title id="fig-cte-cost-t">Logical reads của 7 cách viết: CTE bằng derived table; tốn gấp đôi khi dùng 2 lần; CTE đệ quy đọc worktable 600.001 lần</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-cte-cost-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-cte-cost-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-cte-cost-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-cte-cost-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="760" height="350" rx="8"/>
+<text class="c-t c-b" x="16" y="26" text-anchor="start">Logical reads (thang log) và elapsed, demo 16</text>
+<text class="c-t c-m" x="16" y="62" text-anchor="start">16a</text>
+<text class="c-t c-s" x="56" y="62" text-anchor="start">CTE dùng 1 lần</text>
+<rect class="c-ok" x="290" y="44" width="229.0238005979147" height="26" rx="3"/>
+<text class="c-t c-m" x="527.0238005979147" y="62" text-anchor="start">25.770 reads</text>
+<text class="c-t c-b" x="744" y="62" text-anchor="end">115 ms</text>
+<text class="c-t c-m" x="16" y="102" text-anchor="start">16b</text>
+<text class="c-t c-s" x="56" y="102" text-anchor="start">derived table, cùng logic</text>
+<rect class="c-ok" x="290" y="84" width="229.0238005979147" height="26" rx="3"/>
+<text class="c-t c-m" x="527.0238005979147" y="102" text-anchor="start">25.770 reads</text>
+<text class="c-t c-b" x="744" y="102" text-anchor="end">113 ms</text>
+<text class="c-t c-m" x="16" y="142" text-anchor="start">16g</text>
+<text class="c-t c-s" x="56" y="142" text-anchor="start">CTE, câu ngoài không dùng SUM</text>
+<rect class="c-ok" x="290" y="124" width="185.33909968935853" height="26" rx="3"/>
+<text class="c-t c-m" x="483.33909968935853" y="142" text-anchor="start">3.713 reads</text>
+<text class="c-t c-b" x="744" y="142" text-anchor="end">78 ms</text>
+<text class="c-t c-m" x="16" y="182" text-anchor="start">16c</text>
+<text class="c-t c-s" x="56" y="182" text-anchor="start">CTE dùng 2 lần</text>
+<rect class="c-comp" x="290" y="164" width="244.65319198504338" height="26" rx="3"/>
+<text class="c-t c-m" x="542.6531919850433" y="182" text-anchor="start">51.540 reads</text>
+<text class="c-t c-b" x="744" y="182" text-anchor="end">222 ms</text>
+<text class="c-t c-m" x="16" y="222" text-anchor="start">16d</text>
+<text class="c-t c-s" x="56" y="222" text-anchor="start">#temp tính 1 lần, dùng 2 lần</text>
+<rect class="c-ok" x="290" y="204" width="229.0255505063744" height="26" rx="3"/>
+<text class="c-t c-m" x="527.0255505063744" y="222" text-anchor="start">25.772 reads</text>
+<text class="c-t c-b" x="744" y="222" text-anchor="end">113 ms</text>
+<text class="c-t c-m" x="16" y="262" text-anchor="start">16e</text>
+<text class="c-t c-s" x="56" y="262" text-anchor="start">CTE đệ quy 100.000 số</text>
+<rect class="c-crash" x="290" y="244" width="300.0" height="26" rx="3"/>
+<text class="c-t c-m" x="598.0" y="262" text-anchor="start">600.001 reads</text>
+<text class="c-t c-b" x="744" y="262" text-anchor="end">486 ms</text>
+<text class="c-t c-m" x="16" y="302" text-anchor="start">16f</text>
+<text class="c-t c-s" x="56" y="302" text-anchor="start">GENERATE_SERIES 100.000 số</text>
+<rect class="c-ok" x="290" y="284" width="3" height="26" rx="3"/>
+<text class="c-t c-m" x="301" y="302" text-anchor="start">0 reads</text>
+<text class="c-t c-b" x="744" y="302" text-anchor="end">2 ms</text>
+<text class="c-t c-s" x="16" y="336" text-anchor="start">16a = 16b: CTE được thay thẳng vào câu (inline), không lưu kết quả. 16g: không dùng cột amt thì cũng không đọc nó.</text>
+</svg>

@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" role="img" aria-labelledby="fig-temp-var-t">
+<title id="fig-temp-var-t">#temp và @table cùng nằm trong tempdb; khác ở statistics, ước số dòng và transaction</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-temp-var-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-temp-var-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-temp-var-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-temp-var-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="760" height="330" rx="8"/>
+<text class="c-t c-b" x="285" y="26" text-anchor="middle">#t (temp table)</text>
+<text class="c-t c-b" x="592" y="26" text-anchor="middle">@t (table variable)</text>
+<text class="c-t c-b" x="16" y="68" text-anchor="start">Nơi lưu</text>
+<rect class="c-ok" x="140" y="40" width="290" height="44" rx="6"/>
+<text class="c-t c-s" x="152" y="67" text-anchor="start">tempdb, 3.256 page</text>
+<rect class="c-ok" x="440" y="40" width="304" height="44" rx="6"/>
+<text class="c-t c-s" x="452" y="67" text-anchor="start">tempdb, 3.104 page — tên #A9FED41F</text>
+<text class="c-t c-b" x="16" y="122" text-anchor="start">Statistics</text>
+<rect class="c-ok" x="140" y="94" width="290" height="44" rx="6"/>
+<text class="c-t c-s" x="152" y="121" text-anchor="start">2 (PK + 1 tự tạo)</text>
+<rect class="c-comp" x="440" y="94" width="304" height="44" rx="6"/>
+<text class="c-t c-s" x="452" y="121" text-anchor="start">1 (chỉ PK, không tự tạo)</text>
+<text class="c-t c-b" x="16" y="176" text-anchor="start">Ước dòng &#x27;00&#x27;</text>
+<rect class="c-ok" x="140" y="148" width="290" height="44" rx="6"/>
+<text class="c-t c-s" x="152" y="175" text-anchor="start">579.110 / thực 580.201</text>
+<rect class="c-crash" x="440" y="148" width="304" height="44" rx="6"/>
+<text class="c-t c-s" x="452" y="175" text-anchor="start">787 / thực 580.201</text>
+<text class="c-t c-b" x="16" y="230" text-anchor="start">Plan + reads</text>
+<rect class="c-ok" x="140" y="202" width="290" height="44" rx="6"/>
+<text class="c-t c-s" x="152" y="229" text-anchor="start">Merge Join · 28.847 reads · 180 ms</text>
+<rect class="c-crash" x="440" y="202" width="304" height="44" rx="6"/>
+<text class="c-t c-s" x="452" y="229" text-anchor="start">Nested Loops · 1.779.959 reads · 666 ms</text>
+<text class="c-t c-b" x="16" y="284" text-anchor="start">Sau ROLLBACK</text>
+<rect class="c-ok" x="140" y="256" width="290" height="44" rx="6"/>
+<text class="c-t c-s" x="152" y="283" text-anchor="start">620.004 dòng (hoàn tác)</text>
+<rect class="c-comp" x="440" y="256" width="304" height="44" rx="6"/>
+<text class="c-t c-s" x="452" y="283" text-anchor="start">616.603 dòng (không hoàn tác)</text>
+<text class="c-t c-s" x="16" y="322" text-anchor="start">Cả hai đều là bảng thật trong tempdb, page cũng qua buffer pool. @table không “nằm trong RAM” hơn #temp.</text>
+</svg>

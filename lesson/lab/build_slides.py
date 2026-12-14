@@ -235,7 +235,7 @@ slide("Không có join “tốt nhất”: Loops cho ít dòng, Hash cho nhiều
       demos=[card("10a", "50 dòng → Nested Loops"), card("10b", "500.000 dòng → Adaptive Join chọn Hash"), card("10c", "ép LOOP JOIN cho 500.000 dòng")],
       points=["Plan sai join thường vì ước sai số dòng — sửa ước tính, đừng ép hint."])
 slide("Subquery tương quan: compat 150 chạy lại 5.922 lần, compat 160 tự gỡ", P2, fig="fig-correlated",
-      demos=[card("12a", "subquery tương quan, compat 150"), card("12b", "cùng câu, compat 160"), card("12c", "CTE tính MAX một lần")],
+      demos=[card("12a", "subquery tương quan, compat 150"), card("12b", "cùng câu, compat 160"), card("12c", "CTE: GROUP BY một lần rồi JOIN")],
       points=["Viết dạng tính-một-lần (CTE/JOIN, window) để không phụ thuộc optimizer có gỡ được hay không."])
 slide("Case NAPAS: đổi ORDER BY không cứu được row goal", P2, fig="plan-07n1",
       demos=[card("07n1", "như service: ORDER BY DETAIL_ID + TOP"), card("07n3", "tắt row goal"), card("07n4", "ép IX_NAPAS_CMP_HDR")],

@@ -2706,9 +2706,9 @@ OPTION (MAXDOP 1);</code></pre><figure class="v-plan"><div class="canvas"><!--sv
 <text class="pv-t pv-mono" x="1564" y="231">chạy 1.000 lần</text>
 </g>
 </svg>
-<!--/svg--></div><figcaption>Actual plan 11e — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 3.078 · CPU 2 ms · elapsed 2 ms · cost 3,2307 · Index Seek: ước 1.000 / thực 1.000 dòng</p><p class="v-note">Lần 922 (1.000 dòng) → seek + lookup 3.078 reads.</p></section><p class="step">Bài học</p><p>Muốn Stream Aggregate thì cần index có cột nhóm ở đầu. Tổng theo lần đối soát nên tính một lần lúc ghi và lưu ở header (như service đang làm).</p></div><h3 class="quiz-h">Tự kiểm tra</h3><div class="quiz"><details><summary>Vì sao 11a là Hash dù đọc từ index có cột trạng thái?</summary><p>Cột trạng thái đứng thứ hai: trong index, dòng sắp theo COMPARE_ID trước nên các '00' không liền nhau.</p></details><details><summary>Stream Aggregate có cần memory grant không?</summary><p>Không (11b grant 0): nó chỉ giữ bộ đếm của nhóm hiện tại.</p></details></div><h2 id="correlated-cte">Subquery tương quan và tính trước bằng CTE</h2><p>Bài toán: lấy các giao dịch đúng thời điểm cuối cùng của mỗi ngày (cut-off) trong 6 lần đối soát 922–927 (bản sao <code>lab.cmp_days</code>, 6.000 dòng, 5.922 thời điểm khác nhau). <b>Subquery tương quan</b> (correlated) tham chiếu dòng ngoài, nên về logic phải chạy lại cho mỗi dòng ngoài. <b>CTE</b> tính MAX theo ngày một lần rồi JOIN.</p><figure><div class="canvas"><!--svg:assets/fig-correlated.svg-->
+<!--/svg--></div><figcaption>Actual plan 11e — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 3.078 · CPU 2 ms · elapsed 2 ms · cost 3,2307 · Index Seek: ước 1.000 / thực 1.000 dòng</p><p class="v-note">Lần 922 (1.000 dòng) → seek + lookup 3.078 reads.</p></section><p class="step">Bài học</p><p>Muốn Stream Aggregate thì cần index có cột nhóm ở đầu. Tổng theo lần đối soát nên tính một lần lúc ghi và lưu ở header (như service đang làm).</p></div><h3 class="quiz-h">Tự kiểm tra</h3><div class="quiz"><details><summary>Vì sao 11a là Hash dù đọc từ index có cột trạng thái?</summary><p>Cột trạng thái đứng thứ hai: trong index, dòng sắp theo COMPARE_ID trước nên các '00' không liền nhau.</p></details><details><summary>Stream Aggregate có cần memory grant không?</summary><p>Không (11b grant 0): nó chỉ giữ bộ đếm của nhóm hiện tại.</p></details></div><h2 id="correlated-cte">Subquery tương quan và viết lại bằng GROUP BY + JOIN</h2><p>Bài toán: lấy các giao dịch đúng thời điểm cuối cùng của mỗi ngày (cut-off) trong 6 lần đối soát 922–927 (bản sao <code>lab.cmp_days</code>, 6.000 dòng, 5.922 thời điểm khác nhau). <b>Subquery tương quan</b> (correlated) tham chiếu dòng ngoài, nên về logic phải chạy lại cho mỗi dòng ngoài. Bản viết lại dùng <b>CTE</b> chứa <code>GROUP BY</code>: gom MAX theo ngày một lần trong plan rồi JOIN.</p><figure><div class="canvas"><!--svg:assets/fig-correlated.svg-->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" role="img" aria-labelledby="fig-correlated-t">
-<title id="fig-correlated-t">Subquery tương quan chạy lại phần bên trong theo từng giá trị ngoài; CTE tính trước một lần rồi join</title>
+<title id="fig-correlated-t">Subquery tương quan chạy lại phần bên trong theo từng giá trị ngoài; bản CTE gom nhóm một lần rồi join</title>
 <style>
 .c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
 .c-b{font-weight:600;font-size:13px}
@@ -2751,7 +2751,7 @@ OPTION (MAXDOP 1);</code></pre><figure class="v-plan"><div class="canvas"><!--sv
 <text class="c-t c-s c-tcrash" x="36" y="232" text-anchor="start">5.922.000 dòng đi qua, 225.074 logical reads</text>
 <text class="c-t c-s c-tcrash" x="36" y="250" text-anchor="start">CPU 2.340 ms · elapsed 2.745 ms</text>
 <rect class="c-ok" x="390" y="44" width="350" height="270" rx="6"/>
-<text class="c-t c-b" x="565" y="64" text-anchor="middle">CTE tính trước rồi JOIN (12c)</text>
+<text class="c-t c-b" x="565" y="64" text-anchor="middle">CTE: GROUP BY một lần rồi JOIN (12c)</text>
 <text class="c-t c-m" x="406" y="90" text-anchor="start">1. scan lab.cmp_days một lần:</text>
 <text class="c-t c-m" x="406" y="107" text-anchor="start">   GROUP BY ngày → 6 dòng (ngày, MAX)</text>
 <text class="c-t c-m" x="406" y="124" text-anchor="start">2. scan lần hai, Hash Join theo thời điểm</text>
@@ -2994,7 +2994,7 @@ OPTION (MAXDOP 1, USE HINT (&#x27;QUERY_OPTIMIZER_COMPATIBILITY_LEVEL_150&#x27;)
 <text class="pv-t pv-sm" x="948" y="217">thực 6.000 / ước 6.000 dòng</text>
 </g>
 </svg>
-<!--/svg--></div><figcaption>Actual plan 12c — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> cmp_days 76 · CPU 2 ms · elapsed 2 ms · cost 0,1759 · Clustered Index Scan: ước 6.000 / thực 6.000 dòng</p><p class="v-note">CTE tính MAX theo ngày một lần rồi Hash Join: 76 reads, 2 ms.</p></section></div><p class="step">So sánh 12a ↔ 12c</p><!--metrics:12a,12c--><div class="table-wrap"><table class="metrics"><thead><tr><th>Demo</th><th>Toán tử chính (từ gốc plan)</th><th>Logical reads</th><th>CPU ms</th><th>Elapsed ms</th><th>Dòng ước / thực</th><th>Cost ước tính</th></tr></thead><tbody><tr><td><code>12a</code></td><td>Stream Aggregate · Nested Loops · Sort · Clustered Index Scan · Row Count Spool · Filter</td><td class="num">cmp_days 225.074</td><td class="num">2.340</td><td class="num">2.745</td><td class="num">6.000 / 6.000</td><td class="num">65,3455</td></tr><tr><td><code>12c</code></td><td>Stream Aggregate · Hash Match · Clustered Index Scan</td><td class="num">cmp_days 76</td><td class="num">2</td><td class="num">2</td><td class="num">6.000 / 6.000</td><td class="num">0,1759</td></tr></tbody></table></div><!--/metrics--><section class="variant" id="v-12b"><h4 class="v-t"><code>12b</code> · tương quan, compat 160</h4><pre><code class="language-sql">SELECT COUNT(*)
+<!--/svg--></div><figcaption>Actual plan 12c — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> cmp_days 76 · CPU 2 ms · elapsed 2 ms · cost 0,1759 · Clustered Index Scan: ước 6.000 / thực 6.000 dòng</p><p class="v-note">CTE chứa GROUP BY: gom MAX theo ngày một lần rồi Hash Join: 76 reads, 2 ms.</p></section></div><p class="step">So sánh 12a ↔ 12c</p><!--metrics:12a,12c--><div class="table-wrap"><table class="metrics"><thead><tr><th>Demo</th><th>Toán tử chính (từ gốc plan)</th><th>Logical reads</th><th>CPU ms</th><th>Elapsed ms</th><th>Dòng ước / thực</th><th>Cost ước tính</th></tr></thead><tbody><tr><td><code>12a</code></td><td>Stream Aggregate · Nested Loops · Sort · Clustered Index Scan · Row Count Spool · Filter</td><td class="num">cmp_days 225.074</td><td class="num">2.340</td><td class="num">2.745</td><td class="num">6.000 / 6.000</td><td class="num">65,3455</td></tr><tr><td><code>12c</code></td><td>Stream Aggregate · Hash Match · Clustered Index Scan</td><td class="num">cmp_days 76</td><td class="num">2</td><td class="num">2</td><td class="num">6.000 / 6.000</td><td class="num">0,1759</td></tr></tbody></table></div><!--/metrics--><section class="variant" id="v-12b"><h4 class="v-t"><code>12b</code> · tương quan, compat 160</h4><pre><code class="language-sql">SELECT COUNT(*)
 FROM lab.cmp_days s
 WHERE s.ORG_TRANS_DATE IN (SELECT MAX(sp.ORG_TRANS_DATE)
   FROM lab.cmp_days sp
@@ -3449,7 +3449,766 @@ OPTION (MAXDOP 1);</code></pre><figure class="v-plan"><div class="canvas"><!--sv
 <text class="pv-t pv-sm" x="1872" y="82">thực 620.004 / ước 620.004 dòng</text>
 </g>
 </svg>
-<!--/svg--></div><figcaption>Actual plan 12f — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 25.770 · CPU 122 ms · elapsed 154 ms · cost 45,9486 · Clustered Index Scan: ước 620.004 / thực 620.004 dòng</p><p class="v-note">Cả bảng, window MAX() OVER (PARTITION BY ngày): 154 ms.</p></section><p class="step">Bài học</p><p>Viết dạng tính-một-lần (CTE/JOIN hoặc window) để không phụ thuộc vào việc optimizer có gỡ được tương quan hay không. CTE không tự lưu kết quả — lợi ích đến từ GROUP BY trước JOIN.</p></div><h3 class="quiz-h">Tự kiểm tra</h3><div class="quiz"><details><summary>Row Count Spool trong 12a làm gì?</summary><p>Lưu kết quả bên trong cho giá trị ngoài vừa gặp; dòng ngoài kế tiếp trùng giá trị thì dùng lại, khác thì chạy lại.</p></details><details><summary>Vì sao 12b nhanh dù cùng câu SQL với 12a?</summary><p>Compat 160 cho optimizer viết lại subquery thành join + aggregate (decorrelation), y như CTE.</p></details></div><h2 id="row-goal-napas">Case study: row goal khi phân trang NAPAS</h2><p>Case này dùng cùng lúc những gì đã học: composite index (Phần 1), Key Lookup, estimated rows và row goal, Sort. Bảng NAPAS 2,96 triệu dòng, query thật của service.</p><div class="predict"><p class="step">Đoán trước</p><p>Service phân trang NAPAS theo <code>COMPARE_ID = 930 ORDER BY DETAIL_ID</code>, lấy 50 dòng. Comment trong code nói đổi sang <code>ORDER BY COMPARE_ID, DETAIL_ID</code> đưa thời gian từ 9,4 s về 1 ms. Trên bản sao, cách sửa đó giảm được bao nhiêu logical reads?</p><details><summary>Xem kết quả</summary><p>Không giảm: cả hai cách đều 87.879 reads. Đoạn dưới giải thích vì sao và cách nào thật sự giảm.</p></details></div><p>Service phân trang NAPAS theo <code>COMPARE_ID = 930 ORDER BY DETAIL_ID</code> (không lọc trạng thái). Comment trong code nói đổi sang <code>ORDER BY COMPARE_ID, DETAIL_ID</code> đưa thời gian từ 9,4 s về 1 ms. Đo trên bản sao: cả hai cách (07n1, 07n2) đều scan clustered 87.879 reads, ~1.210 ms — vì <code>IX_COMPARE_STATUS_PAGE</code> có STATUS chen giữa COMPARE_ID và DETAIL_ID (không cho thứ tự DETAIL_ID khi không lọc STATUS), còn <code>IX_NAPAS_CMP_HDR</code> không phủ cột. Tắt row goal (<code>DISABLE_OPTIMIZER_ROWGOAL</code>, 07n3): seek + Sort 640 reads, 20 ms. Ép <code>IX_NAPAS_CMP_HDR</code> (07n4): 165 reads.</p><div class="demo"><p class="step">Mục tiêu</p><p>Trang 1 của lần đối soát NAPAS 930 (100.000 dòng, cuối bảng 2,96 triệu dòng), không lọc trạng thái — như service đang gọi.</p><p class="step">Khai báo dùng chung cho các câu dưới</p><pre><code class="language-sql">DECLARE @a BIGINT, @b VARCHAR(50), @v BIGINT, @m BIGINT;</code></pre><div class="pair"><section class="variant" id="v-07n1"><h4 class="v-t"><code>07n1</code> · NAPAS: TOP 50 ORDER BY DETAIL_ID</h4><pre><code class="language-sql">SELECT DETAIL_ID, RECONCILIATION_STATUS, VPB_DETAIL_ID,
+<!--/svg--></div><figcaption>Actual plan 12f — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 25.770 · CPU 122 ms · elapsed 154 ms · cost 45,9486 · Clustered Index Scan: ước 620.004 / thực 620.004 dòng</p><p class="v-note">Cả bảng, window MAX() OVER (PARTITION BY ngày): 154 ms.</p></section><p class="step">Bài học</p><p>Viết dạng tính-một-lần (CTE/JOIN hoặc window) để không phụ thuộc vào việc optimizer có gỡ được tương quan hay không. CTE không tự lưu kết quả — lợi ích đến từ GROUP BY trước JOIN.</p></div><h3 class="quiz-h">Tự kiểm tra</h3><div class="quiz"><details><summary>Row Count Spool trong 12a làm gì?</summary><p>Lưu kết quả bên trong cho giá trị ngoài vừa gặp; dòng ngoài kế tiếp trùng giá trị thì dùng lại, khác thì chạy lại.</p></details><details><summary>Vì sao 12b nhanh dù cùng câu SQL với 12a?</summary><p>Compat 160 cho optimizer viết lại subquery thành join + aggregate (decorrelation), y như CTE.</p></details></div><h2 id="cte-tai-cao">CTE có làm tăng tải không? Đo trên dữ liệu thật</h2><p>Nhận định hay gặp: “dùng CTE dễ gây tải cao, nên tránh”. Demo 16 kiểm tra trực tiếp. Cơ chế cần biết trước: CTE không đệ quy (<code>WITH s AS (…)</code>) chỉ là <b>tên đặt cho một subquery</b>. SQL Server không lưu kết quả CTE vào đâu cả; optimizer thay định nghĩa CTE vào mỗi chỗ nó được dùng (inline) rồi tối ưu cả câu như một khối.</p><div class="predict"><p class="step">Đoán trước</p><p>Câu tổng hợp theo lần đối soát viết bằng CTE và viết bằng derived table (subquery trong FROM): câu nào đọc nhiều page hơn?</p><details><summary>Xem kết quả</summary><p>Bằng nhau: <b>25.770</b> và <b>25.770</b> logical reads, cùng một plan. CTE không có chi phí riêng.</p></details></div><figure><div class="canvas"><!--svg:assets/fig-cte-cost.svg-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 350" role="img" aria-labelledby="fig-cte-cost-t">
+<title id="fig-cte-cost-t">Logical reads của 7 cách viết: CTE bằng derived table; tốn gấp đôi khi dùng 2 lần; CTE đệ quy đọc worktable 600.001 lần</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-cte-cost-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-cte-cost-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-cte-cost-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-cte-cost-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="760" height="350" rx="8"/>
+<text class="c-t c-b" x="16" y="26" text-anchor="start">Logical reads (thang log) và elapsed, demo 16</text>
+<text class="c-t c-m" x="16" y="62" text-anchor="start">16a</text>
+<text class="c-t c-s" x="56" y="62" text-anchor="start">CTE dùng 1 lần</text>
+<rect class="c-ok" x="290" y="44" width="229.0238005979147" height="26" rx="3"/>
+<text class="c-t c-m" x="527.0238005979147" y="62" text-anchor="start">25.770 reads</text>
+<text class="c-t c-b" x="744" y="62" text-anchor="end">115 ms</text>
+<text class="c-t c-m" x="16" y="102" text-anchor="start">16b</text>
+<text class="c-t c-s" x="56" y="102" text-anchor="start">derived table, cùng logic</text>
+<rect class="c-ok" x="290" y="84" width="229.0238005979147" height="26" rx="3"/>
+<text class="c-t c-m" x="527.0238005979147" y="102" text-anchor="start">25.770 reads</text>
+<text class="c-t c-b" x="744" y="102" text-anchor="end">113 ms</text>
+<text class="c-t c-m" x="16" y="142" text-anchor="start">16g</text>
+<text class="c-t c-s" x="56" y="142" text-anchor="start">CTE, câu ngoài không dùng SUM</text>
+<rect class="c-ok" x="290" y="124" width="185.33909968935853" height="26" rx="3"/>
+<text class="c-t c-m" x="483.33909968935853" y="142" text-anchor="start">3.713 reads</text>
+<text class="c-t c-b" x="744" y="142" text-anchor="end">78 ms</text>
+<text class="c-t c-m" x="16" y="182" text-anchor="start">16c</text>
+<text class="c-t c-s" x="56" y="182" text-anchor="start">CTE dùng 2 lần</text>
+<rect class="c-comp" x="290" y="164" width="244.65319198504338" height="26" rx="3"/>
+<text class="c-t c-m" x="542.6531919850433" y="182" text-anchor="start">51.540 reads</text>
+<text class="c-t c-b" x="744" y="182" text-anchor="end">222 ms</text>
+<text class="c-t c-m" x="16" y="222" text-anchor="start">16d</text>
+<text class="c-t c-s" x="56" y="222" text-anchor="start">#temp tính 1 lần, dùng 2 lần</text>
+<rect class="c-ok" x="290" y="204" width="229.0255505063744" height="26" rx="3"/>
+<text class="c-t c-m" x="527.0255505063744" y="222" text-anchor="start">25.772 reads</text>
+<text class="c-t c-b" x="744" y="222" text-anchor="end">113 ms</text>
+<text class="c-t c-m" x="16" y="262" text-anchor="start">16e</text>
+<text class="c-t c-s" x="56" y="262" text-anchor="start">CTE đệ quy 100.000 số</text>
+<rect class="c-crash" x="290" y="244" width="300.0" height="26" rx="3"/>
+<text class="c-t c-m" x="598.0" y="262" text-anchor="start">600.001 reads</text>
+<text class="c-t c-b" x="744" y="262" text-anchor="end">486 ms</text>
+<text class="c-t c-m" x="16" y="302" text-anchor="start">16f</text>
+<text class="c-t c-s" x="56" y="302" text-anchor="start">GENERATE_SERIES 100.000 số</text>
+<rect class="c-ok" x="290" y="284" width="3" height="26" rx="3"/>
+<text class="c-t c-m" x="301" y="302" text-anchor="start">0 reads</text>
+<text class="c-t c-b" x="744" y="302" text-anchor="end">2 ms</text>
+<text class="c-t c-s" x="16" y="336" text-anchor="start">16a = 16b: CTE được thay thẳng vào câu (inline), không lưu kết quả. 16g: không dùng cột amt thì cũng không đọc nó.</text>
+</svg>
+<!--/svg--></div><figcaption>Kết quả demo 16 (thang log): CTE chỉ tốn thêm khi bị dùng nhiều lần (16c) hoặc khi là CTE đệ quy (16e).</figcaption></figure><div class="demo"><p class="step">Mục tiêu</p><p>So cùng một phép tổng hợp viết bằng CTE, derived table, CTE dùng hai lần, #temp tính một lần; và CTE đệ quy với cách set-based.</p><p class="step">Khai báo dùng chung cho các câu dưới</p><pre><code class="language-sql">DECLARE @a INT, @b BIGINT, @c DECIMAL(38,5);</code></pre><div class="pair pair-stack"><section class="variant" id="v-16a"><h4 class="v-t"><code>16a</code> · CTE dùng một lần</h4><pre><code class="language-sql">WITH s AS ( SELECT COMPARE_ID, RECONCILIATION_STATUS, COUNT(*) AS n, SUM(ORG_TRANS_AMOUNT) AS amt
+  FROM recon.TRANSACTION_COMPARE_DETAIL
+  GROUP BY COMPARE_ID, RECONCILIATION_STATUS) SELECT COUNT(*),
+       SUM(amt)
+FROM s
+WHERE n &gt; 1000
+OPTION (MAXDOP 1);</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-16a.svg-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1768 114" width="1768" height="114" role="img" aria-label="Execution plan 16a" class="plan-svg">
+<style>
+.pv-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c)}
+.pv-op{font-size:12.5px;font-weight:600}
+.pv-sm{font-size:10.5px;fill:var(--muted,#57635d)}
+.pv-mono{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10px;fill:var(--muted,#57635d)}
+.pv-head{font-size:13px;font-weight:600}
+.pv-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.pv-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.pv-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.pv-bar0{fill:var(--rule,#d6dcd8)}
+.pv-bar{fill:var(--faint,#7c8882)}
+.pv-barhot{fill:var(--crash,#be2a31)}
+.pv-hot{fill:var(--crash,#be2a31);font-weight:600}
+.pv-ln{stroke:var(--faint,#7c8882);fill:none;stroke-linecap:round}
+.pv-arrow{fill:var(--faint,#7c8882)}
+.pv-bg{fill:var(--surface,#ffffff)}
+.pv-warn{fill:var(--crash,#be2a31);font-size:11px;font-weight:600}
+</style>
+<rect class="pv-bg" x="0" y="0" width="1768" height="114" rx="8"/>
+<path class="pv-ln" stroke-width="1.9" d="M324,42 H232.94618449501357 V42 H219.0"/>
+<path class="pv-arrow" d="M213,42 L221.0,37.0 L221.0,47.0 z"/>
+<text class="pv-t pv-mono" x="237.9" y="37.1">1 dòng</text>
+<path class="pv-ln" stroke-width="3.5" d="M632,42 H541.75 V42 H528.6"/>
+<path class="pv-arrow" d="M521,42 L530.8,35.9 L530.8,48.1 z"/>
+<text class="pv-t pv-mono" x="547.5" y="36.2">9 dòng</text>
+<path class="pv-ln" stroke-width="5.0" d="M940,42 H850.5011943908416 V42 H838.5"/>
+<path class="pv-arrow" d="M829,42 L841.0,34.5 L841.0,49.5 z"/>
+<text class="pv-t pv-mono" x="857.0" y="35.5">44 dòng</text>
+<path class="pv-ln" stroke-width="5.0" d="M1248,42 H1158.5011943908416 V42 H1146.5"/>
+<path class="pv-arrow" d="M1137,42 L1149.0,34.5 L1149.0,49.5 z"/>
+<text class="pv-t pv-mono" x="1165.0" y="35.5">44 dòng</text>
+<path class="pv-ln" stroke-width="14.5" d="M1556,42 H1471.2612544706378 V42 H1466.5"/>
+<path class="pv-arrow" d="M1445,42 L1470.7,25.9 L1470.7,58.1 z"/>
+<text class="pv-t pv-mono" x="1482.5" y="30.7">620.004 dòng</text>
+<g>
+<rect class="pv-box" x="16" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="24" y="29">Compute Scalar</text>
+<rect class="pv-bar0" x="24" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="24" y="50" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="24" y="68">cost 0 %</text>
+<text class="pv-t pv-sm" x="24" y="82">ước 1 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="324" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="332" y="29">Stream Aggregate</text>
+<rect class="pv-bar0" x="332" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="332" y="50" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="332" y="68">cost 0 %</text>
+<text class="pv-t pv-sm" x="332" y="82">thực 1 / ước 1 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="632" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="640" y="29">Filter</text>
+<rect class="pv-bar0" x="640" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="640" y="50" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="640" y="68">cost &lt;1 %</text>
+<text class="pv-t pv-sm" x="640" y="82">thực 9 / ước 44 dòng</text>
+<text class="pv-t pv-mono" x="640" y="96">lọc: Expr1002&gt;1000</text>
+</g>
+<g>
+<rect class="pv-box" x="940" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="948" y="29">Compute Scalar</text>
+<rect class="pv-bar0" x="948" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="948" y="50" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="948" y="68">cost 0 %</text>
+<text class="pv-t pv-sm" x="948" y="82">thực 44 / ước 44 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="1248" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="1256" y="29">Hash Match (Aggregate)</text>
+<rect class="pv-bar0" x="1256" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="1256" y="50" width="17.2" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="1256" y="68">cost 10 %</text>
+<text class="pv-t pv-sm" x="1256" y="82">thực 44 / ước 44 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="1556" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="1564" y="29">Clustered Index Scan</text>
+<text class="pv-t pv-mono" x="1564" y="43">PK_COMPARE_DETAIL</text>
+<rect class="pv-bar0" x="1564" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-barhot" x="1564" y="50" width="162.8" height="5" rx="2"/>
+<text class="pv-t pv-sm pv-hot" x="1564" y="68">cost 90 % · đắt nhất plan</text>
+<text class="pv-t pv-sm" x="1564" y="82">thực 620.004 / ước 620.004 dòng</text>
+</g>
+</svg>
+<!--/svg--></div><figcaption>Actual plan 16a — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 25.770 · CPU 99 ms · elapsed 115 ms · cost 21,8115 · Clustered Index Scan: ước 620.004 / thực 620.004 dòng</p><p class="v-note">CTE dùng một lần: clustered scan, 25.770 reads, 115 ms.</p></section><section class="variant" id="v-16b"><h4 class="v-t"><code>16b</code> · derived table, cùng logic</h4><pre><code class="language-sql">SELECT COUNT(*), SUM(amt)
+FROM ( SELECT COMPARE_ID, RECONCILIATION_STATUS, COUNT(*) AS n, SUM(ORG_TRANS_AMOUNT) AS amt
+  FROM recon.TRANSACTION_COMPARE_DETAIL
+  GROUP BY COMPARE_ID, RECONCILIATION_STATUS) s
+WHERE n &gt; 1000
+OPTION (MAXDOP 1);</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-16b.svg-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1768 114" width="1768" height="114" role="img" aria-label="Execution plan 16b" class="plan-svg">
+<style>
+.pv-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c)}
+.pv-op{font-size:12.5px;font-weight:600}
+.pv-sm{font-size:10.5px;fill:var(--muted,#57635d)}
+.pv-mono{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10px;fill:var(--muted,#57635d)}
+.pv-head{font-size:13px;font-weight:600}
+.pv-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.pv-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.pv-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.pv-bar0{fill:var(--rule,#d6dcd8)}
+.pv-bar{fill:var(--faint,#7c8882)}
+.pv-barhot{fill:var(--crash,#be2a31)}
+.pv-hot{fill:var(--crash,#be2a31);font-weight:600}
+.pv-ln{stroke:var(--faint,#7c8882);fill:none;stroke-linecap:round}
+.pv-arrow{fill:var(--faint,#7c8882)}
+.pv-bg{fill:var(--surface,#ffffff)}
+.pv-warn{fill:var(--crash,#be2a31);font-size:11px;font-weight:600}
+</style>
+<rect class="pv-bg" x="0" y="0" width="1768" height="114" rx="8"/>
+<path class="pv-ln" stroke-width="1.9" d="M324,42 H232.94618449501357 V42 H219.0"/>
+<path class="pv-arrow" d="M213,42 L221.0,37.0 L221.0,47.0 z"/>
+<text class="pv-t pv-mono" x="237.9" y="37.1">1 dòng</text>
+<path class="pv-ln" stroke-width="3.5" d="M632,42 H541.75 V42 H528.6"/>
+<path class="pv-arrow" d="M521,42 L530.8,35.9 L530.8,48.1 z"/>
+<text class="pv-t pv-mono" x="547.5" y="36.2">9 dòng</text>
+<path class="pv-ln" stroke-width="5.0" d="M940,42 H850.5011943908416 V42 H838.5"/>
+<path class="pv-arrow" d="M829,42 L841.0,34.5 L841.0,49.5 z"/>
+<text class="pv-t pv-mono" x="857.0" y="35.5">44 dòng</text>
+<path class="pv-ln" stroke-width="5.0" d="M1248,42 H1158.5011943908416 V42 H1146.5"/>
+<path class="pv-arrow" d="M1137,42 L1149.0,34.5 L1149.0,49.5 z"/>
+<text class="pv-t pv-mono" x="1165.0" y="35.5">44 dòng</text>
+<path class="pv-ln" stroke-width="14.5" d="M1556,42 H1471.2612544706378 V42 H1466.5"/>
+<path class="pv-arrow" d="M1445,42 L1470.7,25.9 L1470.7,58.1 z"/>
+<text class="pv-t pv-mono" x="1482.5" y="30.7">620.004 dòng</text>
+<g>
+<rect class="pv-box" x="16" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="24" y="29">Compute Scalar</text>
+<rect class="pv-bar0" x="24" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="24" y="50" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="24" y="68">cost 0 %</text>
+<text class="pv-t pv-sm" x="24" y="82">ước 1 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="324" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="332" y="29">Stream Aggregate</text>
+<rect class="pv-bar0" x="332" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="332" y="50" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="332" y="68">cost 0 %</text>
+<text class="pv-t pv-sm" x="332" y="82">thực 1 / ước 1 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="632" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="640" y="29">Filter</text>
+<rect class="pv-bar0" x="640" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="640" y="50" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="640" y="68">cost &lt;1 %</text>
+<text class="pv-t pv-sm" x="640" y="82">thực 9 / ước 44 dòng</text>
+<text class="pv-t pv-mono" x="640" y="96">lọc: Expr1002&gt;1000</text>
+</g>
+<g>
+<rect class="pv-box" x="940" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="948" y="29">Compute Scalar</text>
+<rect class="pv-bar0" x="948" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="948" y="50" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="948" y="68">cost 0 %</text>
+<text class="pv-t pv-sm" x="948" y="82">thực 44 / ước 44 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="1248" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="1256" y="29">Hash Match (Aggregate)</text>
+<rect class="pv-bar0" x="1256" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="1256" y="50" width="17.2" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="1256" y="68">cost 10 %</text>
+<text class="pv-t pv-sm" x="1256" y="82">thực 44 / ước 44 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="1556" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="1564" y="29">Clustered Index Scan</text>
+<text class="pv-t pv-mono" x="1564" y="43">PK_COMPARE_DETAIL</text>
+<rect class="pv-bar0" x="1564" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-barhot" x="1564" y="50" width="162.8" height="5" rx="2"/>
+<text class="pv-t pv-sm pv-hot" x="1564" y="68">cost 90 % · đắt nhất plan</text>
+<text class="pv-t pv-sm" x="1564" y="82">thực 620.004 / ước 620.004 dòng</text>
+</g>
+</svg>
+<!--/svg--></div><figcaption>Actual plan 16b — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 25.770 · CPU 96 ms · elapsed 113 ms · cost 21,8115 · Clustered Index Scan: ước 620.004 / thực 620.004 dòng</p><p class="v-note">Derived table cùng logic: <b>cùng plan, cùng 25.770 reads</b>. Với optimizer, hai cách viết là một.</p></section></div><p class="step">So sánh 16a ↔ 16b</p><!--metrics:16a,16b--><div class="table-wrap"><table class="metrics"><thead><tr><th>Demo</th><th>Toán tử chính (từ gốc plan)</th><th>Logical reads</th><th>CPU ms</th><th>Elapsed ms</th><th>Dòng ước / thực</th><th>Cost ước tính</th></tr></thead><tbody><tr><td><code>16a</code></td><td>Stream Aggregate · Filter · Hash Match · Clustered Index Scan</td><td class="num">COMPARE_DETAIL 25.770</td><td class="num">99</td><td class="num">115</td><td class="num">620.004 / 620.004</td><td class="num">21,8115</td></tr><tr><td><code>16b</code></td><td>Stream Aggregate · Filter · Hash Match · Clustered Index Scan</td><td class="num">COMPARE_DETAIL 25.770</td><td class="num">96</td><td class="num">113</td><td class="num">620.004 / 620.004</td><td class="num">21,8115</td></tr></tbody></table></div><!--/metrics--><section class="variant" id="v-16g"><h4 class="v-t"><code>16g</code> · CTE, câu ngoài không dùng SUM(amt)</h4><pre><code class="language-sql">WITH s AS ( SELECT COMPARE_ID, RECONCILIATION_STATUS, COUNT(*) AS n, SUM(ORG_TRANS_AMOUNT) AS amt
+  FROM recon.TRANSACTION_COMPARE_DETAIL
+  GROUP BY COMPARE_ID, RECONCILIATION_STATUS) SELECT COUNT(*)
+FROM s
+WHERE n &gt; 1000
+OPTION (MAXDOP 1);</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-16g.svg-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1768 114" width="1768" height="114" role="img" aria-label="Execution plan 16g" class="plan-svg">
+<style>
+.pv-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c)}
+.pv-op{font-size:12.5px;font-weight:600}
+.pv-sm{font-size:10.5px;fill:var(--muted,#57635d)}
+.pv-mono{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10px;fill:var(--muted,#57635d)}
+.pv-head{font-size:13px;font-weight:600}
+.pv-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.pv-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.pv-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.pv-bar0{fill:var(--rule,#d6dcd8)}
+.pv-bar{fill:var(--faint,#7c8882)}
+.pv-barhot{fill:var(--crash,#be2a31)}
+.pv-hot{fill:var(--crash,#be2a31);font-weight:600}
+.pv-ln{stroke:var(--faint,#7c8882);fill:none;stroke-linecap:round}
+.pv-arrow{fill:var(--faint,#7c8882)}
+.pv-bg{fill:var(--surface,#ffffff)}
+.pv-warn{fill:var(--crash,#be2a31);font-size:11px;font-weight:600}
+</style>
+<rect class="pv-bg" x="0" y="0" width="1768" height="114" rx="8"/>
+<path class="pv-ln" stroke-width="1.9" d="M324,42 H232.94618449501357 V42 H219.0"/>
+<path class="pv-arrow" d="M213,42 L221.0,37.0 L221.0,47.0 z"/>
+<text class="pv-t pv-mono" x="237.9" y="37.1">1 dòng</text>
+<path class="pv-ln" stroke-width="3.5" d="M632,42 H541.75 V42 H528.6"/>
+<path class="pv-arrow" d="M521,42 L530.8,35.9 L530.8,48.1 z"/>
+<text class="pv-t pv-mono" x="547.5" y="36.2">9 dòng</text>
+<path class="pv-ln" stroke-width="5.0" d="M940,42 H850.5011943908416 V42 H838.5"/>
+<path class="pv-arrow" d="M829,42 L841.0,34.5 L841.0,49.5 z"/>
+<text class="pv-t pv-mono" x="857.0" y="35.5">44 dòng</text>
+<path class="pv-ln" stroke-width="5.0" d="M1248,42 H1158.5011943908416 V42 H1146.5"/>
+<path class="pv-arrow" d="M1137,42 L1149.0,34.5 L1149.0,49.5 z"/>
+<text class="pv-t pv-mono" x="1165.0" y="35.5">44 dòng</text>
+<path class="pv-ln" stroke-width="14.5" d="M1556,42 H1471.2612544706378 V42 H1466.5"/>
+<path class="pv-arrow" d="M1445,42 L1470.7,25.9 L1470.7,58.1 z"/>
+<text class="pv-t pv-mono" x="1482.5" y="30.7">620.004 dòng</text>
+<g>
+<rect class="pv-box" x="16" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="24" y="29">Compute Scalar</text>
+<rect class="pv-bar0" x="24" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="24" y="50" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="24" y="68">cost 0 %</text>
+<text class="pv-t pv-sm" x="24" y="82">ước 1 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="324" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="332" y="29">Stream Aggregate</text>
+<rect class="pv-bar0" x="332" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="332" y="50" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="332" y="68">cost &lt;1 %</text>
+<text class="pv-t pv-sm" x="332" y="82">thực 1 / ước 1 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="632" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="640" y="29">Filter</text>
+<rect class="pv-bar0" x="640" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="640" y="50" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="640" y="68">cost &lt;1 %</text>
+<text class="pv-t pv-sm" x="640" y="82">thực 9 / ước 44 dòng</text>
+<text class="pv-t pv-mono" x="640" y="96">lọc: Expr1002&gt;1000</text>
+</g>
+<g>
+<rect class="pv-box" x="940" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="948" y="29">Compute Scalar</text>
+<rect class="pv-bar0" x="948" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="948" y="50" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="948" y="68">cost 0 %</text>
+<text class="pv-t pv-sm" x="948" y="82">ước 44 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="1248" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="1256" y="29">Stream Aggregate</text>
+<rect class="pv-bar0" x="1256" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="1256" y="50" width="17.7" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="1256" y="68">cost 10 %</text>
+<text class="pv-t pv-sm" x="1256" y="82">thực 44 / ước 44 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="1556" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="1564" y="29">Index Scan</text>
+<text class="pv-t pv-mono" x="1564" y="43">IX_COMPARE_STATUS_PAGE</text>
+<rect class="pv-bar0" x="1564" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-barhot" x="1564" y="50" width="162.3" height="5" rx="2"/>
+<text class="pv-t pv-sm pv-hot" x="1564" y="68">cost 90 % · đắt nhất plan</text>
+<text class="pv-t pv-sm" x="1564" y="82">thực 620.004 / ước 620.004 dòng</text>
+</g>
+</svg>
+<!--/svg--></div><figcaption>Actual plan 16g — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 3.713 · CPU 68 ms · elapsed 78 ms · cost 3,7937 · Index Scan: ước 620.004 / thực 620.004 dòng</p><p class="v-note">Cùng CTE nhưng câu ngoài không dùng <code>amt</code>: optimizer bỏ luôn <code>SUM(ORG_TRANS_AMOUNT)</code> và đọc index hẹp, chỉ 3.713 reads. Bằng chứng CTE được inline: phần không ai dùng thì không được tính.</p></section><div class="pair pair-stack"><section class="variant" id="v-16c"><h4 class="v-t"><code>16c</code> · CTE dùng hai lần</h4><pre><code class="language-sql">WITH s AS ( SELECT COMPARE_ID, RECONCILIATION_STATUS, COUNT(*) AS n, SUM(ORG_TRANS_AMOUNT) AS amt
+  FROM recon.TRANSACTION_COMPARE_DETAIL
+  GROUP BY COMPARE_ID, RECONCILIATION_STATUS) SELECT COUNT(*),
+       SUM(amt)
+FROM s
+WHERE amt &gt; (SELECT AVG(amt) FROM s)
+OPTION (MAXDOP 1);</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-16c.svg-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2384 228" width="2384" height="228" role="img" aria-label="Execution plan 16c" class="plan-svg">
+<style>
+.pv-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c)}
+.pv-op{font-size:12.5px;font-weight:600}
+.pv-sm{font-size:10.5px;fill:var(--muted,#57635d)}
+.pv-mono{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10px;fill:var(--muted,#57635d)}
+.pv-head{font-size:13px;font-weight:600}
+.pv-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.pv-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.pv-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.pv-bar0{fill:var(--rule,#d6dcd8)}
+.pv-bar{fill:var(--faint,#7c8882)}
+.pv-barhot{fill:var(--crash,#be2a31)}
+.pv-hot{fill:var(--crash,#be2a31);font-weight:600}
+.pv-ln{stroke:var(--faint,#7c8882);fill:none;stroke-linecap:round}
+.pv-arrow{fill:var(--faint,#7c8882)}
+.pv-bg{fill:var(--surface,#ffffff)}
+.pv-warn{fill:var(--crash,#be2a31);font-size:11px;font-weight:600}
+</style>
+<rect class="pv-bg" x="0" y="0" width="2384" height="228" rx="8"/>
+<path class="pv-ln" stroke-width="1.9" d="M324,42 H232.94618449501357 V42 H219.0"/>
+<path class="pv-arrow" d="M213,42 L221.0,37.0 L221.0,47.0 z"/>
+<text class="pv-t pv-mono" x="237.9" y="37.1">1 dòng</text>
+<path class="pv-ln" stroke-width="3.0" d="M632,42 H541.4948739379412 V42 H528.0"/>
+<path class="pv-arrow" d="M521,42 L530.1,36.3 L530.1,47.7 z"/>
+<text class="pv-t pv-mono" x="547.0" y="36.5">5 dòng</text>
+<path class="pv-ln" stroke-width="1.9" d="M940,42 H848.9461844950135 V42 H835.0"/>
+<path class="pv-arrow" d="M829,42 L837.0,37.0 L837.0,47.0 z"/>
+<text class="pv-t pv-mono" x="853.9" y="37.1">1 dòng</text>
+<path class="pv-ln" stroke-width="5.0" d="M940,156 H850.5011943908416 V54 H838.5"/>
+<path class="pv-arrow" d="M829,54 L841.0,46.5 L841.0,61.5 z"/>
+<text class="pv-t pv-mono" x="857.0" y="149.5">44 dòng</text>
+<path class="pv-ln" stroke-width="1.9" d="M1248,42 H1156.9461844950135 V42 H1143.0"/>
+<path class="pv-arrow" d="M1137,42 L1145.0,37.0 L1145.0,47.0 z"/>
+<text class="pv-t pv-mono" x="1161.9" y="37.1">1 dòng</text>
+<path class="pv-ln" stroke-width="5.0" d="M1556,42 H1466.5011943908416 V42 H1454.5"/>
+<path class="pv-arrow" d="M1445,42 L1457.0,34.5 L1457.0,49.5 z"/>
+<text class="pv-t pv-mono" x="1473.0" y="35.5">44 dòng</text>
+<path class="pv-ln" stroke-width="5.0" d="M1864,42 H1774.5011943908416 V42 H1762.5"/>
+<path class="pv-arrow" d="M1753,42 L1765.0,34.5 L1765.0,49.5 z"/>
+<text class="pv-t pv-mono" x="1781.0" y="35.5">44 dòng</text>
+<path class="pv-ln" stroke-width="14.5" d="M2172,42 H2087.261254470638 V42 H2082.5"/>
+<path class="pv-arrow" d="M2061,42 L2086.7,25.9 L2086.7,58.1 z"/>
+<text class="pv-t pv-mono" x="2098.5" y="30.7">620.004 dòng</text>
+<path class="pv-ln" stroke-width="5.0" d="M1248,156 H1158.5011943908416 V156 H1146.5"/>
+<path class="pv-arrow" d="M1137,156 L1149.0,148.5 L1149.0,163.5 z"/>
+<text class="pv-t pv-mono" x="1165.0" y="149.5">44 dòng</text>
+<path class="pv-ln" stroke-width="14.5" d="M1556,156 H1471.2612544706378 V156 H1466.5"/>
+<path class="pv-arrow" d="M1445,156 L1470.7,139.9 L1470.7,172.1 z"/>
+<text class="pv-t pv-mono" x="1482.5" y="144.7">620.004 dòng</text>
+<g>
+<rect class="pv-box" x="16" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="24" y="29">Compute Scalar</text>
+<rect class="pv-bar0" x="24" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="24" y="50" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="24" y="68">cost 0 %</text>
+<text class="pv-t pv-sm" x="24" y="82">ước 1 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="324" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="332" y="29">Stream Aggregate</text>
+<rect class="pv-bar0" x="332" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="332" y="50" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="332" y="68">cost 0 %</text>
+<text class="pv-t pv-sm" x="332" y="82">thực 1 / ước 1 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="632" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="640" y="29">Nested Loops (Inner Join)</text>
+<rect class="pv-bar0" x="640" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="640" y="50" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="640" y="68">cost &lt;1 %</text>
+<text class="pv-t pv-sm" x="640" y="82">thực 5 / ước 22 dòng</text>
+<text class="pv-t pv-mono" x="640" y="96">lọc: Expr1003&gt;Expr1008</text>
+</g>
+<g>
+<rect class="pv-box" x="940" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="948" y="29">Compute Scalar</text>
+<rect class="pv-bar0" x="948" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="948" y="50" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="948" y="68">cost 0 %</text>
+<text class="pv-t pv-sm" x="948" y="82">ước 1 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="1248" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="1256" y="29">Stream Aggregate</text>
+<rect class="pv-bar0" x="1256" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="1256" y="50" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="1256" y="68">cost &lt;1 %</text>
+<text class="pv-t pv-sm" x="1256" y="82">thực 1 / ước 1 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="1556" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="1564" y="29">Compute Scalar</text>
+<rect class="pv-bar0" x="1564" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="1564" y="50" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="1564" y="68">cost 0 %</text>
+<text class="pv-t pv-sm" x="1564" y="82">thực 44 / ước 44 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="1864" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="1872" y="29">Hash Match (Aggregate)</text>
+<rect class="pv-bar0" x="1872" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="1872" y="50" width="8.6" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="1872" y="68">cost 5 %</text>
+<text class="pv-t pv-sm" x="1872" y="82">thực 44 / ước 44 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="2172" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="2180" y="29">Clustered Index Scan</text>
+<text class="pv-t pv-mono" x="2180" y="43">PK_COMPARE_DETAIL</text>
+<rect class="pv-bar0" x="2180" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="2180" y="50" width="81.4" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="2180" y="68">cost 45 % · đắt nhất plan</text>
+<text class="pv-t pv-sm" x="2180" y="82">thực 620.004 / ước 620.004 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="940" y="126" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="948" y="143">Compute Scalar</text>
+<rect class="pv-bar0" x="948" y="164" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="948" y="164" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="948" y="182">cost 0 %</text>
+<text class="pv-t pv-sm" x="948" y="196">thực 44 / ước 44 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="1248" y="126" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="1256" y="143">Hash Match (Aggregate)</text>
+<rect class="pv-bar0" x="1256" y="164" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="1256" y="164" width="8.6" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="1256" y="182">cost 5 %</text>
+<text class="pv-t pv-sm" x="1256" y="196">thực 44 / ước 44 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="1556" y="126" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="1564" y="143">Clustered Index Scan</text>
+<text class="pv-t pv-mono" x="1564" y="157">PK_COMPARE_DETAIL</text>
+<rect class="pv-bar0" x="1564" y="164" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="1564" y="164" width="81.4" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="1564" y="182">cost 45 %</text>
+<text class="pv-t pv-sm" x="1564" y="196">thực 620.004 / ước 620.004 dòng</text>
+</g>
+</svg>
+<!--/svg--></div><figcaption>Actual plan 16c — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 51.540 · CPU 190 ms · elapsed 222 ms · cost 43,6231 · Clustered Index Scan: ước 620.004 / thực 620.004 dòng</p><p class="v-note">CTE được nhắc tới hai lần (lọc nhóm có <code>amt</code> lớn hơn trung bình của chính nó): bảng bị scan <b>hai lần</b>, 51.540 reads, 222 ms.</p></section><section class="variant" id="v-16d"><h4 class="v-t"><code>16d</code> · SELECT … INTO #s một lần</h4><pre><code class="language-sql">SELECT COMPARE_ID, RECONCILIATION_STATUS, COUNT(*) AS n,
+       SUM(ORG_TRANS_AMOUNT) AS amt INTO #s
+FROM recon.TRANSACTION_COMPARE_DETAIL
+GROUP BY COMPARE_ID, RECONCILIATION_STATUS
+OPTION (MAXDOP 1);
+SELECT COUNT(*), SUM(amt)
+FROM #s
+WHERE amt &gt; (SELECT AVG(amt) FROM #s)
+OPTION (MAXDOP 1);</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-16d.svg-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1152 114" width="1152" height="114" role="img" aria-label="Execution plan 16d" class="plan-svg">
+<style>
+.pv-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c)}
+.pv-op{font-size:12.5px;font-weight:600}
+.pv-sm{font-size:10.5px;fill:var(--muted,#57635d)}
+.pv-mono{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10px;fill:var(--muted,#57635d)}
+.pv-head{font-size:13px;font-weight:600}
+.pv-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.pv-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.pv-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.pv-bar0{fill:var(--rule,#d6dcd8)}
+.pv-bar{fill:var(--faint,#7c8882)}
+.pv-barhot{fill:var(--crash,#be2a31)}
+.pv-hot{fill:var(--crash,#be2a31);font-weight:600}
+.pv-ln{stroke:var(--faint,#7c8882);fill:none;stroke-linecap:round}
+.pv-arrow{fill:var(--faint,#7c8882)}
+.pv-bg{fill:var(--surface,#ffffff)}
+.pv-warn{fill:var(--crash,#be2a31);font-size:11px;font-weight:600}
+</style>
+<rect class="pv-bg" x="0" y="0" width="1152" height="114" rx="8"/>
+<path class="pv-ln" stroke-width="5.0" d="M324,42 H234.50119439084165 V42 H222.5"/>
+<path class="pv-arrow" d="M213,42 L225.0,34.5 L225.0,49.5 z"/>
+<text class="pv-t pv-mono" x="241.0" y="35.5">44 dòng</text>
+<path class="pv-ln" stroke-width="5.0" d="M632,42 H542.5011943908416 V42 H530.5"/>
+<path class="pv-arrow" d="M521,42 L533.0,34.5 L533.0,49.5 z"/>
+<text class="pv-t pv-mono" x="549.0" y="35.5">44 dòng</text>
+<path class="pv-ln" stroke-width="14.5" d="M940,42 H855.2612544706378 V42 H850.5"/>
+<path class="pv-arrow" d="M829,42 L854.7,25.9 L854.7,58.1 z"/>
+<text class="pv-t pv-mono" x="866.5" y="30.7">620.004 dòng</text>
+<g>
+<rect class="pv-box" x="16" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="24" y="29">Table Insert</text>
+<text class="pv-t pv-mono" x="24" y="43">#s</text>
+<rect class="pv-bar0" x="24" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="24" y="50" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="24" y="68">cost &lt;1 %</text>
+<text class="pv-t pv-sm" x="24" y="82">thực 44 / ước 44 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="324" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="332" y="29">Compute Scalar</text>
+<rect class="pv-bar0" x="332" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="332" y="50" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="332" y="68">cost 0 %</text>
+<text class="pv-t pv-sm" x="332" y="82">thực 44 / ước 44 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="632" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="640" y="29">Hash Match (Aggregate)</text>
+<rect class="pv-bar0" x="640" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="640" y="50" width="17.2" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="640" y="68">cost 10 %</text>
+<text class="pv-t pv-sm" x="640" y="82">thực 44 / ước 44 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="940" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="948" y="29">Clustered Index Scan</text>
+<text class="pv-t pv-mono" x="948" y="43">PK_COMPARE_DETAIL</text>
+<rect class="pv-bar0" x="948" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-barhot" x="948" y="50" width="162.8" height="5" rx="2"/>
+<text class="pv-t pv-sm pv-hot" x="948" y="68">cost 90 % · đắt nhất plan</text>
+<text class="pv-t pv-sm" x="948" y="82">thực 620.004 / ước 620.004 dòng</text>
+</g>
+</svg>
+<!--/svg--></div><figcaption>Actual plan 16d — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 25.770 + #s__________________________________________________________________________________________________________________00000000001A 2 · CPU 97 ms · elapsed 113 ms · cost 21,8215 · Clustered Index Scan: ước 620.004 / thực 620.004 dòng</p><p class="v-note">Lưu kết quả tổng hợp một lần vào <code>#s</code> rồi dùng hai lần: 25.770 reads trên bảng gốc + vài page của #s.</p></section></div><p class="step">So sánh 16c ↔ 16d</p><!--metrics:16c,16d--><div class="table-wrap"><table class="metrics"><thead><tr><th>Demo</th><th>Toán tử chính (từ gốc plan)</th><th>Logical reads</th><th>CPU ms</th><th>Elapsed ms</th><th>Dòng ước / thực</th><th>Cost ước tính</th></tr></thead><tbody><tr><td><code>16c</code></td><td>Stream Aggregate · Nested Loops · Hash Match · Clustered Index Scan</td><td class="num">COMPARE_DETAIL 51.540</td><td class="num">190</td><td class="num">222</td><td class="num">620.004 / 620.004</td><td class="num">43,6231</td></tr><tr><td><code>16d</code></td><td>Table Insert · Hash Match · Clustered Index Scan</td><td class="num">COMPARE_DETAIL 25.770 + #s__________________________________________________________________________________________________________________00000000001A 2</td><td class="num">97</td><td class="num">113</td><td class="num">44 / 44</td><td class="num">21,8215</td></tr><tr><td><code>16d_2</code></td><td>Stream Aggregate · Nested Loops · Table Scan</td><td class="num">COMPARE_DETAIL 25.770 + #s__________________________________________________________________________________________________________________00000000001A 2</td><td class="num">0</td><td class="num">0</td><td class="num">44 / 44</td><td class="num">0,0069</td></tr></tbody></table></div><!--/metrics--><div class="pair pair-stack"><section class="variant" id="v-16e"><h4 class="v-t"><code>16e</code> · CTE đệ quy sinh 100.000 số</h4><pre><code class="language-sql">WITH n AS (SELECT 1 AS i
+  UNION ALL SELECT i + 1 FROM n
+  WHERE i &lt; 100000) SELECT COUNT_BIG(*)
+FROM n
+OPTION (MAXRECURSION 0, MAXDOP 1);</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-16e.svg-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2076 342" width="2076" height="342" role="img" aria-label="Execution plan 16e" class="plan-svg">
+<style>
+.pv-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c)}
+.pv-op{font-size:12.5px;font-weight:600}
+.pv-sm{font-size:10.5px;fill:var(--muted,#57635d)}
+.pv-mono{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10px;fill:var(--muted,#57635d)}
+.pv-head{font-size:13px;font-weight:600}
+.pv-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.pv-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.pv-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.pv-bar0{fill:var(--rule,#d6dcd8)}
+.pv-bar{fill:var(--faint,#7c8882)}
+.pv-barhot{fill:var(--crash,#be2a31)}
+.pv-hot{fill:var(--crash,#be2a31);font-weight:600}
+.pv-ln{stroke:var(--faint,#7c8882);fill:none;stroke-linecap:round}
+.pv-arrow{fill:var(--faint,#7c8882)}
+.pv-bg{fill:var(--surface,#ffffff)}
+.pv-warn{fill:var(--crash,#be2a31);font-size:11px;font-weight:600}
+</style>
+<rect class="pv-bg" x="0" y="0" width="2076" height="342" rx="8"/>
+<path class="pv-ln" stroke-width="12.7" d="M324,42 H238.35000499436157 V42 H232.2"/>
+<path class="pv-arrow" d="M213,42 L236.1,27.6 L236.1,56.4 z"/>
+<text class="pv-t pv-mono" x="248.7" y="31.6">100.000 dòng</text>
+<path class="pv-ln" stroke-width="12.7" d="M632,42 H546.3500049943616 V42 H540.2"/>
+<path class="pv-arrow" d="M521,42 L544.1,27.6 L544.1,56.4 z"/>
+<text class="pv-t pv-mono" x="556.7" y="31.6">100.000 dòng</text>
+<path class="pv-ln" stroke-width="3.0" d="M940,42 H849.4948739379412 V42 H836.0"/>
+<path class="pv-arrow" d="M829,42 L838.1,36.3 L838.1,47.7 z"/>
+<text class="pv-t pv-mono" x="855.0" y="36.5">5 dòng</text>
+<path class="pv-ln" stroke-width="12.7" d="M940,156 H854.35 V54 H848.2"/>
+<path class="pv-arrow" d="M829,54 L852.1,39.6 L852.1,68.4 z"/>
+<text class="pv-t pv-mono" x="864.7" y="145.7">99.999 dòng</text>
+<path class="pv-ln" stroke-width="1.9" d="M1248,42 H1156.9461844950135 V42 H1143.0"/>
+<path class="pv-arrow" d="M1137,42 L1145.0,37.0 L1145.0,47.0 z"/>
+<text class="pv-t pv-mono" x="1161.9" y="37.1">1 dòng</text>
+<path class="pv-ln" stroke-width="3.0" d="M1248,156 H1157.4948739379413 V156 H1144.0"/>
+<path class="pv-arrow" d="M1137,156 L1146.1,150.3 L1146.1,161.7 z"/>
+<text class="pv-t pv-mono" x="1163.0" y="150.5">5 dòng</text>
+<path class="pv-ln" stroke-width="2.8" d="M1248,270 H1157.4038155049864 V168 H1143.7"/>
+<path class="pv-arrow" d="M1137,168 L1145.8,162.5 L1145.8,173.5 z"/>
+<text class="pv-t pv-mono" x="1162.8" y="264.6">4 dòng</text>
+<path class="pv-ln" stroke-width="12.7" d="M1556,156 H1470.3500049943616 V156 H1464.2"/>
+<path class="pv-arrow" d="M1445,156 L1468.1,141.6 L1468.1,170.4 z"/>
+<text class="pv-t pv-mono" x="1480.7" y="145.6">100.000 dòng</text>
+<path class="pv-ln" stroke-width="12.7" d="M1556,270 H1470.35 V270 H1464.2"/>
+<path class="pv-arrow" d="M1445,270 L1468.1,255.6 L1468.1,284.4 z"/>
+<text class="pv-t pv-mono" x="1480.7" y="259.6">99.999 dòng</text>
+<path class="pv-ln" stroke-width="12.7" d="M1864,270 H1778.35 V270 H1772.2"/>
+<path class="pv-arrow" d="M1753,270 L1776.1,255.6 L1776.1,284.4 z"/>
+<text class="pv-t pv-mono" x="1788.7" y="259.6">99.999 dòng</text>
+<g>
+<rect class="pv-box" x="16" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="24" y="29">Stream Aggregate</text>
+<rect class="pv-bar0" x="24" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="24" y="50" width="42.4" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="24" y="68">cost 24 %</text>
+<text class="pv-t pv-sm" x="24" y="82">thực 1 / ước 1 dòng</text>
+</g>
+<g>
+<rect class="pv-comp" x="324" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="332" y="29">Index Spool (Lazy)</text>
+<rect class="pv-bar0" x="332" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="332" y="50" width="23.2" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="332" y="68">cost 13 %</text>
+<text class="pv-t pv-sm" x="332" y="82">thực 100.000 / ước 4 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="632" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="640" y="29">Concatenation</text>
+<rect class="pv-bar0" x="640" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="640" y="50" width="16.6" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="640" y="68">cost 9 %</text>
+<text class="pv-t pv-sm" x="640" y="82">thực 100.000 / ước 4 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="940" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="948" y="29">Compute Scalar</text>
+<rect class="pv-bar0" x="948" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="948" y="50" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="948" y="68">cost 0 %</text>
+<text class="pv-t pv-sm" x="948" y="82">ước 5 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="1248" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="1256" y="29">Constant Scan</text>
+<rect class="pv-bar0" x="1256" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="1256" y="50" width="16.9" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="1256" y="68">cost 9 %</text>
+<text class="pv-t pv-sm" x="1256" y="82">thực 1 / ước 1 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="940" y="126" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="948" y="143">Nested Loops (Inner Join)</text>
+<rect class="pv-bar0" x="948" y="164" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="948" y="164" width="2.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="948" y="182">cost 1 %</text>
+<text class="pv-t pv-sm" x="948" y="196">thực 99.999 / ước 20 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="1248" y="126" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="1256" y="143">Compute Scalar</text>
+<rect class="pv-bar0" x="1256" y="164" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="1256" y="164" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="1256" y="182">cost 0 %</text>
+<text class="pv-t pv-sm" x="1256" y="196">ước 5 dòng</text>
+</g>
+<g>
+<rect class="pv-comp" x="1556" y="126" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="1564" y="143">Table Spool (Lazy)</text>
+<rect class="pv-bar0" x="1564" y="164" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="1564" y="164" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="1564" y="182">cost &lt;1 %</text>
+<text class="pv-t pv-sm" x="1564" y="196">thực 100.000 / ước 5 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="1248" y="240" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="1256" y="257">Compute Scalar</text>
+<rect class="pv-bar0" x="1256" y="278" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="1256" y="278" width="5.8" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="1256" y="296">cost 3 %</text>
+<text class="pv-t pv-sm" x="1256" y="310">ước 4 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="1556" y="240" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="1564" y="257">Filter</text>
+<rect class="pv-bar0" x="1564" y="278" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="1564" y="278" width="28.1" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="1564" y="296">cost 16 %</text>
+<text class="pv-t pv-sm" x="1564" y="310">thực 99.999 / ước 4 dòng</text>
+<text class="pv-t pv-mono" x="1564" y="324">chạy 100.000 lần</text>
+</g>
+<g>
+<rect class="pv-box" x="1864" y="240" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="1872" y="257">Constant Scan</text>
+<rect class="pv-bar0" x="1872" y="278" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="1872" y="278" width="60.8" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="1872" y="296">cost 34 % · đắt nhất plan</text>
+<text class="pv-t pv-sm" x="1872" y="310">thực 99.999 / ước 4 dòng</text>
+<text class="pv-t pv-mono" x="1872" y="324">chạy 99.999 lần</text>
+</g>
+</svg>
+<!--/svg--></div><figcaption>Actual plan 16e — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> Worktable 600.001 · CPU 414 ms · elapsed 486 ms · cost 0,0000 · Constant Scan: ước 4 / thực 99.999 dòng</p><p class="v-note">CTE <b>đệ quy</b> sinh 100.000 số: mỗi vòng lặp một dòng qua Table Spool, <b>600.001</b> reads trên worktable, 486 ms.</p></section><section class="variant" id="v-16f"><h4 class="v-t"><code>16f</code> · GENERATE_SERIES 100.000 số</h4><pre><code class="language-sql">SELECT COUNT_BIG(*)
+FROM GENERATE_SERIES(1, 100000)
+OPTION (MAXDOP 1);</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-16f.svg-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 536 114" width="536" height="114" role="img" aria-label="Execution plan 16f" class="plan-svg">
+<style>
+.pv-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c)}
+.pv-op{font-size:12.5px;font-weight:600}
+.pv-sm{font-size:10.5px;fill:var(--muted,#57635d)}
+.pv-mono{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10px;fill:var(--muted,#57635d)}
+.pv-head{font-size:13px;font-weight:600}
+.pv-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.pv-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.pv-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.pv-bar0{fill:var(--rule,#d6dcd8)}
+.pv-bar{fill:var(--faint,#7c8882)}
+.pv-barhot{fill:var(--crash,#be2a31)}
+.pv-hot{fill:var(--crash,#be2a31);font-weight:600}
+.pv-ln{stroke:var(--faint,#7c8882);fill:none;stroke-linecap:round}
+.pv-arrow{fill:var(--faint,#7c8882)}
+.pv-bg{fill:var(--surface,#ffffff)}
+.pv-warn{fill:var(--crash,#be2a31);font-size:11px;font-weight:600}
+</style>
+<rect class="pv-bg" x="0" y="0" width="536" height="114" rx="8"/>
+<path class="pv-ln" stroke-width="12.7" d="M324,42 H238.35000499436157 V42 H232.2"/>
+<path class="pv-arrow" d="M213,42 L236.1,27.6 L236.1,56.4 z"/>
+<text class="pv-t pv-mono" x="248.7" y="31.6">100.000 dòng</text>
+<g>
+<rect class="pv-box" x="16" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="24" y="29">Stream Aggregate</text>
+<rect class="pv-bar0" x="24" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="24" y="50" width="67.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="24" y="68">cost 38 %</text>
+<text class="pv-t pv-sm" x="24" y="82">thực 1 / ước 1 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="324" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="332" y="29">Table-valued function</text>
+<text class="pv-t pv-mono" x="332" y="43">GENERATE_SERIES</text>
+<rect class="pv-bar0" x="332" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-barhot" x="332" y="50" width="112.5" height="5" rx="2"/>
+<text class="pv-t pv-sm pv-hot" x="332" y="68">cost 62 % · đắt nhất plan</text>
+<text class="pv-t pv-sm" x="332" y="82">thực 100.000 / ước 100.000 dòng</text>
+</g>
+</svg>
+<!--/svg--></div><figcaption>Actual plan 16f — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m">CPU 3 ms · elapsed 2 ms · cost 0,1600</p><p class="v-note">Cùng việc bằng <code>GENERATE_SERIES</code> (SQL Server 2022): 2 ms, không đọc page nào.</p></section></div><p class="step">So sánh 16e ↔ 16f</p><!--metrics:16e,16f--><div class="table-wrap"><table class="metrics"><thead><tr><th>Demo</th><th>Toán tử chính (từ gốc plan)</th><th>Logical reads</th><th>CPU ms</th><th>Elapsed ms</th><th>Dòng ước / thực</th><th>Cost ước tính</th></tr></thead><tbody><tr><td><code>16e</code></td><td>Stream Aggregate · Index Spool · Concatenation · Constant Scan · Nested Loops · Table Spool · Filter</td><td class="num">Worktable 600.001</td><td class="num">414</td><td class="num">486</td><td class="num">1 / 1</td><td class="num">0,0000</td></tr><tr><td><code>16f</code></td><td>Stream Aggregate · Table-valued function</td><td class="num">–</td><td class="num">3</td><td class="num">2</td><td class="num">1 / 1</td><td class="num">0,1600</td></tr></tbody></table></div><!--/metrics--><p class="step">Bài học</p><p>Nhận định “CTE gây tải cao” <b>sai nếu hiểu là chính CTE tốn kém</b>: CTE dùng một lần đọc y như subquery tương đương (16a = 16b), và ở demo 12 bản CTE còn nhanh hơn subquery tương quan. Nhận định <b>đúng trong hai trường hợp cụ thể</b>: (1) CTE được nhắc tới nhiều lần trong câu — mỗi lần là một lần tính lại (16c gấp đôi 16a); khi phần tính toán nặng, lưu một lần vào #temp (16d); (2) CTE đệ quy xử lý từng dòng qua worktable (16e) — hợp với cây phân cấp nhỏ, không hợp để sinh dãy số hay thay vòng lặp trên dữ liệu lớn. Nguyên nhân tải cao thường là thứ bên trong CTE (thiếu index, hàm trên cột, scan lớn) chứ không phải từ khoá <code>WITH</code>.</p></div><h3 class="quiz-h">Tự kiểm tra</h3><div class="quiz"><details><summary>CTE có được SQL Server lưu kết quả lại để dùng cho lần nhắc tới thứ hai không?</summary><p>Không. Mỗi lần nhắc tới là một lần tính lại: 16c đọc 51.540 page, gấp đôi 16a. Muốn tính một lần thì lưu vào #temp.</p></details><details><summary>Vì sao 16g chỉ đọc 3.713 page dù CTE có SUM(ORG_TRANS_AMOUNT)?</summary><p>CTE được inline vào câu ngoài; câu ngoài không dùng cột amt nên optimizer bỏ phép SUM và chọn index hẹp (COMPARE_ID, STATUS, DETAIL_ID).</p></details></div><h2 id="row-goal-napas">Case study: row goal khi phân trang NAPAS</h2><p>Case này dùng cùng lúc những gì đã học: composite index (Phần 1), Key Lookup, estimated rows và row goal, Sort. Bảng NAPAS 2,96 triệu dòng, query thật của service.</p><div class="predict"><p class="step">Đoán trước</p><p>Service phân trang NAPAS theo <code>COMPARE_ID = 930 ORDER BY DETAIL_ID</code>, lấy 50 dòng. Comment trong code nói đổi sang <code>ORDER BY COMPARE_ID, DETAIL_ID</code> đưa thời gian từ 9,4 s về 1 ms. Trên bản sao, cách sửa đó giảm được bao nhiêu logical reads?</p><details><summary>Xem kết quả</summary><p>Không giảm: cả hai cách đều 87.879 reads. Đoạn dưới giải thích vì sao và cách nào thật sự giảm.</p></details></div><p>Service phân trang NAPAS theo <code>COMPARE_ID = 930 ORDER BY DETAIL_ID</code> (không lọc trạng thái). Comment trong code nói đổi sang <code>ORDER BY COMPARE_ID, DETAIL_ID</code> đưa thời gian từ 9,4 s về 1 ms. Đo trên bản sao: cả hai cách (07n1, 07n2) đều scan clustered 87.879 reads, ~1.210 ms — vì <code>IX_COMPARE_STATUS_PAGE</code> có STATUS chen giữa COMPARE_ID và DETAIL_ID (không cho thứ tự DETAIL_ID khi không lọc STATUS), còn <code>IX_NAPAS_CMP_HDR</code> không phủ cột. Tắt row goal (<code>DISABLE_OPTIMIZER_ROWGOAL</code>, 07n3): seek + Sort 640 reads, 20 ms. Ép <code>IX_NAPAS_CMP_HDR</code> (07n4): 165 reads.</p><div class="demo"><p class="step">Mục tiêu</p><p>Trang 1 của lần đối soát NAPAS 930 (100.000 dòng, cuối bảng 2,96 triệu dòng), không lọc trạng thái — như service đang gọi.</p><p class="step">Khai báo dùng chung cho các câu dưới</p><pre><code class="language-sql">DECLARE @a BIGINT, @b VARCHAR(50), @v BIGINT, @m BIGINT;</code></pre><div class="pair"><section class="variant" id="v-07n1"><h4 class="v-t"><code>07n1</code> · NAPAS: TOP 50 ORDER BY DETAIL_ID</h4><pre><code class="language-sql">SELECT DETAIL_ID, RECONCILIATION_STATUS, VPB_DETAIL_ID,
        MERCHANT_DETAIL_ID
 FROM recon.NAPAS_TRANSACTION_COMPARE_DETAIL
 WHERE COMPARE_ID IN (930)
