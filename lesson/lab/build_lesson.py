@@ -827,6 +827,7 @@ p2 += ('<p>Đọc bảng theo cách của dân thuật toán: <b>Nested Loops c�
        '<b>Hash</b> và <b>Merge</b> là tuyến tính theo N + M — mỗi bảng đọc đúng một lượt, bất kể khớp bao nhiêu dòng. '
        'Điểm hoà giữa hai nhóm: N · log M ≈ N + M, tức khi N vượt cỡ M / log M (vài phần trăm của M) thì Hash/Merge rẻ hơn — cùng logic với tipping point của Key Lookup. '
        'Big-O bỏ qua hằng số, nên còn hai điều nó không nói: Hash tốn <b>bộ nhớ</b> (memory grant, spill nếu ước sai) và mỗi seek của Loops là truy cập ngẫu nhiên, còn scan của Hash/Merge là đọc tuần tự.</p>')
+p2 += fig("fig-join-tree", "Cây quyết định chọn thuật toán join; số dưới mỗi lá là demo 10 trên dữ liệu đối soát.")
 p2 += fig("fig-joins", "Ba kiểu join trên join chi tiết ⋈ VPB ⋈ Merchant.")
 p2 += demo("Join chi tiết với hai phía nguồn cho 50 dòng, cho cả lần đối soát 760 (500.000 dòng, như xuất Excel), ép Loops, và join toàn bảng khi hai phía đã sắp (index lab <code>lab_ix_cmp_vpb (VPB_DETAIL_ID)</code>).",
            [("10a", f'50 dòng → Nested Loops, mỗi dòng một seek PK hai phía: {N("10a")} reads.'),

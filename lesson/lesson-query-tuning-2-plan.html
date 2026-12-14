@@ -1530,7 +1530,93 @@ OPTION (MAXDOP 1);</code></pre><figure class="v-plan"><div class="canvas"><!--sv
 <text class="pv-t pv-mono" x="1256" y="117">lọc: COMPARE_ID=760 AND RE…</text>
 </g>
 </svg>
-<!--/svg--></div><figcaption>Actual plan 09e — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 25.770 · CPU 96 ms · elapsed 132 ms · cost 20,8833 · Clustered Index Scan: ước 49.389 / thực 25.000 dòng</p><p class="v-note">Đếm theo ngày và trạng thái (báo cáo): scan 25.770 reads.</p></section></details><p class="step">Bài học</p><p>OFFSET sâu đắt dần theo trang — phân trang theo key (<code>WHERE DETAIL_ID &gt; @last</code>) giữ chi phí như trang 1. Tổng số dòng nên lấy từ header đã tính sẵn.</p></div><h3 class="quiz-h">Tự kiểm tra</h3><div class="quiz"><details><summary>Trong 09a vì sao không có toán tử Sort dù có ORDER BY?</summary><p>Index Seek trên (COMPARE_ID, STATUS, DETAIL_ID) với COMPARE_ID và STATUS cố định trả dòng đã theo DETAIL_ID.</p></details><details><summary>Đọc plan bắt đầu ở đâu?</summary><p>Toán tử lá bên phải (đọc dữ liệu), đi theo mũi tên sang trái; xem độ dày mũi tên và cặp số ước/thực ở mỗi hộp.</p></details></div><h2 id="join-vat-ly">Các thuật toán join vật lý</h2><p>Cùng một <code>JOIN</code> logic, engine có ba thuật toán: <b>Nested Loops</b> (mỗi dòng ngoài → tìm bên trong, hợp ít dòng + bên trong có index), <b>Hash Match</b> (dựng hash table từ phía nhỏ — build — rồi dò bằng phía kia — probe; hợp nhiều dòng chưa sắp, cần bộ nhớ), <b>Merge Join</b> (hai phía đã sắp theo join key, đọc cả hai cùng lúc trong một lượt). SQL Server 2017+ còn có <b>Adaptive Join</b>: quyết định Hash hay Loops lúc chạy theo số dòng thật.</p><p><b>Độ phức tạp</b>, với <i>N</i> = số dòng phía ngoài (outer, hoặc build của Hash), <i>M</i> = số dòng phía trong (inner, hoặc probe). Cơ số log của B+ tree là số key trên một page (hàng trăm), nên log<sub>fanout</sub> M chỉ là <b>3–4</b> với bảng vài trăm nghìn tới vài triệu dòng — đúng bằng số tầng cây ở Phần 1.</p><div class="table-wrap"><table class=""><thead><tr><th>Thuật toán</th><th>Thời gian</th><th>Bộ nhớ thêm</th><th>Điều kiện</th><th>Số đo trong lab</th></tr></thead><tbody><tr><td>Nested Loops, bên trong <b>có index</b></td><td>O(N · log M)</td><td>O(1)</td><td>N nhỏ</td><td>10c: N = 500.000 dòng → 1.539.978 reads ở VPB = 3,08 page mỗi seek (độ sâu cây); 10a: N = 50 → 498 reads</td></tr><tr><td>Nested Loops, bên trong <b>không có index</b></td><td>O(N · M)</td><td>O(1)</td><td>gần như không bao giờ đáng chọn</td><td>không đo: 500.000 × 616.603 ≈ 3·10<sup>11</sup> lần so; optimizer sẽ chọn Hash hoặc dựng index spool tạm thay vì vậy</td></tr><tr><td>Merge Join, hai phía <b>đã sắp</b> theo join key</td><td>O(N + M)</td><td>O(1) (nhiều-nhiều: worktable)</td><td>có index cùng thứ tự ở cả hai phía</td><td>10e: mỗi bảng đọc một lượt (2.156 + 13.179 reads), grant 1,0 MB</td></tr><tr><td>Merge Join, phải <b>sort trước</b></td><td>O(N log N + M log M)</td><td>O(N + M) cho sort</td><td>lúc này thường thua Hash</td><td>chi phí Sort xem demo 18</td></tr><tr><td>Hash Match (Hash Join)</td><td>O(N + M)</td><td>O(N): hash table của phía build (phía nhỏ)</td><td>nhiều dòng, chưa sắp, có bộ nhớ</td><td>10f: cùng reads với 10e, nhưng grant 129,5 MB; 10b: cấp 209,8 MB</td></tr></tbody></table></div><p>Đọc bảng theo cách của dân thuật toán: <b>Nested Loops có index</b> là “N lần tìm nhị phân” — rẻ khi N nhỏ, nhưng tuyến tính theo N nên N = 500.000 thành 1,5 triệu page; <b>Hash</b> và <b>Merge</b> là tuyến tính theo N + M — mỗi bảng đọc đúng một lượt, bất kể khớp bao nhiêu dòng. Điểm hoà giữa hai nhóm: N · log M ≈ N + M, tức khi N vượt cỡ M / log M (vài phần trăm của M) thì Hash/Merge rẻ hơn — cùng logic với tipping point của Key Lookup. Big-O bỏ qua hằng số, nên còn hai điều nó không nói: Hash tốn <b>bộ nhớ</b> (memory grant, spill nếu ước sai) và mỗi seek của Loops là truy cập ngẫu nhiên, còn scan của Hash/Merge là đọc tuần tự.</p><figure><div class="canvas"><!--svg:assets/fig-joins.svg-->
+<!--/svg--></div><figcaption>Actual plan 09e — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 25.770 · CPU 96 ms · elapsed 132 ms · cost 20,8833 · Clustered Index Scan: ước 49.389 / thực 25.000 dòng</p><p class="v-note">Đếm theo ngày và trạng thái (báo cáo): scan 25.770 reads.</p></section></details><p class="step">Bài học</p><p>OFFSET sâu đắt dần theo trang — phân trang theo key (<code>WHERE DETAIL_ID &gt; @last</code>) giữ chi phí như trang 1. Tổng số dòng nên lấy từ header đã tính sẵn.</p></div><h3 class="quiz-h">Tự kiểm tra</h3><div class="quiz"><details><summary>Trong 09a vì sao không có toán tử Sort dù có ORDER BY?</summary><p>Index Seek trên (COMPARE_ID, STATUS, DETAIL_ID) với COMPARE_ID và STATUS cố định trả dòng đã theo DETAIL_ID.</p></details><details><summary>Đọc plan bắt đầu ở đâu?</summary><p>Toán tử lá bên phải (đọc dữ liệu), đi theo mũi tên sang trái; xem độ dày mũi tên và cặp số ước/thực ở mỗi hộp.</p></details></div><h2 id="join-vat-ly">Các thuật toán join vật lý</h2><p>Cùng một <code>JOIN</code> logic, engine có ba thuật toán: <b>Nested Loops</b> (mỗi dòng ngoài → tìm bên trong, hợp ít dòng + bên trong có index), <b>Hash Match</b> (dựng hash table từ phía nhỏ — build — rồi dò bằng phía kia — probe; hợp nhiều dòng chưa sắp, cần bộ nhớ), <b>Merge Join</b> (hai phía đã sắp theo join key, đọc cả hai cùng lúc trong một lượt). SQL Server 2017+ còn có <b>Adaptive Join</b>: quyết định Hash hay Loops lúc chạy theo số dòng thật.</p><p><b>Độ phức tạp</b>, với <i>N</i> = số dòng phía ngoài (outer, hoặc build của Hash), <i>M</i> = số dòng phía trong (inner, hoặc probe). Cơ số log của B+ tree là số key trên một page (hàng trăm), nên log<sub>fanout</sub> M chỉ là <b>3–4</b> với bảng vài trăm nghìn tới vài triệu dòng — đúng bằng số tầng cây ở Phần 1.</p><div class="table-wrap"><table class=""><thead><tr><th>Thuật toán</th><th>Thời gian</th><th>Bộ nhớ thêm</th><th>Điều kiện</th><th>Số đo trong lab</th></tr></thead><tbody><tr><td>Nested Loops, bên trong <b>có index</b></td><td>O(N · log M)</td><td>O(1)</td><td>N nhỏ</td><td>10c: N = 500.000 dòng → 1.539.978 reads ở VPB = 3,08 page mỗi seek (độ sâu cây); 10a: N = 50 → 498 reads</td></tr><tr><td>Nested Loops, bên trong <b>không có index</b></td><td>O(N · M)</td><td>O(1)</td><td>gần như không bao giờ đáng chọn</td><td>không đo: 500.000 × 616.603 ≈ 3·10<sup>11</sup> lần so; optimizer sẽ chọn Hash hoặc dựng index spool tạm thay vì vậy</td></tr><tr><td>Merge Join, hai phía <b>đã sắp</b> theo join key</td><td>O(N + M)</td><td>O(1) (nhiều-nhiều: worktable)</td><td>có index cùng thứ tự ở cả hai phía</td><td>10e: mỗi bảng đọc một lượt (2.156 + 13.179 reads), grant 1,0 MB</td></tr><tr><td>Merge Join, phải <b>sort trước</b></td><td>O(N log N + M log M)</td><td>O(N + M) cho sort</td><td>lúc này thường thua Hash</td><td>chi phí Sort xem demo 18</td></tr><tr><td>Hash Match (Hash Join)</td><td>O(N + M)</td><td>O(N): hash table của phía build (phía nhỏ)</td><td>nhiều dòng, chưa sắp, có bộ nhớ</td><td>10f: cùng reads với 10e, nhưng grant 129,5 MB; 10b: cấp 209,8 MB</td></tr></tbody></table></div><p>Đọc bảng theo cách của dân thuật toán: <b>Nested Loops có index</b> là “N lần tìm nhị phân” — rẻ khi N nhỏ, nhưng tuyến tính theo N nên N = 500.000 thành 1,5 triệu page; <b>Hash</b> và <b>Merge</b> là tuyến tính theo N + M — mỗi bảng đọc đúng một lượt, bất kể khớp bao nhiêu dòng. Điểm hoà giữa hai nhóm: N · log M ≈ N + M, tức khi N vượt cỡ M / log M (vài phần trăm của M) thì Hash/Merge rẻ hơn — cùng logic với tipping point của Key Lookup. Big-O bỏ qua hằng số, nên còn hai điều nó không nói: Hash tốn <b>bộ nhớ</b> (memory grant, spill nếu ước sai) và mỗi seek của Loops là truy cập ngẫu nhiên, còn scan của Hash/Merge là đọc tuần tự.</p><figure><div class="canvas"><!--svg:assets/fig-join-tree.svg-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 600" role="img" aria-labelledby="fig-join-tree-t">
+<title id="fig-join-tree-t">Cây quyết định chọn thuật toán join: số dòng phía ngoài, index trên join key, thứ tự sắp</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-join-tree-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-join-tree-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-join-tree-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-join-tree-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="860" height="600" rx="8"/>
+<style>svg[aria-labelledby="fig-join-tree-t"] .c-b{font-size:16px}svg[aria-labelledby="fig-join-tree-t"] .c-s{font-size:13.5px}svg[aria-labelledby="fig-join-tree-t"] .c-m{font-size:12.5px;font-family:'Be Vietnam Pro',system-ui,sans-serif}</style>
+<rect class="c-box" x="195.0" y="12" width="470" height="54" rx="10"/>
+<text class="c-t c-b" x="430" y="36" text-anchor="middle">JOIN: N dòng phía ngoài ⋈ M dòng phía trong</text>
+<text class="c-t c-s" x="430" y="56" text-anchor="middle">N là số dòng optimizer ƯỚC, không phải số thật</text>
+<path class="c-ln" d="M430,66 L430,86"/>
+<rect class="c-comp" x="220.0" y="86" width="420" height="54" rx="10"/>
+<text class="c-t c-b" x="430" y="110" text-anchor="middle">N nhỏ so với M?</text>
+<text class="c-t c-s" x="430" y="130" text-anchor="middle">N · log M &lt; N + M, tức N ≲ M / log M (vài phần trăm M)</text>
+<path class="c-ln" d="M430,140 L430,154 M220,154 L640,154 M220,154 L220,172 M640,154 L640,172"/>
+<text class="c-t c-s" x="232" y="168" text-anchor="start">có</text>
+<text class="c-t c-s" x="652" y="168" text-anchor="start">không</text>
+<rect class="c-comp" x="30.0" y="172" width="380" height="54" rx="10"/>
+<text class="c-t c-b" x="220" y="196" text-anchor="middle">Phía trong có index trên join key?</text>
+<text class="c-t c-s" x="220" y="216" text-anchor="middle">seek được theo từng giá trị của phía ngoài</text>
+<rect class="c-comp" x="450.0" y="172" width="380" height="54" rx="10"/>
+<text class="c-t c-b" x="640" y="196" text-anchor="middle">Hai phía đã sắp theo join key?</text>
+<text class="c-t c-s" x="640" y="216" text-anchor="middle">index cùng thứ tự ở cả hai phía</text>
+<path class="c-ln" d="M220,226 L220,240 M115,240 L325,240 M115,240 L115,258 M325,240 L325,258"/>
+<path class="c-ln" d="M640,226 L640,240 M535,240 L745,240 M535,240 L535,258 M745,240 L745,258"/>
+<text class="c-t c-s" x="125" y="254" text-anchor="start">có</text>
+<text class="c-t c-s" x="335" y="254" text-anchor="start">không</text>
+<text class="c-t c-s" x="545" y="254" text-anchor="start">có</text>
+<text class="c-t c-s" x="755" y="254" text-anchor="start">không</text>
+<rect class="c-ok" x="15.0" y="258" width="200" height="100" rx="10"/>
+<text class="c-t c-b" x="115" y="282" text-anchor="middle">Nested Loops + seek</text>
+<text class="c-t c-s" x="115" y="302" text-anchor="middle">O(N · log M), bộ nhớ O(1)</text>
+<text class="c-t c-m" x="115" y="322" text-anchor="middle">10a: 50 dòng → 498 reads</text>
+<text class="c-t c-m" x="115" y="342" text-anchor="middle">10d: 1.000 dòng → 4.622 reads</text>
+<rect class="c-crash" x="225.0" y="258" width="200" height="100" rx="10"/>
+<text class="c-t c-b" x="325" y="282" text-anchor="middle">Thiếu index</text>
+<text class="c-t c-s" x="325" y="302" text-anchor="middle">Loops sẽ là O(N · M)</text>
+<text class="c-t c-m" x="325" y="322" text-anchor="middle">optimizer chuyển sang Hash</text>
+<text class="c-t c-m" x="325" y="342" text-anchor="middle">hoặc dựng Index Spool tạm</text>
+<rect class="c-ok" x="435.0" y="258" width="200" height="100" rx="10"/>
+<text class="c-t c-b" x="535" y="282" text-anchor="middle">Merge Join</text>
+<text class="c-t c-s" x="535" y="302" text-anchor="middle">O(N + M), bộ nhớ ~0</text>
+<text class="c-t c-m" x="535" y="322" text-anchor="middle">10e: grant 1,0 MB, 341 ms</text>
+<text class="c-t c-m" x="535" y="342" text-anchor="middle">nhiều-nhiều: thêm worktable</text>
+<rect class="c-ok" x="645.0" y="258" width="200" height="100" rx="10"/>
+<text class="c-t c-b" x="745" y="282" text-anchor="middle">Hash Join</text>
+<text class="c-t c-s" x="745" y="302" text-anchor="middle">O(N + M), bộ nhớ O(N)</text>
+<text class="c-t c-m" x="745" y="322" text-anchor="middle">10f: grant 129,5 MB, 153 ms</text>
+<text class="c-t c-m" x="745" y="342" text-anchor="middle">10b: 500.000 dòng, 209,8 MB</text>
+<path class="c-ln" d="M325,358 L325,384 L745,384 L745,364" marker-end="url(#fig-join-tree-faint)"/>
+<text class="c-t c-m" x="535" y="378" text-anchor="middle">không có index thì thường về Hash</text>
+<rect class="c-box" x="20.0" y="404" width="820" height="54" rx="10"/>
+<text class="c-t c-b" x="430" y="428" text-anchor="middle">Không chắc N lúc compile → Adaptive Join (SQL Server 2017+)</text>
+<text class="c-t c-s" x="430" y="448" text-anchor="middle">dựng sẵn cả Hash và Loops, chọn lúc chạy theo ngưỡng số dòng thật — 10b chọn Hash</text>
+<rect class="c-crash" x="20.0" y="470" width="820" height="54" rx="10"/>
+<text class="c-t c-b" x="430" y="494" text-anchor="middle">Ước N sai → đi sai nhánh</text>
+<text class="c-t c-s" x="430" y="514" text-anchor="middle">10c ép Loops cho 500.000 dòng: 3.074.230 reads, 1270 ms — gấp 113 lần reads của Hash (10b)</text>
+<text class="c-t c-s" x="430" y="556" text-anchor="middle">Sửa ước lượng (statistics, sniffing, @table) trước khi nghĩ tới hint ép join.</text>
+<text class="c-t c-m" x="430" y="580" text-anchor="middle">Merge cần sắp sẵn; nếu phải Sort trước thì thêm O(N log N + M log M) và thường thua Hash.</text>
+</svg>
+<!--/svg--></div><figcaption>Cây quyết định chọn thuật toán join; số dưới mỗi lá là demo 10 trên dữ liệu đối soát.</figcaption></figure><figure><div class="canvas"><!--svg:assets/fig-joins.svg-->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" role="img" aria-labelledby="fig-joins-t">
 <title id="fig-joins-t">Ba kiểu join vật lý trên join 3 phía thật: Nested Loops cho trang 50 dòng, Hash Match cho cả lần đối soát, Merge Join khi hai phía đã sắp</title>
 <style>

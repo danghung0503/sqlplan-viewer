@@ -976,6 +976,49 @@ def fig_est_error():
     f.save()
 
 
+def fig_join_tree():
+    """Cây quyết định chọn thuật toán join vật lý (demo 10), kèm Big-O và số đo."""
+    g = lambda lab: R(lab)["plans"][0]["memory_grant_kb"] / 1024
+    mb = lambda x: f"{x:.1f}".replace(".", ",")
+    tot = lambda lab: sum(v["logical_reads"] for v in R(lab)["tables"].values())
+    f = Fig("fig-join-tree", 600, "Cây quyết định chọn thuật toán join: số dòng phía ngoài, index trên join key, thứ tự sắp", w=860)
+    sel = 'svg[aria-labelledby="fig-join-tree-t"]'
+    f.o.append(f"<style>{sel} .c-b{{font-size:16px}}{sel} .c-s{{font-size:13.5px}}{sel} .c-m{{font-size:12.5px;font-family:'Be Vietnam Pro',system-ui,sans-serif}}</style>")
+    def node(cx, y, w, h, cls, lines):
+        f.box(cx - w / 2, y, w, h, cls, 10)
+        for i, (t, k) in enumerate(lines):
+            f.text(cx, y + 24 + i * 20, t, k, "middle")
+    node(430, 12, 470, 54, "c-box", [("JOIN: N dòng phía ngoài ⋈ M dòng phía trong", "c-b"), ("N là số dòng optimizer ƯỚC, không phải số thật", "c-s")])
+    f.line("M430,66 L430,86")
+    node(430, 86, 420, 54, "c-comp", [("N nhỏ so với M?", "c-b"), ("N · log M < N + M, tức N ≲ M / log M (vài phần trăm M)", "c-s")])
+    f.line("M430,140 L430,154 M220,154 L640,154 M220,154 L220,172 M640,154 L640,172")
+    f.text(232, 168, "có", "c-s"); f.text(652, 168, "không", "c-s")
+    node(220, 172, 380, 54, "c-comp", [("Phía trong có index trên join key?", "c-b"), ("seek được theo từng giá trị của phía ngoài", "c-s")])
+    node(640, 172, 380, 54, "c-comp", [("Hai phía đã sắp theo join key?", "c-b"), ("index cùng thứ tự ở cả hai phía", "c-s")])
+    f.line("M220,226 L220,240 M115,240 L325,240 M115,240 L115,258 M325,240 L325,258")
+    f.line("M640,226 L640,240 M535,240 L745,240 M535,240 L535,258 M745,240 L745,258")
+    f.text(125, 254, "có", "c-s"); f.text(335, 254, "không", "c-s"); f.text(545, 254, "có", "c-s"); f.text(755, 254, "không", "c-s")
+    leaves = [(115, "c-ok", [("Nested Loops + seek", "c-b"), ("O(N · log M), bộ nhớ O(1)", "c-s"),
+                             (f"10a: 50 dòng → {vn(tot('10a'))} reads", "c-m"), (f"10d: 1.000 dòng → {vn(tot('10d'))} reads", "c-m")]),
+              (325, "c-crash", [("Thiếu index", "c-b"), ("Loops sẽ là O(N · M)", "c-s"),
+                                ("optimizer chuyển sang Hash", "c-m"), ("hoặc dựng Index Spool tạm", "c-m")]),
+              (535, "c-ok", [("Merge Join", "c-b"), ("O(N + M), bộ nhớ ~0", "c-s"),
+                             (f"10e: grant {mb(g('10e'))} MB, {el('10e')} ms", "c-m"), ("nhiều-nhiều: thêm worktable", "c-m")]),
+              (745, "c-ok", [("Hash Join", "c-b"), ("O(N + M), bộ nhớ O(N)", "c-s"),
+                             (f"10f: grant {mb(g('10f'))} MB, {el('10f')} ms", "c-m"), (f"10b: 500.000 dòng, {mb(g('10b'))} MB", "c-m")])]
+    for cx, cls, lines in leaves:
+        node(cx, 258, 200, 100, cls, lines)
+    f.arrow("M325,358 L325,384 L745,384 L745,364", "faint")
+    f.text(535, 378, "không có index thì thường về Hash", "c-m", "middle")
+    node(430, 404, 820, 54, "c-box", [("Không chắc N lúc compile → Adaptive Join (SQL Server 2017+)", "c-b"),
+                                       ("dựng sẵn cả Hash và Loops, chọn lúc chạy theo ngưỡng số dòng thật — 10b chọn Hash", "c-s")])
+    node(430, 470, 820, 54, "c-crash", [("Ước N sai → đi sai nhánh", "c-b"),
+                                         (f"10c ép Loops cho 500.000 dòng: {vn(tot('10c'))} reads, {el('10c')} ms — gấp {vn(tot('10c') / tot('10b'))} lần reads của Hash (10b)", "c-s")])
+    f.text(430, 556, "Sửa ước lượng (statistics, sniffing, @table) trước khi nghĩ tới hint ép join.", "c-s", "middle")
+    f.text(430, 580, "Merge cần sắp sẵn; nếu phải Sort trước thì thêm O(N log N + M log M) và thường thua Hash.", "c-m", "middle")
+    f.save()
+
+
 def fig_tuning_flow():
     """Cây quyết định khi query chậm (theo sơ đồ anh Hùng gửi 2026-12-14), gắn demo đo thật cho từng nhánh."""
     f = Fig("fig-tuning-flow", 700, "Quy trình tuning: đo, phân loại theo logical reads hoặc CPU time, kiểm ước/thực và waits, sửa một yếu tố, đo lại", w=860)
@@ -1035,7 +1078,7 @@ if __name__ == "__main__":
     F = facts()
     for fn in [fig_page, fig_slot_search, fig_slot_insert, fig_seek_scan, fig_nc_lookup, fig_selectivity, fig_select_star,
                fig_composite, fig_optimizer, fig_sarg, fig_logical_order, fig_joins, fig_aggregate, fig_correlated,
-               fig_proc_udf, fig_checklist, fig_evidence, fig_journey, fig_no_result_cache, fig_cte_cost, fig_temp_var, fig_est_error, fig_tuning_flow]:
+               fig_proc_udf, fig_checklist, fig_evidence, fig_journey, fig_no_result_cache, fig_cte_cost, fig_temp_var, fig_est_error, fig_join_tree, fig_tuning_flow]:
         fn()
     for fn in [fig_slot_delete, fig_page_real, fig_extent, fig_btree, fig_btree_capacity, fig_include, fig_heap_rid]:
         fn(F)

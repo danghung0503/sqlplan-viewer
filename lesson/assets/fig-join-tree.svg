@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 600" role="img" aria-labelledby="fig-join-tree-t">
+<title id="fig-join-tree-t">Cây quyết định chọn thuật toán join: số dòng phía ngoài, index trên join key, thứ tự sắp</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-join-tree-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-join-tree-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-join-tree-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-join-tree-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="860" height="600" rx="8"/>
+<style>svg[aria-labelledby="fig-join-tree-t"] .c-b{font-size:16px}svg[aria-labelledby="fig-join-tree-t"] .c-s{font-size:13.5px}svg[aria-labelledby="fig-join-tree-t"] .c-m{font-size:12.5px;font-family:'Be Vietnam Pro',system-ui,sans-serif}</style>
+<rect class="c-box" x="195.0" y="12" width="470" height="54" rx="10"/>
+<text class="c-t c-b" x="430" y="36" text-anchor="middle">JOIN: N dòng phía ngoài ⋈ M dòng phía trong</text>
+<text class="c-t c-s" x="430" y="56" text-anchor="middle">N là số dòng optimizer ƯỚC, không phải số thật</text>
+<path class="c-ln" d="M430,66 L430,86"/>
+<rect class="c-comp" x="220.0" y="86" width="420" height="54" rx="10"/>
+<text class="c-t c-b" x="430" y="110" text-anchor="middle">N nhỏ so với M?</text>
+<text class="c-t c-s" x="430" y="130" text-anchor="middle">N · log M &lt; N + M, tức N ≲ M / log M (vài phần trăm M)</text>
+<path class="c-ln" d="M430,140 L430,154 M220,154 L640,154 M220,154 L220,172 M640,154 L640,172"/>
+<text class="c-t c-s" x="232" y="168" text-anchor="start">có</text>
+<text class="c-t c-s" x="652" y="168" text-anchor="start">không</text>
+<rect class="c-comp" x="30.0" y="172" width="380" height="54" rx="10"/>
+<text class="c-t c-b" x="220" y="196" text-anchor="middle">Phía trong có index trên join key?</text>
+<text class="c-t c-s" x="220" y="216" text-anchor="middle">seek được theo từng giá trị của phía ngoài</text>
+<rect class="c-comp" x="450.0" y="172" width="380" height="54" rx="10"/>
+<text class="c-t c-b" x="640" y="196" text-anchor="middle">Hai phía đã sắp theo join key?</text>
+<text class="c-t c-s" x="640" y="216" text-anchor="middle">index cùng thứ tự ở cả hai phía</text>
+<path class="c-ln" d="M220,226 L220,240 M115,240 L325,240 M115,240 L115,258 M325,240 L325,258"/>
+<path class="c-ln" d="M640,226 L640,240 M535,240 L745,240 M535,240 L535,258 M745,240 L745,258"/>
+<text class="c-t c-s" x="125" y="254" text-anchor="start">có</text>
+<text class="c-t c-s" x="335" y="254" text-anchor="start">không</text>
+<text class="c-t c-s" x="545" y="254" text-anchor="start">có</text>
+<text class="c-t c-s" x="755" y="254" text-anchor="start">không</text>
+<rect class="c-ok" x="15.0" y="258" width="200" height="100" rx="10"/>
+<text class="c-t c-b" x="115" y="282" text-anchor="middle">Nested Loops + seek</text>
+<text class="c-t c-s" x="115" y="302" text-anchor="middle">O(N · log M), bộ nhớ O(1)</text>
+<text class="c-t c-m" x="115" y="322" text-anchor="middle">10a: 50 dòng → 498 reads</text>
+<text class="c-t c-m" x="115" y="342" text-anchor="middle">10d: 1.000 dòng → 4.622 reads</text>
+<rect class="c-crash" x="225.0" y="258" width="200" height="100" rx="10"/>
+<text class="c-t c-b" x="325" y="282" text-anchor="middle">Thiếu index</text>
+<text class="c-t c-s" x="325" y="302" text-anchor="middle">Loops sẽ là O(N · M)</text>
+<text class="c-t c-m" x="325" y="322" text-anchor="middle">optimizer chuyển sang Hash</text>
+<text class="c-t c-m" x="325" y="342" text-anchor="middle">hoặc dựng Index Spool tạm</text>
+<rect class="c-ok" x="435.0" y="258" width="200" height="100" rx="10"/>
+<text class="c-t c-b" x="535" y="282" text-anchor="middle">Merge Join</text>
+<text class="c-t c-s" x="535" y="302" text-anchor="middle">O(N + M), bộ nhớ ~0</text>
+<text class="c-t c-m" x="535" y="322" text-anchor="middle">10e: grant 1,0 MB, 341 ms</text>
+<text class="c-t c-m" x="535" y="342" text-anchor="middle">nhiều-nhiều: thêm worktable</text>
+<rect class="c-ok" x="645.0" y="258" width="200" height="100" rx="10"/>
+<text class="c-t c-b" x="745" y="282" text-anchor="middle">Hash Join</text>
+<text class="c-t c-s" x="745" y="302" text-anchor="middle">O(N + M), bộ nhớ O(N)</text>
+<text class="c-t c-m" x="745" y="322" text-anchor="middle">10f: grant 129,5 MB, 153 ms</text>
+<text class="c-t c-m" x="745" y="342" text-anchor="middle">10b: 500.000 dòng, 209,8 MB</text>
+<path class="c-ln" d="M325,358 L325,384 L745,384 L745,364" marker-end="url(#fig-join-tree-faint)"/>
+<text class="c-t c-m" x="535" y="378" text-anchor="middle">không có index thì thường về Hash</text>
+<rect class="c-box" x="20.0" y="404" width="820" height="54" rx="10"/>
+<text class="c-t c-b" x="430" y="428" text-anchor="middle">Không chắc N lúc compile → Adaptive Join (SQL Server 2017+)</text>
+<text class="c-t c-s" x="430" y="448" text-anchor="middle">dựng sẵn cả Hash và Loops, chọn lúc chạy theo ngưỡng số dòng thật — 10b chọn Hash</text>
+<rect class="c-crash" x="20.0" y="470" width="820" height="54" rx="10"/>
+<text class="c-t c-b" x="430" y="494" text-anchor="middle">Ước N sai → đi sai nhánh</text>
+<text class="c-t c-s" x="430" y="514" text-anchor="middle">10c ép Loops cho 500.000 dòng: 3.074.230 reads, 1270 ms — gấp 113 lần reads của Hash (10b)</text>
+<text class="c-t c-s" x="430" y="556" text-anchor="middle">Sửa ước lượng (statistics, sniffing, @table) trước khi nghĩ tới hint ép join.</text>
+<text class="c-t c-m" x="430" y="580" text-anchor="middle">Merge cần sắp sẵn; nếu phải Sort trước thì thêm O(N log N + M log M) và thường thua Hash.</text>
+</svg>
