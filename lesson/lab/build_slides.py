@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Sinh deck HTML 32 slide cũ (slides/deck-legacy.html, không commit) từ cùng nguồn với bài giảng.
-Từ 2026-12-15 slides/deck.html là deck seminar 57 slide biên soạn tay (SQL-Server-Query-Tuning v1.2): sửa trực tiếp file đó, script này không ghi đè.
+Từ 2026-12-15 slides/deck.html là deck seminar 43 slide biên soạn tay (SQL-Server-Query-Tuning v1.2): sửa trực tiếp file đó, script này không ghi đè.
 
   python3 build_slides.py
 

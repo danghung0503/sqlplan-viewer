@@ -1,6 +1,6 @@
 # Slide "Tuning query SQL Server" — outline để duyệt
 
-> **2026-12-15:** `slides/deck.html` đã thay bằng deck seminar 57 slide (SQL-Server-Query-Tuning v1.2), sửa trực tiếp file HTML đó. Dàn ý 32 slide dưới đây là của deck cũ; `lab/build_slides.py` giờ chỉ sinh `slides/deck-legacy.html` (không commit).
+> **2026-12-15:** `slides/deck.html` đã thay bằng deck seminar 43 slide (SQL-Server-Query-Tuning v1.2), sửa trực tiếp file HTML đó. Dàn ý 32 slide dưới đây là của deck cũ; `lab/build_slides.py` giờ chỉ sinh `slides/deck-legacy.html` (không commit).
 
 Nguồn: bài giảng hiện tại (Phần 0–3, `lesson-query-tuning*.html`), không dùng outline cũ theo video (`source/outline.md`)
 hay deck cũ `sql-query-tuning-2026-12-13.pptx` (số liệu orders/customers). Mọi số dưới đây là số đo thật trong `lab/results/`.

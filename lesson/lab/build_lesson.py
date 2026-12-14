@@ -1248,7 +1248,7 @@ toc += table(["Dùng trong bài", "Tiếng Anh / tên trong plan", "Nghĩa ngắ
               ["estimated rows", "cardinality estimate", "optimizer đoán bao nhiêu dòng qua toán tử"], ["row goal", "row goal", "tối ưu để ra N dòng đầu (TOP, EXISTS)"],
               ["SARGable", "search argument", "điều kiện dùng được thứ tự index"], ["statistics", "statistics: histogram + density", "phân bố giá trị cột"],
               ["parameter sniffing", "parameter sniffing", "plan compile theo tham số đầu tiên"]], "gloss")
-toc += '<h2 id="slide" data-extra>Dùng cho slide</h2><p><a href="slides/deck.html">Deck seminar 57 slide</a> (HTML, phím ← →, M mục lục, N ghi chú, A hiện đáp án, F toàn màn hình), số đo lấy từ cùng lab với bài giảng. Mỗi mục có một hình chính tái dùng được (<code>assets/fig-*.svg</code>, plan <code>assets/plan-*.svg</code>); vẽ lại bằng <code>lab/concepts.py</code>, <code>lab/plan2svg.py --all</code>, <code>lab/charts.py</code>.</p>'
+toc += '<h2 id="slide" data-extra>Dùng cho slide</h2><p><a href="slides/deck.html">Deck seminar 43 slide</a> (HTML, phím ← →, M mục lục, N ghi chú, A hiện đáp án, F toàn màn hình), số đo lấy từ cùng lab với bài giảng. Mỗi mục có một hình chính tái dùng được (<code>assets/fig-*.svg</code>, plan <code>assets/plan-*.svg</code>); vẽ lại bằng <code>lab/concepts.py</code>, <code>lab/plan2svg.py --all</code>, <code>lab/charts.py</code>.</p>'
 page("lesson-query-tuning.html", None, "Tối ưu truy vấn SQL Server: từ cấu trúc lưu trữ tới execution plan",
      "Bài giảng tuning query SQL Server, mọi demo chạy thật trên bản sao dữ liệu đối soát (reconciliation) — đi từ cấu trúc page lên index, optimizer và statistics.",
      toc)
