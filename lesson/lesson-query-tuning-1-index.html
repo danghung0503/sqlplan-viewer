@@ -1030,8 +1030,8 @@ FROM recon.TRANSACTION_COMPARE_DETAIL;</code></pre><figure class="v-plan"><div c
 <text class="c-t c-s" x="32" y="326" text-anchor="start">1 dòng thì lookup rẻ; 8.000 dòng thì 8.000 × 3 page → lúc đó optimizer bỏ index và scan (tipping point).</text>
 </svg>
 <!--/svg--></div><figcaption>IX_CMP_DETAIL_ORG_FT chứa ORG_FT + DETAIL_ID; cột khác phải Key Lookup.</figcaption></figure><div class="demo"><p class="step">Mục tiêu</p><p>Cùng điều kiện tìm theo mã giao dịch, đổi cột cần lấy.</p><p class="step">Khai báo dùng chung cho các câu dưới</p><pre><code class="language-sql">DECLARE @ft VARCHAR(200) = (SELECT ORG_FT FROM recon.TRANSACTION_COMPARE_DETAIL WHERE DETAIL_ID = 1000);
-DECLARE @a BIGINT, @b DECIMAL(18,5), @c VARCHAR(50), @d DATETIME;  -- nhận giá trị, không đưa dữ liệu ra output</code></pre><div class="pair"><section class="variant" id="v-03a"><h4 class="v-t"><code>03a</code> · ORG_FT = @ft, lấy nhiều cột</h4><pre><code class="language-sql">SELECT @a = DETAIL_ID, @b = ORG_TRANS_AMOUNT, @c = RECONCILIATION_STATUS,
-       @d = ORG_TRANS_DATE
+DECLARE @a BIGINT, @b DECIMAL(18,5), @c VARCHAR(50), @d DATETIME;  -- nhận giá trị, không đưa dữ liệu ra output</code></pre><div class="pair"><section class="variant" id="v-03a"><h4 class="v-t"><code>03a</code> · ORG_FT = @ft, lấy nhiều cột</h4><pre><code class="language-sql">SELECT DETAIL_ID, ORG_TRANS_AMOUNT, RECONCILIATION_STATUS,
+       ORG_TRANS_DATE
 FROM recon.TRANSACTION_COMPARE_DETAIL
 WHERE ORG_FT = @ft;</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-03a.svg-->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 536 228" width="536" height="228" role="img" aria-label="Execution plan 03a" class="plan-svg">
@@ -1088,7 +1088,7 @@ WHERE ORG_FT = @ft;</code></pre><figure class="v-plan"><div class="canvas"><!--s
 <text class="pv-t pv-sm" x="332" y="196">thực 1 / ước 1 dòng</text>
 </g>
 </svg>
-<!--/svg--></div><figcaption>Actual plan 03a — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 6 · CPU 1 ms · elapsed 5 ms · cost 0,0066 · Index Seek: ước 1 / thực 1 dòng</p><p class="v-note">Cần ORG_TRANS_AMOUNT, ORG_TRANS_DATE không có trong index → Key Lookup seek lại clustered thêm 3 page: 6 reads.</p></section><section class="variant" id="v-03c"><h4 class="v-t"><code>03c</code> · chỉ DETAIL_ID … ORG_FT = @ft</h4><pre><code class="language-sql">SELECT @a = DETAIL_ID
+<!--/svg--></div><figcaption>Actual plan 03a — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 6 · CPU 1 ms · elapsed 5 ms · cost 0,0066 · Index Seek: ước 1 / thực 1 dòng</p><p class="v-note">Cần ORG_TRANS_AMOUNT, ORG_TRANS_DATE không có trong index → Key Lookup seek lại clustered thêm 3 page: 6 reads.</p></section><section class="variant" id="v-03c"><h4 class="v-t"><code>03c</code> · chỉ DETAIL_ID … ORG_FT = @ft</h4><pre><code class="language-sql">SELECT DETAIL_ID
 FROM recon.TRANSACTION_COMPARE_DETAIL
 WHERE ORG_FT = @ft;</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-03c.svg-->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 228 114" width="228" height="114" role="img" aria-label="Execution plan 03c" class="plan-svg">
@@ -1178,7 +1178,7 @@ WHERE ORG_FT = @ft;</code></pre><figure class="v-plan"><div class="canvas"><!--s
 <text class="pv-t pv-mono" x="640" y="96">seek: ORG_FT=@ft</text>
 </g>
 </svg>
-<!--/svg--></div><figcaption>Actual plan 03b — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 3 · CPU 0 ms · elapsed 0 ms · cost 0,0033 · Index Seek: ước 1 / thực 1 dòng</p><p class="v-note">COUNT(*) không cần cột nào ngoài key: Index Seek, 3 reads.</p></section><section class="variant" id="v-03d"><h4 class="v-t"><code>03d</code> · DETAIL_ID, ORG_TRANS_AMOUNT … ORG_FT = @ft</h4><pre><code class="language-sql">SELECT @a = DETAIL_ID, @b = ORG_TRANS_AMOUNT
+<!--/svg--></div><figcaption>Actual plan 03b — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 3 · CPU 0 ms · elapsed 0 ms · cost 0,0033 · Index Seek: ước 1 / thực 1 dòng</p><p class="v-note">COUNT(*) không cần cột nào ngoài key: Index Seek, 3 reads.</p></section><section class="variant" id="v-03d"><h4 class="v-t"><code>03d</code> · DETAIL_ID, ORG_TRANS_AMOUNT … ORG_FT = @ft</h4><pre><code class="language-sql">SELECT DETAIL_ID, ORG_TRANS_AMOUNT
 FROM recon.TRANSACTION_COMPARE_DETAIL
 WHERE ORG_FT = @ft;</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-03d.svg-->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 536 228" width="536" height="228" role="img" aria-label="Execution plan 03d" class="plan-svg">
@@ -1487,8 +1487,8 @@ WHERE ORG_FT = @ft;</code></pre><figure class="v-plan"><div class="canvas"><!--s
 <text class="c-t c-m" x="412" y="190" text-anchor="start">04a: 3 reads, không lookup, không sort</text>
 <text class="c-t c-s" x="20" y="266" text-anchor="start">Clustered (cả dòng ~324 B): 25.713 page lá. Thêm 1 cột ngoài INCLUDE (ORG_TRANS_AMOUNT) → lookup quay lại (04d: 165 reads).</text>
 </svg>
-<!--/svg--></div><figcaption>IX_CMP_DETAIL_COMPARE (chỉ COMPARE_ID) vs IX_COMPARE_STATUS_PAGE (key 3 cột + INCLUDE).</figcaption></figure><div class="demo"><p class="step">Mục tiêu</p><p>Trang 1 (50 dòng) của lần đối soát 760, trạng thái 03 — với covering index, với index chỉ có COMPARE_ID, và khi thêm một cột ngoài index.</p><p class="step">Khai báo dùng chung cho các câu dưới</p><pre><code class="language-sql">DECLARE @a BIGINT, @b VARCHAR(50), @c VARCHAR(50), @v BIGINT, @m BIGINT, @amt DECIMAL(18,5);</code></pre><div class="pair pair-stack"><section class="variant" id="v-04a"><h4 class="v-t"><code>04a</code> · trang 1 màn hình đối soát: covering index</h4><pre><code class="language-sql">SELECT TOP 50 @a = DETAIL_ID, @b = TRANS_STATUS, @c = REVERT_STATUS,
-       @v = VPB_DETAIL_ID, @m = MERCHANT_DETAIL_ID
+<!--/svg--></div><figcaption>IX_CMP_DETAIL_COMPARE (chỉ COMPARE_ID) vs IX_COMPARE_STATUS_PAGE (key 3 cột + INCLUDE).</figcaption></figure><div class="demo"><p class="step">Mục tiêu</p><p>Trang 1 (50 dòng) của lần đối soát 760, trạng thái 03 — với covering index, với index chỉ có COMPARE_ID, và khi thêm một cột ngoài index.</p><p class="step">Khai báo dùng chung cho các câu dưới</p><pre><code class="language-sql">DECLARE @a BIGINT, @b VARCHAR(50), @c VARCHAR(50), @v BIGINT, @m BIGINT, @amt DECIMAL(18,5);</code></pre><div class="pair pair-stack"><section class="variant" id="v-04a"><h4 class="v-t"><code>04a</code> · trang 1 màn hình đối soát: covering index</h4><pre><code class="language-sql">SELECT TOP 50 DETAIL_ID, TRANS_STATUS, REVERT_STATUS, VPB_DETAIL_ID,
+       MERCHANT_DETAIL_ID
 FROM recon.TRANSACTION_COMPARE_DETAIL
 WHERE COMPARE_ID = 760 AND RECONCILIATION_STATUS = &#x27;03&#x27;
 ORDER BY DETAIL_ID;</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-04a.svg-->
@@ -1534,8 +1534,8 @@ ORDER BY DETAIL_ID;</code></pre><figure class="v-plan"><div class="canvas"><!--s
 <text class="pv-t pv-mono" x="332" y="96">seek: RECONCILIATION_STATU…</text>
 </g>
 </svg>
-<!--/svg--></div><figcaption>Actual plan 04a — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 3 · CPU 1 ms · elapsed 0 ms · cost 0,0036 · Index Seek: ước 50 / thực 50 dòng</p><p class="v-note">Seek tới (760, '03') rồi đọc 50 key liên tiếp, đã theo DETAIL_ID nên không Sort; mọi cột có ở leaf level: 3 reads.</p></section><section class="variant" id="v-04b"><h4 class="v-t"><code>04b</code> · ép index chỉ có COMPARE_ID</h4><pre><code class="language-sql">SELECT TOP 50 @a = DETAIL_ID, @b = TRANS_STATUS, @c = REVERT_STATUS,
-       @v = VPB_DETAIL_ID, @m = MERCHANT_DETAIL_ID
+<!--/svg--></div><figcaption>Actual plan 04a — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 3 · CPU 1 ms · elapsed 0 ms · cost 0,0036 · Index Seek: ước 50 / thực 50 dòng</p><p class="v-note">Seek tới (760, '03') rồi đọc 50 key liên tiếp, đã theo DETAIL_ID nên không Sort; mọi cột có ở leaf level: 3 reads.</p></section><section class="variant" id="v-04b"><h4 class="v-t"><code>04b</code> · ép index chỉ có COMPARE_ID</h4><pre><code class="language-sql">SELECT TOP 50 DETAIL_ID, TRANS_STATUS, REVERT_STATUS, VPB_DETAIL_ID,
+       MERCHANT_DETAIL_ID
 FROM recon.TRANSACTION_COMPARE_DETAIL WITH (INDEX(IX_CMP_DETAIL_COMPARE))
 WHERE COMPARE_ID = 760 AND RECONCILIATION_STATUS = &#x27;03&#x27;
 ORDER BY DETAIL_ID
@@ -1606,8 +1606,8 @@ OPTION (MAXDOP 1);</code></pre><figure class="v-plan"><div class="canvas"><!--sv
 <text class="pv-t pv-mono" x="640" y="210">chạy 1.024 lần</text>
 </g>
 </svg>
-<!--/svg--></div><figcaption>Actual plan 04b — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 3.157 · CPU 4 ms · elapsed 16 ms · cost 2,0162 · Index Seek: ước 619 / thực 1.024 dòng</p><p class="v-note">Index chỉ có COMPARE_ID không biết trạng thái: đọc từng dòng của lần 760 và lookup để xem trạng thái tới khi đủ 50 dòng '03' — 1.024 lookup, 3.157 reads.</p></section></div><p class="step">So sánh 04a ↔ 04b</p><!--metrics:04a,04b--><div class="table-wrap"><table class="metrics"><thead><tr><th>Demo</th><th>Toán tử chính (từ gốc plan)</th><th>Logical reads</th><th>CPU ms</th><th>Elapsed ms</th><th>Dòng ước / thực</th><th>Cost ước tính</th></tr></thead><tbody><tr><td><code>04a</code></td><td>Top · Index Seek</td><td class="num">COMPARE_DETAIL 3</td><td class="num">1</td><td class="num">0</td><td class="num">50 / 50</td><td class="num">0,0036</td></tr><tr><td><code>04b</code></td><td>Top · Nested Loops · Index Seek · Key Lookup</td><td class="num">COMPARE_DETAIL 3.157</td><td class="num">4</td><td class="num">16</td><td class="num">50 / 50</td><td class="num">2,0162</td></tr></tbody></table></div><!--/metrics--><div class="pair pair-stack"><section class="variant" id="v-04c"><h4 class="v-t"><code>04c</code> · thêm ORG_TRANS_AMOUNT: optimizer chọn scan có thứ tự</h4><pre><code class="language-sql">SELECT TOP 50 @a = DETAIL_ID, @b = TRANS_STATUS, @c = REVERT_STATUS,
-       @v = VPB_DETAIL_ID, @m = MERCHANT_DETAIL_ID, @amt = ORG_TRANS_AMOUNT
+<!--/svg--></div><figcaption>Actual plan 04b — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 3.157 · CPU 4 ms · elapsed 16 ms · cost 2,0162 · Index Seek: ước 619 / thực 1.024 dòng</p><p class="v-note">Index chỉ có COMPARE_ID không biết trạng thái: đọc từng dòng của lần 760 và lookup để xem trạng thái tới khi đủ 50 dòng '03' — 1.024 lookup, 3.157 reads.</p></section></div><p class="step">So sánh 04a ↔ 04b</p><!--metrics:04a,04b--><div class="table-wrap"><table class="metrics"><thead><tr><th>Demo</th><th>Toán tử chính (từ gốc plan)</th><th>Logical reads</th><th>CPU ms</th><th>Elapsed ms</th><th>Dòng ước / thực</th><th>Cost ước tính</th></tr></thead><tbody><tr><td><code>04a</code></td><td>Top · Index Seek</td><td class="num">COMPARE_DETAIL 3</td><td class="num">1</td><td class="num">0</td><td class="num">50 / 50</td><td class="num">0,0036</td></tr><tr><td><code>04b</code></td><td>Top · Nested Loops · Index Seek · Key Lookup</td><td class="num">COMPARE_DETAIL 3.157</td><td class="num">4</td><td class="num">16</td><td class="num">50 / 50</td><td class="num">2,0162</td></tr></tbody></table></div><!--/metrics--><div class="pair pair-stack"><section class="variant" id="v-04c"><h4 class="v-t"><code>04c</code> · thêm ORG_TRANS_AMOUNT: optimizer chọn scan có thứ tự</h4><pre><code class="language-sql">SELECT TOP 50 DETAIL_ID, TRANS_STATUS, REVERT_STATUS, VPB_DETAIL_ID,
+       MERCHANT_DETAIL_ID, ORG_TRANS_AMOUNT
 FROM recon.TRANSACTION_COMPARE_DETAIL
 WHERE COMPARE_ID = 760 AND RECONCILIATION_STATUS = &#x27;03&#x27;
 ORDER BY DETAIL_ID;</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-04c.svg-->
@@ -1653,8 +1653,8 @@ ORDER BY DETAIL_ID;</code></pre><figure class="v-plan"><div class="canvas"><!--s
 <text class="pv-t pv-mono" x="332" y="96">lọc: COMPARE_ID=760 AND RE…</text>
 </g>
 </svg>
-<!--/svg--></div><figcaption>Actual plan 04c — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 4.205 · CPU 28 ms · elapsed 33 ms · cost 0,0283 · Clustered Index Scan: ước 50 / thực 50 dòng</p><p class="v-note">Chỉ thêm ORG_TRANS_AMOUNT (ngoài INCLUDE) — index không còn covering, optimizer <b>tự chọn</b> scan clustered theo DETAIL_ID tới khi đủ 50 dòng khớp: 4.205 reads. Lý do là <b>row goal</b> (Phần 2): với TOP 50 nó giả định dòng khớp rải đều nên scan một đoạn ngắn là đủ; nhưng lần 760 nằm ở cuối bảng.</p></section><section class="variant" id="v-04d"><h4 class="v-t"><code>04d</code> · thêm ORG_TRANS_AMOUNT, ép IX_COMPARE_STATUS_PAGE</h4><pre><code class="language-sql">SELECT TOP 50 @a = DETAIL_ID, @b = TRANS_STATUS, @c = REVERT_STATUS,
-       @v = VPB_DETAIL_ID, @m = MERCHANT_DETAIL_ID, @amt = ORG_TRANS_AMOUNT
+<!--/svg--></div><figcaption>Actual plan 04c — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 4.205 · CPU 28 ms · elapsed 33 ms · cost 0,0283 · Clustered Index Scan: ước 50 / thực 50 dòng</p><p class="v-note">Chỉ thêm ORG_TRANS_AMOUNT (ngoài INCLUDE) — index không còn covering, optimizer <b>tự chọn</b> scan clustered theo DETAIL_ID tới khi đủ 50 dòng khớp: 4.205 reads. Lý do là <b>row goal</b> (Phần 2): với TOP 50 nó giả định dòng khớp rải đều nên scan một đoạn ngắn là đủ; nhưng lần 760 nằm ở cuối bảng.</p></section><section class="variant" id="v-04d"><h4 class="v-t"><code>04d</code> · thêm ORG_TRANS_AMOUNT, ép IX_COMPARE_STATUS_PAGE</h4><pre><code class="language-sql">SELECT TOP 50 DETAIL_ID, TRANS_STATUS, REVERT_STATUS, VPB_DETAIL_ID,
+       MERCHANT_DETAIL_ID, ORG_TRANS_AMOUNT
 FROM recon.TRANSACTION_COMPARE_DETAIL WITH (INDEX(IX_COMPARE_STATUS_PAGE))
 WHERE COMPARE_ID = 760 AND RECONCILIATION_STATUS = &#x27;03&#x27;
 ORDER BY DETAIL_ID;</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-04d.svg-->
@@ -1787,7 +1787,7 @@ ORDER BY DETAIL_ID;</code></pre><figure class="v-plan"><div class="canvas"><!--s
 <text class="c-t c-s" x="32" y="266" text-anchor="start">RID Lookup trên heap 1.007 reads (≈1 page/dòng) — ít reads hơn Key Lookup.</text>
 <text class="c-t c-s" x="32" y="284" text-anchor="start">Cái giá của heap ở chỗ khác: không có thứ tự nên mọi range/ORDER BY phải sort; UPDATE làm dòng to ra để lại forwarding pointer.</text>
 </svg>
-<!--/svg--></div><figcaption>Heap + RID: pointer là địa chỉ vật lý nên RID Lookup đọc thẳng 1 page.</figcaption></figure><div class="demo"><p class="step">Mục tiêu</p><p>1.000 dòng của lần đối soát 922, cần ORG_TRANS_AMOUNT: bảng có clustered (Key Lookup) vs bản sao heap <code>lab.cmp_heap</code> (RID Lookup), cùng index trên COMPARE_ID.</p><p class="step">Khai báo dùng chung cho các câu dưới</p><pre><code class="language-sql">DECLARE @amt DECIMAL(18,5);</code></pre><div class="pair pair-stack"><section class="variant" id="v-04e"><h4 class="v-t"><code>04e</code> · bảng clustered: 1.000 Key Lookup</h4><pre><code class="language-sql">SELECT @amt = MAX(ORG_TRANS_AMOUNT)
+<!--/svg--></div><figcaption>Heap + RID: pointer là địa chỉ vật lý nên RID Lookup đọc thẳng 1 page.</figcaption></figure><div class="demo"><p class="step">Mục tiêu</p><p>1.000 dòng của lần đối soát 922, cần ORG_TRANS_AMOUNT: bảng có clustered (Key Lookup) vs bản sao heap <code>lab.cmp_heap</code> (RID Lookup), cùng index trên COMPARE_ID.</p><p class="step">Khai báo dùng chung cho các câu dưới</p><pre><code class="language-sql">DECLARE @amt DECIMAL(18,5);</code></pre><div class="pair pair-stack"><section class="variant" id="v-04e"><h4 class="v-t"><code>04e</code> · bảng clustered: 1.000 Key Lookup</h4><pre><code class="language-sql">SELECT MAX(ORG_TRANS_AMOUNT)
 FROM recon.TRANSACTION_COMPARE_DETAIL WITH (INDEX(IX_CMP_DETAIL_COMPARE))
 WHERE COMPARE_ID = 922;</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-04e.svg-->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 844 249" width="844" height="249" role="img" aria-label="Execution plan 04e" class="plan-svg">
@@ -1857,7 +1857,7 @@ WHERE COMPARE_ID = 922;</code></pre><figure class="v-plan"><div class="canvas"><
 <text class="pv-t pv-mono" x="640" y="231">chạy 1.000 lần</text>
 </g>
 </svg>
-<!--/svg--></div><figcaption>Actual plan 04e — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 3.078 · CPU 1 ms · elapsed 2 ms · cost 3,2306 · Index Seek: ước 1.000 / thực 1.000 dòng</p><p class="v-note">Key Lookup chỉ có giá trị DETAIL_ID nên đi lại B-tree clustered (~3 page/dòng): 3.078 reads.</p></section><section class="variant" id="v-04f"><h4 class="v-t"><code>04f</code> · heap: 1.000 RID Lookup</h4><pre><code class="language-sql">SELECT @amt = MAX(ORG_TRANS_AMOUNT)
+<!--/svg--></div><figcaption>Actual plan 04e — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 3.078 · CPU 1 ms · elapsed 2 ms · cost 3,2306 · Index Seek: ước 1.000 / thực 1.000 dòng</p><p class="v-note">Key Lookup chỉ có giá trị DETAIL_ID nên đi lại B-tree clustered (~3 page/dòng): 3.078 reads.</p></section><section class="variant" id="v-04f"><h4 class="v-t"><code>04f</code> · heap: 1.000 RID Lookup</h4><pre><code class="language-sql">SELECT MAX(ORG_TRANS_AMOUNT)
 FROM lab.cmp_heap WITH (INDEX(lab_ix_heap_compare))
 WHERE COMPARE_ID = 922;</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-04f.svg-->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1152 249" width="1152" height="249" role="img" aria-label="Execution plan 04f" class="plan-svg">
@@ -2010,7 +2010,7 @@ WHERE COMPARE_ID = 922;</code></pre><figure class="v-plan"><div class="canvas"><
 </svg>
 <!--/svg--></div><figcaption>Cùng index trên trạng thái: giá trị phổ biến → scan; giá trị hiếm → seek + lookup.</figcaption></figure><div class="demo"><p class="step">Mục tiêu</p><p>Tổng tiền theo từng trạng thái, và theo một mã giao dịch (index lab <code>lab_ix_status</code> trên RECONCILIATION_STATUS).</p><p class="step">Khai báo dùng chung cho các câu dưới</p><pre><code class="language-sql">CREATE INDEX lab_ix_status ON recon.TRANSACTION_COMPARE_DETAIL (RECONCILIATION_STATUS);
 DECLARE @amt DECIMAL(18,5);
-DECLARE @ft VARCHAR(200) = (SELECT ORG_FT FROM recon.TRANSACTION_COMPARE_DETAIL WHERE DETAIL_ID = 1000);</code></pre><div class="pair pair-stack"><section class="variant" id="v-05a"><h4 class="v-t"><code>05a</code> · STATUS = '00' (93,6 %): scan</h4><pre><code class="language-sql">SELECT @amt = SUM(ORG_TRANS_AMOUNT)
+DECLARE @ft VARCHAR(200) = (SELECT ORG_FT FROM recon.TRANSACTION_COMPARE_DETAIL WHERE DETAIL_ID = 1000);</code></pre><div class="pair pair-stack"><section class="variant" id="v-05a"><h4 class="v-t"><code>05a</code> · STATUS = '00' (93,6 %): scan</h4><pre><code class="language-sql">SELECT SUM(ORG_TRANS_AMOUNT)
 FROM recon.TRANSACTION_COMPARE_DETAIL
 WHERE RECONCILIATION_STATUS = &#x27;00&#x27;
 OPTION (MAXDOP 1);</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-05a.svg-->
@@ -2079,7 +2079,7 @@ OPTION (MAXDOP 1);</code></pre><figure class="v-plan"><div class="canvas"><!--sv
 <text class="pv-t pv-mono" x="948" y="117">lọc: RECONCILIATION_STATUS…</text>
 </g>
 </svg>
-<!--/svg--></div><figcaption>Actual plan 05a — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 25.770 · CPU 101 ms · elapsed 134 ms · cost 20,0667 · Clustered Index Scan: ước 580.201 / thực 580.201 dòng</p><p class="v-note">'00' = 580.201 dòng (93,6 %): optimizer bỏ index, scan 25.770 reads.</p></section><section class="variant" id="v-05a2"><h4 class="v-t"><code>05a2</code> · STATUS = '00', ép index: 580.201 lookup</h4><pre><code class="language-sql">SELECT @amt = SUM(ORG_TRANS_AMOUNT)
+<!--/svg--></div><figcaption>Actual plan 05a — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 25.770 · CPU 101 ms · elapsed 134 ms · cost 20,0667 · Clustered Index Scan: ước 580.201 / thực 580.201 dòng</p><p class="v-note">'00' = 580.201 dòng (93,6 %): optimizer bỏ index, scan 25.770 reads.</p></section><section class="variant" id="v-05a2"><h4 class="v-t"><code>05a2</code> · STATUS = '00', ép index: 580.201 lookup</h4><pre><code class="language-sql">SELECT SUM(ORG_TRANS_AMOUNT)
 FROM recon.TRANSACTION_COMPARE_DETAIL WITH (INDEX(lab_ix_status))
 WHERE RECONCILIATION_STATUS = &#x27;00&#x27;
 OPTION (MAXDOP 1);</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-05a2.svg-->
@@ -2172,7 +2172,7 @@ OPTION (MAXDOP 1);</code></pre><figure class="v-plan"><div class="canvas"><!--sv
 <text class="pv-t pv-mono" x="1256" y="231">chạy 580.201 lần</text>
 </g>
 </svg>
-<!--/svg--></div><figcaption>Actual plan 05a2 — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 1.778.318 · CPU 514 ms · elapsed 602 ms · cost 171,2100 · Index Seek: ước 580.201 / thực 580.201 dòng</p><p class="v-note">Ép dùng index: 580.201 Key Lookup = 1.778.318 reads, gấp ~69 lần scan.</p></section></div><p class="step">So sánh 05a ↔ 05a2</p><!--metrics:05a,05a2--><div class="table-wrap"><table class="metrics"><thead><tr><th>Demo</th><th>Toán tử chính (từ gốc plan)</th><th>Logical reads</th><th>CPU ms</th><th>Elapsed ms</th><th>Dòng ước / thực</th><th>Cost ước tính</th></tr></thead><tbody><tr><td><code>05a</code></td><td>Hash Match · Clustered Index Scan</td><td class="num">COMPARE_DETAIL 25.770</td><td class="num">101</td><td class="num">134</td><td class="num">580.201 / 580.201</td><td class="num">20,0667</td></tr><tr><td><code>05a2</code></td><td>Hash Match · Nested Loops · Index Seek · Key Lookup</td><td class="num">COMPARE_DETAIL 1.778.318</td><td class="num">514</td><td class="num">602</td><td class="num">580.201 / 580.201</td><td class="num">171,2100</td></tr></tbody></table></div><!--/metrics--><section class="variant" id="v-05b"><h4 class="v-t"><code>05b</code> · STATUS = '01' (0,55 %): seek + lookup</h4><pre><code class="language-sql">SELECT @amt = SUM(ORG_TRANS_AMOUNT)
+<!--/svg--></div><figcaption>Actual plan 05a2 — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 1.778.318 · CPU 514 ms · elapsed 602 ms · cost 171,2100 · Index Seek: ước 580.201 / thực 580.201 dòng</p><p class="v-note">Ép dùng index: 580.201 Key Lookup = 1.778.318 reads, gấp ~69 lần scan.</p></section></div><p class="step">So sánh 05a ↔ 05a2</p><!--metrics:05a,05a2--><div class="table-wrap"><table class="metrics"><thead><tr><th>Demo</th><th>Toán tử chính (từ gốc plan)</th><th>Logical reads</th><th>CPU ms</th><th>Elapsed ms</th><th>Dòng ước / thực</th><th>Cost ước tính</th></tr></thead><tbody><tr><td><code>05a</code></td><td>Hash Match · Clustered Index Scan</td><td class="num">COMPARE_DETAIL 25.770</td><td class="num">101</td><td class="num">134</td><td class="num">580.201 / 580.201</td><td class="num">20,0667</td></tr><tr><td><code>05a2</code></td><td>Hash Match · Nested Loops · Index Seek · Key Lookup</td><td class="num">COMPARE_DETAIL 1.778.318</td><td class="num">514</td><td class="num">602</td><td class="num">580.201 / 580.201</td><td class="num">171,2100</td></tr></tbody></table></div><!--/metrics--><section class="variant" id="v-05b"><h4 class="v-t"><code>05b</code> · STATUS = '01' (0,55 %): seek + lookup</h4><pre><code class="language-sql">SELECT SUM(ORG_TRANS_AMOUNT)
 FROM recon.TRANSACTION_COMPARE_DETAIL
 WHERE RECONCILIATION_STATUS = &#x27;01&#x27;
 OPTION (MAXDOP 1);</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-05b.svg-->
@@ -2265,7 +2265,7 @@ OPTION (MAXDOP 1);</code></pre><figure class="v-plan"><div class="canvas"><!--sv
 <text class="pv-t pv-mono" x="1256" y="231">chạy 3.401 lần</text>
 </g>
 </svg>
-<!--/svg--></div><figcaption>Actual plan 05b — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 10.436 · CPU 5 ms · elapsed 6 ms · cost 10,5192 · Index Seek: ước 3.401 / thực 3.401 dòng</p><p class="v-note">'01' = 3.401 dòng, dưới tipping point: seek + lookup 10.436 reads.</p></section><section class="variant" id="v-05e"><h4 class="v-t"><code>05e</code> · STATUS = '03' (5,3 %): scan</h4><pre><code class="language-sql">SELECT @amt = SUM(ORG_TRANS_AMOUNT)
+<!--/svg--></div><figcaption>Actual plan 05b — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 10.436 · CPU 5 ms · elapsed 6 ms · cost 10,5192 · Index Seek: ước 3.401 / thực 3.401 dòng</p><p class="v-note">'01' = 3.401 dòng, dưới tipping point: seek + lookup 10.436 reads.</p></section><section class="variant" id="v-05e"><h4 class="v-t"><code>05e</code> · STATUS = '03' (5,3 %): scan</h4><pre><code class="language-sql">SELECT SUM(ORG_TRANS_AMOUNT)
 FROM recon.TRANSACTION_COMPARE_DETAIL
 WHERE RECONCILIATION_STATUS = &#x27;03&#x27;
 OPTION (MAXDOP 1);</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-05e.svg-->
@@ -2334,7 +2334,7 @@ OPTION (MAXDOP 1);</code></pre><figure class="v-plan"><div class="canvas"><!--sv
 <text class="pv-t pv-mono" x="948" y="117">lọc: RECONCILIATION_STATUS…</text>
 </g>
 </svg>
-<!--/svg--></div><figcaption>Actual plan 05e — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 25.770 · CPU 72 ms · elapsed 84 ms · cost 20,0486 · Clustered Index Scan: ước 33.001 / thực 33.001 dòng</p><p class="v-note">'03' = 33.001 dòng, quá tipping point: scan 25.770 reads.</p></section><section class="variant" id="v-05c"><h4 class="v-t"><code>05c</code> · ORG_FT = @ft: 1 dòng</h4><pre><code class="language-sql">SELECT @amt = SUM(ORG_TRANS_AMOUNT)
+<!--/svg--></div><figcaption>Actual plan 05e — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 25.770 · CPU 72 ms · elapsed 84 ms · cost 20,0486 · Clustered Index Scan: ước 33.001 / thực 33.001 dòng</p><p class="v-note">'03' = 33.001 dòng, quá tipping point: scan 25.770 reads.</p></section><section class="variant" id="v-05c"><h4 class="v-t"><code>05c</code> · ORG_FT = @ft: 1 dòng</h4><pre><code class="language-sql">SELECT SUM(ORG_TRANS_AMOUNT)
 FROM recon.TRANSACTION_COMPARE_DETAIL
 WHERE ORG_FT = @ft;</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-05c.svg-->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1460 228" width="1460" height="228" role="img" aria-label="Execution plan 05c" class="plan-svg">

@@ -120,11 +120,14 @@ def fmt_sql(sql, width=64):
 
 
 SQL = {}
+DISCARD_VARS = re.compile(r"((?:\bSELECT(?:\s+TOP\s+\d+)?|,)\s*)@\w+\s*=\s*", re.I)
 for _f in sorted(HERE.glob("[01][0-9]_*.sql")):
     for _m in re.finditer(r"PRINT '### (\S+) \|[^\n]*\n(.*?)(?=PRINT '###|\Z)", _f.read_text(), re.S):
         _mm = re.search(r"SET STATISTICS XML ON;\s*\n(.*?)\n\s*SET STATISTICS XML OFF", _m.group(2), re.S)
         if _mm:
-            SQL[_m.group(1)] = _mm.group(1)
+            # lab gán kết quả vào biến (SELECT @a = col) để không tính thời gian trả dòng về client;
+            # trang hiển thị SELECT thường cho dễ đọc — plan giống nhau
+            SQL[_m.group(1)] = DISCARD_VARS.sub(r"\1", _mm.group(1))
 TITLES = __import__("plan2svg").FIGS
 
 
@@ -755,7 +758,7 @@ flow = [("1", "lesson-query-tuning-1-index.html", [("page-8kb", "Page 8 KB: bả
         ("3", "lesson-query-tuning-3-stats.html", [("statistics", "Statistics, sniffing, ngưỡng tự cập nhật"), ("procedure-udf", "Procedure và UDF"), ("checklist", "Checklist tuning")])]
 toc = ('<h2 id="cach-doc" data-extra>Cách đọc</h2><p>Bài đi <b>từ nền lên</b>: một page 8 KB → extent → B-tree → các loại index và cách đọc chúng → optimizer chọn cách đọc nào → statistics khiến nó chọn đúng hay sai. '
        'Mỗi mục chỉ dùng thuật ngữ đã giải thích trước đó. Mỗi demo theo khuôn <b>mục tiêu → câu lệnh → plan → số đo → cơ chế → bài học</b>; '
-       'phần ngoài video gắn nhãn <b>bổ sung</b>. Mọi kết luận theo số đo thật trên mini PC. Cuối mỗi mục có câu hỏi tự kiểm tra (bấm để xem đáp án).</p>'
+       'phần ngoài video gắn nhãn <b>bổ sung</b>. Mọi kết luận theo số đo thật trên mini PC. Câu SQL trong bài là dạng đọc cho dễ; script trong <code>lab/</code> gán kết quả vào biến (<code>SELECT @a = …</code>) để không tính thời gian trả dòng về client, plan như nhau. Cuối mỗi mục có câu hỏi tự kiểm tra (bấm để xem đáp án).</p>'
        + fig("fig-page", "Điểm xuất phát của cả bài: một page 8 KB."))
 toc += '<h2 id="mach-bai" data-extra>Mạch bài</h2>'
 for part, href, items in flow:
