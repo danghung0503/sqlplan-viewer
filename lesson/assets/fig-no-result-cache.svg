@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 360" role="img" aria-labelledby="fig-no-result-cache-t">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 500" role="img" aria-labelledby="fig-no-result-cache-t">
 <title id="fig-no-result-cache-t">SQL Server cache page và plan, không cache kết quả: 5 lần chạy cùng câu, logical reads lần nào cũng 25.770</title>
 <style>
 .c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
@@ -28,7 +28,7 @@
 <marker id="fig-no-result-cache-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
 <marker id="fig-no-result-cache-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
 </defs>
-<rect class="c-bg" width="760" height="360" rx="8"/>
+<rect class="c-bg" width="760" height="500" rx="8"/>
 <text class="c-t c-b" x="16" y="26" text-anchor="start">Trong RAM có gì sau lần chạy đầu?</text>
 <rect class="c-ok" x="16" y="44" width="260" height="58" rx="6"/>
 <text class="c-t c-b" x="28" y="68" text-anchor="start">✓ Buffer pool: page dữ liệu</text>
@@ -43,28 +43,50 @@
 <text class="c-t c-s" x="642" y="26" text-anchor="start">elapsed</text>
 <text class="c-t c-s" x="322" y="62" text-anchor="end">lần 1</text>
 <rect class="c-ok" x="330" y="44" width="300" height="26" rx="3"/>
-<rect class="c-comp" x="330" y="44" width="299.988358556461" height="26" rx="3"/>
-<text class="c-t c-m" x="340" y="62" text-anchor="start">25.770 logical · 25.769 từ đĩa</text>
-<text class="c-t c-b" x="642" y="62" text-anchor="start">281 ms</text>
+<rect class="c-comp" x="330" y="44" width="299.906868451688" height="26" rx="3"/>
+<text class="c-t c-m" x="340" y="62" text-anchor="start">25.770 logical · 25.762 từ đĩa</text>
+<text class="c-t c-b" x="642" y="62" text-anchor="start">295 ms</text>
 <text class="c-t c-s" x="322" y="100" text-anchor="end">lần 2</text>
 <rect class="c-ok" x="330" y="82" width="300" height="26" rx="3"/>
 <text class="c-t c-m" x="340" y="100" text-anchor="start">25.770 logical · 0 từ đĩa</text>
-<text class="c-t c-b" x="642" y="100" text-anchor="start">63 ms</text>
+<text class="c-t c-b" x="642" y="100" text-anchor="start">64 ms</text>
 <text class="c-t c-s" x="322" y="138" text-anchor="end">lần 3</text>
 <rect class="c-ok" x="330" y="120" width="300" height="26" rx="3"/>
 <text class="c-t c-m" x="340" y="138" text-anchor="start">25.770 logical · 0 từ đĩa</text>
-<text class="c-t c-b" x="642" y="138" text-anchor="start">64 ms</text>
+<text class="c-t c-b" x="642" y="138" text-anchor="start">65 ms</text>
 <text class="c-t c-s" x="322" y="176" text-anchor="end">lần 4</text>
 <rect class="c-ok" x="330" y="158" width="300" height="26" rx="3"/>
 <text class="c-t c-m" x="340" y="176" text-anchor="start">25.770 logical · 0 từ đĩa</text>
-<text class="c-t c-b" x="642" y="176" text-anchor="start">64 ms</text>
+<text class="c-t c-b" x="642" y="176" text-anchor="start">68 ms</text>
 <text class="c-t c-s" x="322" y="214" text-anchor="end">lần 5</text>
 <rect class="c-ok" x="330" y="196" width="300" height="26" rx="3"/>
 <text class="c-t c-m" x="340" y="214" text-anchor="start">25.770 logical · 0 từ đĩa</text>
-<text class="c-t c-b" x="642" y="214" text-anchor="start">64 ms</text>
+<text class="c-t c-b" x="642" y="214" text-anchor="start">66 ms</text>
 <text class="c-t c-s" x="330" y="248" text-anchor="start">nhanh hơn từ lần 2 vì page đã ở RAM, không phải vì có sẵn kết quả</text>
 <rect class="c-box" x="16" y="268" width="728" height="76" rx="6"/>
 <text class="c-t c-b" x="28" y="292" text-anchor="start">Lần 2–5 dữ liệu không đổi, vậy mà mỗi lần vẫn chạy lại từ đầu:</text>
 <text class="c-t c-m" x="28" y="314" text-anchor="start">actual plan lần 5: Clustered Index Scan đọc 620.004 dòng, trả 411.983 dòng — y như lần 1</text>
 <text class="c-t c-s" x="28" y="334" text-anchor="start">Nếu có cache kết quả (kể cả loại tự huỷ khi dữ liệu đổi), lần 2–5 đã trả ngay mà không đọc page nào.</text>
+<rect class="c-box" x="16" y="356" width="728" height="132" rx="6"/>
+<text class="c-t c-b" x="28" y="380" text-anchor="start">Phản biện “lần 1 đã cache kết quả nên lần 2 mới nhanh”: làm lạnh lại, làm nóng bằng một câu KHÁC</text>
+<text class="c-t c-m" x="28" y="407" text-anchor="start">15w</text>
+<text class="c-t c-s" x="76" y="407" text-anchor="start">câu khác (MAX DETAIL_ID): nạp page vào RAM</text>
+<rect class="c-comp" x="330" y="394" width="299.802110817942" height="18" rx="3"/>
+<text class="c-t c-m" x="338" y="407" text-anchor="start">25.772 logical · 25.755 từ đĩa</text>
+<text class="c-t c-b" x="744" y="407" text-anchor="end">300 ms</text>
+<text class="c-t c-m" x="28" y="430" text-anchor="start">15x</text>
+<text class="c-t c-s" x="76" y="430" text-anchor="start">câu đích chạy LẦN ĐẦU TIÊN</text>
+<rect class="c-ok" x="330" y="417" width="300" height="18" rx="3"/>
+<text class="c-t c-m" x="338" y="430" text-anchor="start">25.770 logical · 0 từ đĩa</text>
+<text class="c-t c-b" x="744" y="430" text-anchor="end">65 ms</text>
+<text class="c-t c-m" x="28" y="453" text-anchor="start">15k1</text>
+<text class="c-t c-s" x="76" y="453" text-anchor="start">ngưỡng mới, kết quả chưa từng có</text>
+<rect class="c-ok" x="330" y="440" width="300" height="18" rx="3"/>
+<text class="c-t c-m" x="338" y="453" text-anchor="start">25.770 logical · 0 từ đĩa</text>
+<text class="c-t c-b" x="744" y="453" text-anchor="end">63 ms</text>
+<text class="c-t c-m" x="28" y="476" text-anchor="start">15k3</text>
+<text class="c-t c-s" x="76" y="476" text-anchor="start">ngưỡng mới khác, kết quả khác</text>
+<rect class="c-ok" x="330" y="463" width="300" height="18" rx="3"/>
+<text class="c-t c-m" x="338" y="476" text-anchor="start">25.770 logical · 0 từ đĩa</text>
+<text class="c-t c-b" x="744" y="476" text-anchor="end">62 ms</text>
 </svg>

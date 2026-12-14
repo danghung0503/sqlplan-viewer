@@ -383,12 +383,18 @@ p0 += ('<div class="demo"><p class="step">Mục tiêu</p><p>Chứng minh bằng 
        '<p class="step">Câu lệnh (cùng văn bản, cùng tham số, 5 lần)</p>'
        + code("SELECT COUNT(*)\nFROM recon.TRANSACTION_COMPARE_DETAIL\nWHERE ORG_TRANS_AMOUNT >= 100000\nOPTION (MAXDOP 1);")
        + fig("fig-no-result-cache", "Kết quả demo 15: page vào buffer pool sau lần 1, plan được dùng lại, nhưng lần nào cũng đọc đủ 25.770 page để đếm lại.")
-       + metrics("15r1,15r2,15r3,15r4,15r5,15u,15v")
+       + metrics("15r1,15r2,15r3,15r4,15r5,15u,15v,15w,15x,15k1,15k2,15k3")
        + '<p class="step">Bằng chứng</p><ul>'
        f'<li><b>Bằng chứng quyết định — lần 2 đến 5, dữ liệu không đổi, plan vẫn chạy lại từ đầu</b>: mỗi lần {vn(_r1["logical_reads"])} logical reads, '
        f'và actual plan của lần 5 cho thấy Clustered Index Scan đọc {vn(RT("15r5", "Clustered Index Scan", "ActualRowsRead"))} dòng để trả {vn(RT("15r5", "Clustered Index Scan", "ActualRows"))} dòng — y như lần 1. '
        f'Lần 1 có {vn(_r1["physical_reads"] + _r1["read_ahead"])} page đọc từ đĩa ({vn(_r1["read_ahead"])} là read-ahead), từ lần 2 là 0. '
        'Giữa các lần không có gì thay đổi, nên một cache kết quả bất kỳ — kể cả loại tự huỷ khi dữ liệu đổi — đều phải trả lần 2 mà không đọc page nào. Điều đó không xảy ra.</li>'
+       f'<li><b>Phản biện “lần 1 đã cache kết quả nên lần 2 mới nhanh”</b>: demo đưa page ra khỏi RAM lần nữa, rồi làm nóng bằng một câu <i>khác</i> '
+       f'(<code>MAX(DETAIL_ID) … WHERE ORG_TRANS_AMOUNT &lt; 0</code>, 15w: {T("15w")} ms, {vn(_ct("15w")["physical_reads"] + _ct("15w")["read_ahead"])} page từ đĩa). '
+       f'Sau đó câu đích chạy <b>lần đầu tiên</b> (văn bản mới, chưa từng chạy, chưa có plan — không thể có kết quả nào của nó trong cache): '
+       f'15x mất <b>{T("15x")} ms, 0 page từ đĩa</b>, nhanh y như “lần 2” ({T("15r2")} ms). Ba ngưỡng chưa từng dùng, ba kết quả chưa từng có '
+       f'({vn(_txt("15k1", "result"))}, {vn(_txt("15k2", "result"))}, {vn(_txt("15k3", "result"))}) cũng chỉ {T("15k3")}–{T("15k2")} ms. '
+       'Vậy tốc độ “lần 2” đến từ page đã nằm trong RAM — câu nào đọc các page đó cũng được hưởng — chứ không đến từ kết quả của lần 1.</li>'
        f'<li><b>Thứ nằm trong RAM là page và plan</b>: <code>sys.dm_os_buffer_descriptors</code> đếm page của bảng trong buffer pool — {_txt("15p", "buffer_pages")} trước khi chạy, '
        f'{vn(_txt("15r1", "buffer_pages"))} sau lần 1 — gần như toàn bộ clustered index ({vn(int(PK0[3]))} page lá cộng các page tầng trên). '
        f'<code>sys.dm_exec_query_stats</code> cho thấy <b>{_q15["plans"]} plan</b> dùng <b>{_q15["executions"]} lần</b>, tổng {vn(int(_q15["total_logical_reads"]))} logical reads = 5 × {vn(int(_q15["min_logical_reads"]))}, '
@@ -398,6 +404,7 @@ p0 += ('<div class="demo"><p class="step">Mục tiêu</p><p>Chứng minh bằng 
        'Nó chỉ xác nhận kết quả luôn mới; bằng chứng không có cache kết quả là ý thứ nhất.</li></ul>'
        '<p class="step">Bài học</p><p>“Lần 2 nhanh” là nhờ buffer pool (bớt đọc đĩa) và plan cache (bớt compile), không bớt việc đọc page và tính toán. '
        'Vì vậy khi tuning, so <b>logical reads</b> chứ không so elapsed giữa lần chạy lạnh và lần chạy nóng; và một câu đọc 25.770 page thì lần nào cũng tốn 25.770 lượt đọc, dù đã chạy trăm lần.</p></div>')
+p0 += '<div class="source"><b>Tài liệu chính thống</b> (Microsoft Learn): <a href="https://learn.microsoft.com/en-us/sql/relational-databases/memory-management-architecture-guide" target="_blank" rel="noopener">Memory management architecture guide</a> — SQL Server dựng buffer pool trong bộ nhớ để giữ các page đọc từ database, mỗi buffer là một page 8 KB; <a href="https://learn.microsoft.com/en-us/sql/relational-databases/query-processing-architecture-guide#execution-plan-caching-and-reuse" target="_blank" rel="noopener">Execution plan caching and reuse</a> — vùng nhớ lưu execution plan gọi là plan cache, plan được dùng lại để khỏi compile. Microsoft không có câu nào viết thẳng “SQL Server không cache kết quả”; cache kết quả chỉ được mô tả như một tính năng riêng của kho dữ liệu: <a href="https://learn.microsoft.com/en-us/azure/synapse-analytics/sql-data-warehouse/performance-tuning-result-set-caching" target="_blank" rel="noopener">Result set caching</a> của Azure Synapse dedicated SQL pool (bật bằng <code>RESULT_SET_CACHING</code>), và tuỳ chọn này không có trong cú pháp <a href="https://learn.microsoft.com/en-us/sql/t-sql/statements/alter-database-transact-sql-set-options" target="_blank" rel="noopener">ALTER DATABASE SET</a> của SQL Server. Vì vậy bài dùng số đo của demo 15 làm bằng chứng chính, còn tài liệu xác nhận cơ chế.</div>'
 p0 += callout("warn", "Hiểu lầm thường gặp", "<p>“Câu này chạy lần đầu chậm, lần sau nhanh, nên không cần tối ưu.” — Lần sau chỉ hết phần đọc đĩa. "
               f"Mỗi lần vẫn {N('15r2')} logical reads và ~{T('15r2', 'cpu_ms')} ms CPU; 100 request đồng thời là 100 lần như vậy. "
               "Khi buffer pool bị đẩy ra (RAM thiếu, bảng khác chiếm chỗ), lần chạy “nóng” lại thành lần chạy lạnh.</p>")
@@ -802,6 +809,7 @@ p2 += demo("So cùng một phép tổng hợp viết bằng CTE, derived table, 
            "(2) CTE đệ quy xử lý từng dòng qua worktable (16e) — hợp với cây phân cấp nhỏ, không hợp để sinh dãy số hay thay vòng lặp trên dữ liệu lớn. "
            "Nguyên nhân tải cao thường là thứ bên trong CTE (thiếu index, hàm trên cột, scan lớn) chứ không phải từ khoá <code>WITH</code>.",
            setup="DECLARE @a INT, @b BIGINT, @c DECIMAL(38,5);", pairs=[("16a", "16b"), ("16c", "16d"), ("16e", "16f")])
+p2 += '<div class="source"><b>Tài liệu chính thống</b>: <a href="https://learn.microsoft.com/en-us/sql/t-sql/queries/with-common-table-expression-transact-sql" target="_blank" rel="noopener">WITH common_table_expression</a> — CTE là một tập kết quả có tên, chỉ sống trong một câu lệnh; mục Usage guidelines ghi rõ kết quả của CTE <b>không được materialize</b> (đúng với 16a = 16b, 16c đọc gấp đôi). Phần CTE đệ quy: giới hạn <code>MAXRECURSION</code> mặc định 100, 0 là không giới hạn. <a href="https://learn.microsoft.com/en-us/sql/relational-databases/query-processing-architecture-guide#worktables" target="_blank" rel="noopener">Worktables</a> — spool dùng worktable trong tempdb (nguồn của 600.001 reads ở 16e).</div>'
 p2 += quiz([("CTE có được SQL Server lưu kết quả lại để dùng cho lần nhắc tới thứ hai không?", f"Không. Mỗi lần nhắc tới là một lần tính lại: 16c đọc {N('16c')} page, gấp đôi 16a. Muốn tính một lần thì lưu vào #temp."),
             ("Vì sao 16g chỉ đọc 3.713 page dù CTE có SUM(ORG_TRANS_AMOUNT)?", "CTE được inline vào câu ngoài; câu ngoài không dùng cột amt nên optimizer bỏ phép SUM và chọn index hẹp (COMPARE_ID, STATUS, DETAIL_ID).")])
 
@@ -841,7 +849,12 @@ official = [
     ('Display and Save Execution Plans', 'performance/display-and-save-execution-plans', 'Estimated plan không chạy query; actual plan có thông tin lúc thực thi và warnings.', 'Phần 2 · Đọc plan'),
     ('Logical and Physical Showplan Operator Reference', 'showplan-logical-and-physical-operators-reference', 'Ý nghĩa Seek/Scan, Key/RID Lookup, Hash/Stream Aggregate và toán tử trong plan.', 'Phần 2 · Plan, aggregate'),
     ('Joins', 'performance/joins', 'Cơ chế Nested Loops, Hash Match build/probe và Merge Join; lựa chọn phụ thuộc đầu vào.', 'Phần 2 · Join vật lý'),
-    ('WITH common_table_expression', '../t-sql/queries/with-common-table-expression-transact-sql', 'CTE không mặc nhiên materialize; lợi ích demo 12 đến từ GROUP BY trước JOIN.', 'Phần 2 · Correlated vs CTE'),
+    ('Memory management architecture guide', 'memory-management-architecture-guide', 'Buffer pool giữ page 8 KB đọc từ database; đọc page qua buffer cache.', 'Phần 0 · Không cache kết quả (15)'),
+    ('Result set caching (Azure Synapse)', 'https://learn.microsoft.com/en-us/azure/synapse-analytics/sql-data-warehouse/performance-tuning-result-set-caching', 'Cache kết quả là tính năng của Synapse dedicated SQL pool; cú pháp ALTER DATABASE SET của SQL Server không có RESULT_SET_CACHING.', 'Phần 0 · Không cache kết quả (15)'),
+    ('WITH common_table_expression', '../t-sql/queries/with-common-table-expression-transact-sql', 'Kết quả CTE không được materialize; MAXRECURSION mặc định 100. Lợi ích demo 12 đến từ GROUP BY trước JOIN; demo 16 đo chi phí khi dùng 2 lần và khi đệ quy.', 'Phần 2 · CTE (12, 16)'),
+    ('table (Transact-SQL)', '../t-sql/data-types/table-transact-sql', 'Table variable không chỉ nằm trong bộ nhớ, không có statistics, không bị rollback, sống trong batch/proc/function.', 'Phần 3 · #temp vs @table (17)'),
+    ('Table variable deferred compilation', 'performance/intelligent-query-processing-details#table-variable-deferred-compilation', 'Compat ≥ 150 dùng số dòng thật của table variable nhưng không thêm column statistics.', 'Phần 3 · #temp vs @table (17)'),
+    ('tempdb database', 'databases/tempdb-database', 'tempdb chứa temp table, table variable, worktable của spool.', 'Phần 3 · #temp vs @table (17)'),
     ('Statistics', 'statistics/statistics', 'AUTO_CREATE_STATISTICS, AUTO_UPDATE_STATISTICS và ngưỡng động ở compatibility level ≥ 130.', 'Phần 3 · Statistics'),
     ('DBCC SHOW_STATISTICS', '../t-sql/database-console-commands/dbcc-show-statistics-transact-sql', 'Histogram tối đa 200 bước; RANGE_HI_KEY, EQ_ROWS, RANGE_ROWS, AVG_RANGE_ROWS.', 'Phần 3 · Histogram'),
     ('Query Processing Architecture Guide', 'query-processing-architecture-guide', 'Plan cache và parameter sensitivity khi compile stored procedure/query có tham số.', 'Phần 3 · Procedure'),
@@ -962,6 +975,7 @@ p3 += demo("So #t và @t trên cùng dữ liệu: nạp, lọc trạng thái hi�
            setup="CREATE TABLE #t (DETAIL_ID BIGINT PRIMARY KEY, COMPARE_ID BIGINT,\n  RECONCILIATION_STATUS VARCHAR(10), ORG_TRANS_AMOUNT DECIMAL(18,5));\n"
                  "DECLARE @t TABLE (DETAIL_ID BIGINT PRIMARY KEY, COMPARE_ID BIGINT,\n  RECONCILIATION_STATUS VARCHAR(10), ORG_TRANS_AMOUNT DECIMAL(18,5));",
            pairs=[("17a", "17b"), ("17c", "17d"), ("17e", "17f")])
+p3 += '<div class="source"><b>Tài liệu chính thống</b>: <a href="https://learn.microsoft.com/en-us/sql/t-sql/data-types/table-transact-sql" target="_blank" rel="noopener">table (Transact-SQL)</a> — table variable không phải cấu trúc chỉ nằm trong bộ nhớ; không giữ statistics; transaction rollback không ảnh hưởng tới nó; tự dọn khi hết batch, procedure hoặc function; không tạo index riêng sau khi khai báo được (chỉ khai báo inline). <a href="https://learn.microsoft.com/en-us/sql/relational-databases/performance/intelligent-query-processing-details#table-variable-deferred-compilation" target="_blank" rel="noopener">Table variable deferred compilation</a> — từ compat 150, optimizer dùng số dòng thật của table variable thay cho mức đoán 1 dòng, nhưng không thêm column statistics (đúng với ước 787 ở 17d/17f). <a href="https://learn.microsoft.com/en-us/sql/relational-databases/databases/tempdb-database" target="_blank" rel="noopener">tempdb database</a> — tempdb chứa temp table, table variable và worktable của spool.</div>'
 p3 += table(["", "#temp table (<code>#t</code>)", "table variable (<code>@t</code>)", "Bằng chứng trong lab"], [
     ["Nơi lưu", "tempdb", "tempdb", f"17a/17b: {_t17('17a', 'tempdb_pages')} / {_t17('17b', 'tempdb_pages')} page; tên <code>{_v17}</code> trong tempdb.sys.tables"],
     ["Statistics cột", "có, tự tạo khi cần", "không (chỉ index khai báo)", f"17o: stats {_o17['#t']['stats']} / {_o17[_v17]['stats']}"],
@@ -992,12 +1006,22 @@ p3 += quiz([("Thấy elapsed giảm sau khi sửa nhưng logical reads không đ
 
 
 def official_url(path):
+    if path.startswith('https://'):
+        return path
     if path.startswith('../t-sql/'):
         return 'https://learn.microsoft.com/en-us/sql/t-sql/' + path.removeprefix('../t-sql/')
     return 'https://learn.microsoft.com/en-us/sql/relational-databases/' + path
 
 
-rows = [[f'<a href="{official_url(p)}?view=sql-server-ver16" target="_blank" rel="noopener">{n}</a>', s, w] for n, p, s, w in official]
+def _ref_url(p):
+    u = official_url(p)
+    if '/azure/' in u:
+        return u
+    base, _, frag = u.partition('#')
+    return base + '?view=sql-server-ver16' + ('#' + frag if frag else '')
+
+
+rows = [[f'<a href="{_ref_url(p)}" target="_blank" rel="noopener">{n}</a>', s, w] for n, p, s, w in official]
 p3 += h2("tai-lieu-tham-khao", "Tài liệu tham khảo và phạm vi dẫn chứng", extra=True)
 p3 += ('<p>Tài liệu Microsoft xác nhận <i>cơ chế</i>; chúng không xác nhận các con số của lab. Số page, reads, CPU, ước/thực lấy từ <code>lab/results/*.json</code> và <code>lab/out/*.out</code> '
        'của lần chạy trên bản sao dữ liệu đối soát; chạy lại bằng <code>cd tools/sqlplan-viewer/lesson/lab &amp;&amp; ./run_demo.sh all</code> (xem <code>lab/README.md</code>).</p>')

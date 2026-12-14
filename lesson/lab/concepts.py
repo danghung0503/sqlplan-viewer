@@ -843,7 +843,7 @@ def fig_no_result_cache():
     t = lambda r: next(iter(r["tables"].values()))
     txt = lambda lab, key: next(int(x.split("=")[1]) for x in R(lab)["text"] if x.startswith(key + "="))
     q = dict(kv.split("=") for kv in R("15q")["text"][0].split())
-    f = Fig("fig-no-result-cache", 360, "SQL Server cache page và plan, không cache kết quả: 5 lần chạy cùng câu, logical reads lần nào cũng 25.770")
+    f = Fig("fig-no-result-cache", 500, "SQL Server cache page và plan, không cache kết quả: 5 lần chạy cùng câu, logical reads lần nào cũng 25.770")
     f.text(16, 26, "Trong RAM có gì sau lần chạy đầu?", "c-b")
     items = [("c-ok", "Buffer pool: page dữ liệu", f"{vn(txt('15r1', 'buffer_pages'))} page của bảng (trước: {txt('15p', 'buffer_pages')})"),
              ("c-ok", "Plan cache: execution plan", f"{q['plans']} plan, dùng lại {q['executions']} lần"),
@@ -876,6 +876,19 @@ def fig_no_result_cache():
     f.text(28, 292, "Lần 2–5 dữ liệu không đổi, vậy mà mỗi lần vẫn chạy lại từ đầu:", "c-b")
     f.text(28, 314, f"actual plan lần 5: Clustered Index Scan đọc {vn(int(m.group(2)))} dòng, trả {vn(int(m.group(1)))} dòng — y như lần 1", "c-m")
     f.text(28, 334, "Nếu có cache kết quả (kể cả loại tự huỷ khi dữ liệu đổi), lần 2–5 đã trả ngay mà không đọc page nào.", "c-s")
+    f.box(16, 356, 728, 132, "c-box")
+    f.text(28, 380, "Phản biện “lần 1 đã cache kết quả nên lần 2 mới nhanh”: làm lạnh lại, làm nóng bằng một câu KHÁC", "c-b")
+    trial = [("15w", "câu khác (MAX DETAIL_ID): nạp page vào RAM"), ("15x", "câu đích chạy LẦN ĐẦU TIÊN"),
+             ("15k1", "ngưỡng mới, kết quả chưa từng có"), ("15k3", "ngưỡng mới khác, kết quả khác")]
+    for i, (lab, name) in enumerate(trial):
+        y = 392 + i * 23
+        tb = t(R(lab))
+        disk = tb["physical_reads"] + tb["read_ahead"]
+        f.text(28, y + 15, lab, "c-m")
+        f.text(76, y + 15, name, "c-s")
+        f.box(330, y + 2, 300 * (disk / tb["logical_reads"]) if disk else 300, 18, "c-comp" if disk else "c-ok", 3)
+        f.text(338, y + 15, f"{vn(tb['logical_reads'])} logical · {vn(disk)} từ đĩa", "c-m")
+        f.text(744, y + 15, f"{R(lab)['times'][0]['elapsed_ms']} ms", "c-b", "end")
     f.save()
 
 

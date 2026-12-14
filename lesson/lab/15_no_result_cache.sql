@@ -70,3 +70,51 @@ EXEC sys.sp_executesql @sql, N'@n INT OUTPUT', @n OUTPUT;
 SET STATISTICS XML OFF;
 SET STATISTICS IO, TIME OFF;
 PRINT CONCAT('result=', @n);
+
+/* ---- Phản biện: "lần 2 nhanh vì lần 1 đã cache kết quả".
+   Kiểm: đưa page ra khỏi RAM lần nữa, làm nóng page bằng một câu KHÁC (khác văn bản, khác kết quả),
+   rồi chạy câu đích LẦN ĐẦU TIÊN (thẻ NEWID mới: chưa từng chạy, chưa có plan, không thể có kết quả nào trong cache).
+   Thêm 3 câu với ngưỡng chưa từng dùng: mỗi câu một kết quả mới. */
+USE master;
+ALTER DATABASE TUNING_LAB SET OFFLINE WITH ROLLBACK IMMEDIATE;
+ALTER DATABASE TUNING_LAB SET ONLINE;
+USE TUNING_LAB;
+DECLARE @n2 INT, @m2 DECIMAL(38,5), @pages2 INT, @k INT = 1;
+DECLARE @bp2 NVARCHAR(MAX) = N'SELECT @p = COUNT(*) FROM sys.dm_os_buffer_descriptors b
+  JOIN sys.allocation_units au ON au.allocation_unit_id = b.allocation_unit_id
+  JOIN sys.partitions p ON p.hobt_id = au.container_id
+  WHERE b.database_id = DB_ID() AND p.object_id = OBJECT_ID(''recon.TRANSACTION_COMPARE_DETAIL'') AND p.index_id = 1;';
+DECLARE @tag2 NVARCHAR(40) = CONVERT(NVARCHAR(36), NEWID());
+DECLARE @sql2 NVARCHAR(MAX) = N'/* nrc2 ' + @tag2 + N' */ SELECT @n = COUNT(*) FROM recon.TRANSACTION_COMPARE_DETAIL WHERE ORG_TRANS_AMOUNT >= 100000 OPTION (MAXDOP 1);';
+
+PRINT '### 15w | lam nong page bang mot cau KHAC: MAX(DETAIL_ID) cua dong co ORG_TRANS_AMOUNT < 0';
+SET STATISTICS IO, TIME ON;
+SET STATISTICS XML ON;
+SELECT @m2 = MAX(DETAIL_ID) FROM recon.TRANSACTION_COMPARE_DETAIL WITH (INDEX(1)) WHERE ORG_TRANS_AMOUNT < 0 OPTION (MAXDOP 1);
+SET STATISTICS XML OFF;
+SET STATISTICS IO, TIME OFF;
+EXEC sys.sp_executesql @bp2, N'@p INT OUTPUT', @pages2 OUTPUT;
+PRINT CONCAT('buffer_pages=', @pages2);
+
+PRINT '### 15x | cau dich chay LAN DAU TIEN (chua tung chay, chua co plan)';
+SET STATISTICS IO, TIME ON;
+SET STATISTICS XML ON;
+EXEC sys.sp_executesql @sql2, N'@n INT OUTPUT', @n2 OUTPUT;
+SET STATISTICS XML OFF;
+SET STATISTICS IO, TIME OFF;
+PRINT CONCAT('result=', @n2);
+SELECT CONCAT('prior_executions=', COUNT(*)) FROM sys.dm_exec_query_stats qs CROSS APPLY sys.dm_exec_sql_text(qs.sql_handle) t
+WHERE t.text LIKE N'%nrc2 ' + @tag2 + N'%' AND t.text NOT LIKE N'%dm_exec_query_stats%' AND qs.execution_count > 1;
+
+WHILE @k <= 3
+BEGIN
+    PRINT CONCAT('### 15k', @k, ' | nguong chua tung dung: ORG_TRANS_AMOUNT >= ', 100000 + @k * 7);
+    SET @sql2 = CONCAT(N'/* nrc2 ', @tag2, N' k', @k, N' */ SELECT @n = COUNT(*) FROM recon.TRANSACTION_COMPARE_DETAIL WHERE ORG_TRANS_AMOUNT >= ', 100000 + @k * 7, N' OPTION (MAXDOP 1);');
+    SET STATISTICS IO, TIME ON;
+    SET STATISTICS XML ON;
+    EXEC sys.sp_executesql @sql2, N'@n INT OUTPUT', @n2 OUTPUT;
+    SET STATISTICS XML OFF;
+    SET STATISTICS IO, TIME OFF;
+    PRINT CONCAT('result=', @n2);
+    SET @k += 1;
+END
