@@ -943,6 +943,39 @@ def fig_temp_var():
     f.save()
 
 
+def fig_est_error():
+    """Hai chiều lệch ước lượng: ước > thực và ước < thực, mỗi chiều làm hỏng cả cách đọc lẫn memory grant (demo 13, 17, 18)."""
+    p = lambda lab: R(lab)["plans"][0]
+    op = lambda lab, phys: next(o for o in p(lab)["ops"] if o["physical"] == phys)
+    sem = dict(x.split("=") for x in R("18s")["text"][0].split())
+    pool_mb = int(sem["target_kb"]) / 1024
+    g1, u1 = p("18a1")["memory_grant_kb"], p("18a1")["memory_used_kb"]
+    f = Fig("fig-est-error", 452, "Ước lượng sai theo hai chiều: ước quá cao giữ thừa bộ nhớ, ước quá thấp chọn plan lặp và cấp thiếu bộ nhớ", w=860)
+    sel = 'svg[aria-labelledby="fig-est-error-t"]'
+    f.o.append(f"<style>{sel} .c-b{{font-size:15px}}{sel} .c-s{{font-size:13px}}</style>")
+    cols = [(14, "c-comp", "Ước > thực (đánh giá quá cao)", [
+                ("Cách đọc", f"13n: ước {vn(op('13n', 'Clustered Index Scan')['est_rows'])}, thực 4", f"→ scan cả bảng {vn(reads('13n'))} reads (seek chỉ cần ~15)"),
+                ("Memory grant", f"18a1: ước {vn(op('18a1', 'Sort')['est_rows'])}, thực 0 dòng vào Sort", f"→ cấp {vn(g1 / 1024)} MB, dùng {(f'{u1 / 1024:.1f}').replace('.', ',')} MB"),
+                ("Ảnh hưởng", f"bộ nhớ cấp giữ tới hết query, query khác phải chờ", f"pool {vn(pool_mb)} MB ≈ {vn(pool_mb * 1024 / g1)} query như 18a1 cùng lúc"),
+                ("Query này", "không chậm hơn (18a1 ≈ 18b ≈ 70 ms)", "cái giá do query KHÁC trả: wait RESOURCE_SEMAPHORE")]),
+            (438, "c-crash", "Ước < thực (đánh giá quá thấp)", [
+                ("Cách đọc", f"13k: ước {vn(op('13k', 'Index Seek')['est_rows'])}, thực 500.000 (sniffing)", f"→ seek + lookup {vn(reads('13k'))} reads, {el('13k')} ms"),
+                ("Join", f"17f: @t ước {vn(round(op('17f', 'Clustered Index Scan')['est_rows']))}, thực 580.201", f"→ Nested Loops {vn(reads('17f'))} reads, {el('17f')} ms"),
+                ("Memory grant", f"18c: cấp {vn(p('18c')['memory_grant_kb'] / 1024)} MB cho 580.201 dòng", f"→ Sort tràn tempdb: {vn(p('18c')['spill_pages'])} page ghi + đọc lại"),
+                ("Query này", "chính query đó chậm, CPU và I/O tăng", "lỗi thấy được ngay trong plan của nó")])]
+    for x, cls, head, rows in cols:
+        f.box(x, 14, 408, 40, cls, 8)
+        f.text(x + 204, 40, head, "c-b", "middle")
+        for i, (k, a, b) in enumerate(rows):
+            y = 66 + i * 84
+            f.box(x, y, 408, 74, "c-box", 8)
+            f.text(x + 12, y + 22, k, "c-b")
+            f.text(x + 12, y + 44, a, "c-s")
+            f.text(x + 12, y + 64, b, "c-s")
+    f.text(14, 444, "Sửa cả hai chiều cùng một cách: cho optimizer biết giá trị / số dòng thật (RECOMPILE, #temp thay @table, statistics đúng).", "c-s")
+    f.save()
+
+
 def fig_tuning_flow():
     """Cây quyết định khi query chậm (theo sơ đồ anh Hùng gửi 2026-12-14), gắn demo đo thật cho từng nhánh."""
     f = Fig("fig-tuning-flow", 700, "Quy trình tuning: đo, phân loại theo logical reads hoặc CPU time, kiểm ước/thực và waits, sửa một yếu tố, đo lại", w=860)
@@ -1002,7 +1035,7 @@ if __name__ == "__main__":
     F = facts()
     for fn in [fig_page, fig_slot_search, fig_slot_insert, fig_seek_scan, fig_nc_lookup, fig_selectivity, fig_select_star,
                fig_composite, fig_optimizer, fig_sarg, fig_logical_order, fig_joins, fig_aggregate, fig_correlated,
-               fig_proc_udf, fig_checklist, fig_evidence, fig_journey, fig_no_result_cache, fig_cte_cost, fig_temp_var, fig_tuning_flow]:
+               fig_proc_udf, fig_checklist, fig_evidence, fig_journey, fig_no_result_cache, fig_cte_cost, fig_temp_var, fig_est_error, fig_tuning_flow]:
         fn()
     for fn in [fig_slot_delete, fig_page_real, fig_extent, fig_btree, fig_btree_capacity, fig_include, fig_heap_rid]:
         fn(F)

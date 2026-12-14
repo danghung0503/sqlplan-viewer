@@ -52,6 +52,14 @@ def plan_summary(xml_text):
     mg = root.find(".//p:MemoryGrantInfo", NS)
     if mg is not None:
         out["memory_grant_kb"] = int(mg.get("GrantedMemory", 0))
+        out["memory_used_kb"] = int(mg.get("MaxUsedMemory", 0))
+        out["memory_desired_kb"] = int(mg.get("DesiredMemory", 0) or 0)
+        out["memory_grant_feedback"] = mg.get("IsMemoryGrantFeedbackAdjusted", "")
+    spills = root.findall(".//p:SpillToTempDb", NS)
+    if spills:
+        out["spill_levels"] = max(int(x.get("SpillLevel", 0) or 0) for x in spills)
+        det = root.findall(".//p:SortSpillDetails", NS) + root.findall(".//p:HashSpillDetails", NS)
+        out["spill_pages"] = sum(int(x.get("WritesToTempDb", 0) or 0) for x in det)
     if root.find(".//p:MissingIndexes", NS) is not None:
         mi = root.find(".//p:MissingIndexGroup", NS)
         out["missing_index_impact"] = float(mi.get("Impact")) if mi is not None else None

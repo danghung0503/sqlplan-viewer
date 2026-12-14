@@ -1,0 +1,534 @@
+[
+ {
+  "label": "18a1",
+  "desc": "uoc qua cao: bien cuc bo ORG_TRANS_AMOUNT > @big (doan 30 %), Sort theo ORG_FT",
+  "tables": {
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 25770,
+    "physical_reads": 0,
+    "read_ahead": 0
+   },
+   "Worktable": {
+    "scan_count": 0,
+    "logical_reads": 0,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 59,
+    "elapsed_ms": 70
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT @n = MAX(rn) FROM (\n  SELECT ROW_NUMBER() OVER (ORDER BY ORG_FT, ORG_TRANS_AMOUNT) AS rn\n  FROM recon.TRANSACTION_COMPARE_DETAIL WHERE ORG_TRANS_AMOUNT > @big) x\nOPTION (MAXDOP 1)",
+    "est_cost": 35.6658,
+    "est_rows": 1.0,
+    "dop": 0,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Hash Match",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 35.6658,
+      "est_io": 0.0,
+      "est_cpu": 0.0181754
+     },
+     {
+      "id": 1,
+      "physical": "Window Aggregate",
+      "logical": "Window Aggregate",
+      "object": "",
+      "est_rows": 186001.0,
+      "est_execs": 1.0,
+      "actual_rows": 0,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 35.6476,
+      "est_io": 0.0,
+      "est_cpu": 0.00930006
+     },
+     {
+      "id": 2,
+      "physical": "Sort",
+      "logical": "Sort",
+      "object": "",
+      "est_rows": 186001.0,
+      "est_execs": 1.0,
+      "actual_rows": 0,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 35.6383,
+      "est_io": 12.6952,
+      "est_cpu": 2.91431
+     },
+     {
+      "id": 3,
+      "physical": "Clustered Index Scan",
+      "logical": "Clustered Index Scan",
+      "object": "TRANSACTION_COMPARE_DETAIL.PK_TRANSACTION_COMPARE_DETAIL",
+      "est_rows": 186001.0,
+      "est_execs": 1.0,
+      "actual_rows": 0,
+      "actual_execs": 1,
+      "actual_reads": 25770,
+      "subtree_cost": 19.7312,
+      "est_io": 19.0491,
+      "est_cpu": 0.682161
+     }
+    ],
+    "xml_cpu_ms": 68,
+    "xml_elapsed_ms": 68,
+    "memory_grant_kb": 69840,
+    "memory_used_kb": 1480,
+    "memory_desired_kb": 69840,
+    "memory_grant_feedback": "No: First Execution",
+    "missing_index_impact": 48.6028,
+    "file": "plans/18a1.sqlplan"
+   }
+  ],
+  "text": [
+   "rows="
+  ]
+ },
+ {
+  "label": "18a2",
+  "desc": "chay lai dung cau 18a1 (plan cache) -> memory grant feedback",
+  "tables": {
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 25770,
+    "physical_reads": 0,
+    "read_ahead": 0
+   },
+   "Worktable": {
+    "scan_count": 0,
+    "logical_reads": 0,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 57,
+    "elapsed_ms": 68
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT @n = MAX(rn) FROM (\n  SELECT ROW_NUMBER() OVER (ORDER BY ORG_FT, ORG_TRANS_AMOUNT) AS rn\n  FROM recon.TRANSACTION_COMPARE_DETAIL WHERE ORG_TRANS_AMOUNT > @big) x\nOPTION (MAXDOP 1)",
+    "est_cost": 35.6658,
+    "est_rows": 1.0,
+    "dop": 0,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Hash Match",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 35.6658,
+      "est_io": 0.0,
+      "est_cpu": 0.0181754
+     },
+     {
+      "id": 1,
+      "physical": "Window Aggregate",
+      "logical": "Window Aggregate",
+      "object": "",
+      "est_rows": 186001.0,
+      "est_execs": 1.0,
+      "actual_rows": 0,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 35.6476,
+      "est_io": 0.0,
+      "est_cpu": 0.00930006
+     },
+     {
+      "id": 2,
+      "physical": "Sort",
+      "logical": "Sort",
+      "object": "",
+      "est_rows": 186001.0,
+      "est_execs": 1.0,
+      "actual_rows": 0,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 35.6383,
+      "est_io": 12.6952,
+      "est_cpu": 2.91431
+     },
+     {
+      "id": 3,
+      "physical": "Clustered Index Scan",
+      "logical": "Clustered Index Scan",
+      "object": "TRANSACTION_COMPARE_DETAIL.PK_TRANSACTION_COMPARE_DETAIL",
+      "est_rows": 186001.0,
+      "est_execs": 1.0,
+      "actual_rows": 0,
+      "actual_execs": 1,
+      "actual_reads": 25770,
+      "subtree_cost": 19.7312,
+      "est_io": 19.0491,
+      "est_cpu": 0.682161
+     }
+    ],
+    "xml_cpu_ms": 66,
+    "xml_elapsed_ms": 67,
+    "memory_grant_kb": 4256,
+    "memory_used_kb": 1480,
+    "memory_desired_kb": 4256,
+    "memory_grant_feedback": "Yes: Adjusting",
+    "missing_index_impact": 48.6028,
+    "file": "plans/18a2.sqlplan"
+   }
+  ],
+  "text": []
+ },
+ {
+  "label": "18b",
+  "desc": "cung cau + OPTION (RECOMPILE): biet gia tri @big -> uoc dung",
+  "tables": {
+   "TRANSACTION_COMPARE_DETAIL": {
+    "scan_count": 1,
+    "logical_reads": 25770,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 59,
+    "elapsed_ms": 69
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT @n = MAX(rn) FROM (\n  SELECT ROW_NUMBER() OVER (ORDER BY ORG_FT, ORG_TRANS_AMOUNT) AS rn\n  FROM recon.TRANSACTION_COMPARE_DETAIL WHERE ORG_TRANS_AMOUNT > @big) x\nOPTION (MAXDOP 1, RECOMPILE)",
+    "est_cost": 20.0442,
+    "est_rows": 1.0,
+    "dop": 0,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Stream Aggregate",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 20.0442,
+      "est_io": 0.0,
+      "est_cpu": 0.00018021
+     },
+     {
+      "id": 1,
+      "physical": "Sequence Project",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 299.517,
+      "est_execs": 1.0,
+      "actual_rows": 0,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 20.044,
+      "est_io": 0.0,
+      "est_cpu": 2.39614e-05
+     },
+     {
+      "id": 2,
+      "physical": "Segment",
+      "logical": "Segment",
+      "object": "",
+      "est_rows": 299.517,
+      "est_execs": 1.0,
+      "actual_rows": 0,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 20.044,
+      "est_io": 0.0,
+      "est_cpu": 5.99034e-06
+     },
+     {
+      "id": 3,
+      "physical": "Sort",
+      "logical": "Sort",
+      "object": "",
+      "est_rows": 299.517,
+      "est_execs": 1.0,
+      "actual_rows": 0,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 20.044,
+      "est_io": 0.0112613,
+      "est_cpu": 0.00394392
+     },
+     {
+      "id": 4,
+      "physical": "Clustered Index Scan",
+      "logical": "Clustered Index Scan",
+      "object": "TRANSACTION_COMPARE_DETAIL.PK_TRANSACTION_COMPARE_DETAIL",
+      "est_rows": 299.517,
+      "est_execs": 1.0,
+      "actual_rows": 0,
+      "actual_execs": 1,
+      "actual_reads": 25770,
+      "subtree_cost": 19.7312,
+      "est_io": 19.0491,
+      "est_cpu": 0.682161
+     }
+    ],
+    "xml_cpu_ms": 68,
+    "xml_elapsed_ms": 69,
+    "memory_grant_kb": 1024,
+    "memory_used_kb": 0,
+    "memory_desired_kb": 624,
+    "memory_grant_feedback": "No: First Execution",
+    "missing_index_impact": 86.4816,
+    "file": "plans/18b.sqlplan"
+   }
+  ],
+  "text": []
+ },
+ {
+  "label": "18c",
+  "desc": "uoc qua thap: @t, trang thai 00 (uoc ~787, thuc 580.201), Sort theo ORG_FT",
+  "tables": {
+   "Worktable": {
+    "scan_count": 0,
+    "logical_reads": 0,
+    "physical_reads": 0,
+    "read_ahead": 5381
+   },
+   "#A4B2CA5B": {
+    "scan_count": 1,
+    "logical_reads": 4011,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 646,
+    "elapsed_ms": 807
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT @n = MAX(rn) FROM (\n  SELECT ROW_NUMBER() OVER (ORDER BY ORG_FT, ORG_TRANS_AMOUNT) AS rn\n  FROM @t WHERE RECONCILIATION_STATUS = '00') x\nOPTION (MAXDOP 1)",
+    "est_cost": 3.96292,
+    "est_rows": 1.0,
+    "dop": 0,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Stream Aggregate",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 3.96292,
+      "est_io": 0.0,
+      "est_cpu": 0.000472942
+     },
+     {
+      "id": 1,
+      "physical": "Sequence Project",
+      "logical": "Compute Scalar",
+      "object": "",
+      "est_rows": 787.403,
+      "est_execs": 1.0,
+      "actual_rows": 580201,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 3.96244,
+      "est_io": 0.0,
+      "est_cpu": 6.29923e-05
+     },
+     {
+      "id": 2,
+      "physical": "Segment",
+      "logical": "Segment",
+      "object": "",
+      "est_rows": 787.403,
+      "est_execs": 1.0,
+      "actual_rows": 580201,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 3.96238,
+      "est_io": 0.0,
+      "est_cpu": 1.57481e-05
+     },
+     {
+      "id": 3,
+      "physical": "Sort",
+      "logical": "Sort",
+      "object": "",
+      "est_rows": 787.403,
+      "est_execs": 1.0,
+      "actual_rows": 580201,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 3.96236,
+      "est_io": 0.0112613,
+      "est_cpu": 0.011918
+     },
+     {
+      "id": 4,
+      "physical": "Clustered Index Scan",
+      "logical": "Clustered Index Scan",
+      "object": "@t.PK__#A4B2CA5__76047C4432F82765",
+      "est_rows": 787.403,
+      "est_execs": 1.0,
+      "actual_rows": 580201,
+      "actual_execs": 1,
+      "actual_reads": 4011,
+      "subtree_cost": 3.64158,
+      "est_io": 2.95942,
+      "est_cpu": 0.682161
+     }
+    ],
+    "xml_cpu_ms": 790,
+    "xml_elapsed_ms": 806,
+    "memory_grant_kb": 1024,
+    "memory_used_kb": 1024,
+    "memory_desired_kb": 784,
+    "memory_grant_feedback": "No: First Execution",
+    "spill_levels": 2,
+    "spill_pages": 5381,
+    "missing_index_impact": 99.0419,
+    "file": "plans/18c.sqlplan"
+   }
+  ],
+  "text": [
+   "rows=580201"
+  ]
+ },
+ {
+  "label": "18d",
+  "desc": "cung cau voi #t (co statistics) -> uoc dung, cap du",
+  "tables": {
+   "#t__________________________________________________________________________________________________________________00000000001D": {
+    "scan_count": 1,
+    "logical_reads": 4002,
+    "physical_reads": 0,
+    "read_ahead": 0
+   },
+   "Worktable": {
+    "scan_count": 0,
+    "logical_reads": 0,
+    "physical_reads": 0,
+    "read_ahead": 0
+   }
+  },
+  "times": [
+   {
+    "cpu_ms": 581,
+    "elapsed_ms": 680
+   }
+  ],
+  "plans": [
+   {
+    "statement": "SELECT @n = MAX(rn) FROM (\n  SELECT ROW_NUMBER() OVER (ORDER BY ORG_FT, ORG_TRANS_AMOUNT) AS rn\n  FROM #t WHERE RECONCILIATION_STATUS = '00') x\nOPTION (MAXDOP 1)",
+    "est_cost": 55.0197,
+    "est_rows": 1.0,
+    "dop": 0,
+    "ops": [
+     {
+      "id": 0,
+      "physical": "Hash Match",
+      "logical": "Aggregate",
+      "object": "",
+      "est_rows": 1.0,
+      "est_execs": 1.0,
+      "actual_rows": 1,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 55.0197,
+      "est_io": 0.0,
+      "est_cpu": 0.0379604
+     },
+     {
+      "id": 1,
+      "physical": "Window Aggregate",
+      "logical": "Window Aggregate",
+      "object": "",
+      "est_rows": 581700.0,
+      "est_execs": 1.0,
+      "actual_rows": 580201,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 54.9817,
+      "est_io": 0.0,
+      "est_cpu": 0.029085
+     },
+     {
+      "id": 2,
+      "physical": "Sort",
+      "logical": "Sort",
+      "object": "",
+      "est_rows": 581700.0,
+      "est_execs": 1.0,
+      "actual_rows": 580201,
+      "actual_execs": 1,
+      "actual_reads": 0,
+      "subtree_cost": 54.9527,
+      "est_io": 39.7035,
+      "est_cpu": 11.31
+     },
+     {
+      "id": 3,
+      "physical": "Clustered Index Scan",
+      "logical": "Clustered Index Scan",
+      "object": "#t.PK__#t________76047C44BE22742F",
+      "est_rows": 581700.0,
+      "est_execs": 1.0,
+      "actual_rows": 580201,
+      "actual_execs": 1,
+      "actual_reads": 4002,
+      "subtree_cost": 3.64158,
+      "est_io": 2.95942,
+      "est_cpu": 0.682161
+     }
+    ],
+    "xml_cpu_ms": 676,
+    "xml_elapsed_ms": 679,
+    "memory_grant_kb": 123608,
+    "memory_used_kb": 29040,
+    "memory_desired_kb": 123608,
+    "memory_grant_feedback": "No: First Execution",
+    "file": "plans/18d.sqlplan"
+   }
+  ],
+  "text": []
+ },
+ {
+  "label": "18s",
+  "desc": "bo nho danh cho memory grant tren server (resource semaphore, chi doc DMV)",
+  "tables": {},
+  "times": [],
+  "plans": [],
+  "text": [
+   "pool=2 target_kb=745336 total_kb=745336 max_target_kb=1536616 granted_kb=0 grantee=0 waiter=0"
+  ]
+ }
+]

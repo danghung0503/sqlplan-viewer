@@ -964,6 +964,76 @@ DECLARE @amt DECIMAL(18,5);""",
 p3 += ('<p><b>Parameter Sensitive Plan optimization</b> (PSP, SQL Server 2022, compat 160): với điều kiện bằng (=) trên cột phân bố lệch, SQL Server có thể giữ vài biến thể plan '
        'cho cùng một câu, theo khoảng số dòng ước tính. Lab chạy ở compat 160 (plan ghi CE 160) nhưng plan 13k không có phần <code>Dispatcher</code>: PSP không tạo biến thể cho câu này, '
        'plan của 752 vẫn được dùng lại cho 760. Muốn biết PSP có áp dụng hay không, xem <code>Dispatcher</code> / <code>QueryVariantID</code> trong plan.</p>')
+# ---- Hai chiều lệch ước lượng + memory grant (demo 18, 2026-12-14)
+_q18 = """DECLARE @big DECIMAL(18,5) = 999999999999;   -- biến cục bộ: lúc compile không biết giá trị
+SELECT @n = MAX(rn) FROM (
+  SELECT ROW_NUMBER() OVER (ORDER BY ORG_FT, ORG_TRANS_AMOUNT) AS rn
+  FROM recon.TRANSACTION_COMPARE_DETAIL WHERE ORG_TRANS_AMOUNT > @big) x
+OPTION (MAXDOP 1);"""
+SQL["18a1"] = SQL["18a2"] = _q18
+SQL["18b"] = _q18.replace("OPTION (MAXDOP 1);", "OPTION (MAXDOP 1, RECOMPILE);")
+_mg = lambda lab, k: RES[lab]["plans"][0].get(k)
+_mb = lambda kb: vn(kb / 1024, 1)
+_sem = dict(x.split("=") for x in RES["18s"]["text"][0].split())
+_pool_mb = int(_sem["target_kb"]) / 1024
+p3 += h3("uoc-lech", "Hai chiều lệch ước lượng và memory grant")
+p3 += ('<p>Ước lượng sai có hai chiều, và hai chiều hỏng theo hai kiểu khác nhau. Ngoài việc chọn cách đọc (seek hay scan, join nào), '
+       'số dòng ước còn quyết định <b>memory grant</b>: lượng bộ nhớ SQL Server cấp trước cho các toán tử cần chỗ làm việc như <b>Sort</b> và <b>Hash</b> (Hash Match, Hash Join).</p>'
+       '<ul><li><b>Cấp một lần, trước khi chạy.</b> Grant ≈ số dòng ước × kích thước dòng ước. Query nhận đủ grant mới bắt đầu chạy.</li>'
+       '<li><b>Giữ tới hết query.</b> Phần cấp thừa không được trả lại giữa chừng cho query khác dùng.</li>'
+       '<li><b>Không xin thêm được.</b> Thiếu thì Sort/Hash ghi tạm xuống tempdb (<b>spill</b>) rồi đọc lại.</li>'
+       '<li><b>Bộ nhớ cho grant có hạn</b> (resource semaphore; trên mini PC ' + vn(_pool_mb) + ' MB, demo 18s). '
+       'Khi đã cấp hết, query mới — kể cả query nhỏ — phải xếp hàng, chờ với wait type <code>RESOURCE_SEMAPHORE</code>.</li></ul>'
+       '<p>Vì vậy <b>ước quá cao</b> không làm chính query đó chậm, mà chiếm bộ nhớ của các query khác; '
+       '<b>ước quá thấp</b> làm chính query đó chậm: plan lặp quá nhiều lần, hoặc spill xuống tempdb.</p>')
+p3 += fig("fig-est-error", "Hai chiều lệch ước lượng trên dữ liệu đối soát: hậu quả với cách đọc, với memory grant, và ai chịu thiệt.")
+p3 += demo("Cùng một Sort (ROW_NUMBER theo ORG_FT): ước quá cao rồi ước đúng; ước quá thấp rồi ước đúng. Xem memory grant cấp, dùng thật, và spill.",
+           [("18a1", f'Biến cục bộ trong bất đẳng thức: optimizer đoán 30 % bảng = <b>{vn(OP("18a1", "Sort")["est_rows"])}</b> dòng, thực 0. '
+                     f'Grant <b>{_mb(_mg("18a1", "memory_grant_kb"))} MB</b>, dùng {_mb(_mg("18a1", "memory_used_kb"))} MB.'),
+            ("18b", f'OPTION (RECOMPILE): optimizer thấy giá trị @big, ước {vn(OP("18b", "Sort")["est_rows"])} dòng, grant {_mb(_mg("18b", "memory_grant_kb"))} MB. '
+                    f'Thời gian gần như 18a1 ({T("18b")} so với {T("18a1")} ms): chênh lệch chỉ nằm ở bộ nhớ bị giữ.'),
+            ("18c", f'@t không có statistics cột: ước <b>{vn(round(OP("18c", "Sort")["est_rows"]))}</b> dòng trạng thái 00, thực 580.201. '
+                    f'Grant {_mb(_mg("18c", "memory_grant_kb"))} MB → Sort <b>spill</b> mức {_mg("18c", "spill_levels")}, {vn(_mg("18c", "spill_pages"))} page ghi xuống tempdb rồi đọc lại; {T("18c")} ms.'),
+            ("18d", f'Cùng câu trên #t (có statistics): ước {vn(round(OP("18d", "Sort")["est_rows"]))}, grant {_mb(_mg("18d", "memory_grant_kb"))} MB, không spill; {T("18d")} ms.')],
+           f'Ước quá cao: query đó vẫn nhanh, nhưng giữ {_mb(_mg("18a1", "memory_grant_kb"))} MB trong khi chỉ cần ~{_mb(_mg("18b", "memory_grant_kb"))} MB. '
+           f'Với {vn(_pool_mb)} MB cho grant, khoảng {vn(_pool_mb * 1024 / _mg("18a1", "memory_grant_kb"))} query như 18a1 chạy cùng lúc là hết chỗ; query thứ tiếp theo phải chờ. '
+           'Ước quá thấp: chính query đó trả giá bằng spill. Sửa cả hai bằng cách cho optimizer thấy giá trị và số dòng thật.',
+           setup="DECLARE @n BIGINT;",
+           pairs=[("18a1", "18b"), ("18c", "18d")],
+           mech=('<p>Xem trong actual plan: thuộc tính <code>MemoryGrantInfo</code> của node gốc (<code>GrantedMemory</code>, <code>MaxUsedMemory</code>) '
+                 'và cảnh báo vàng trên Sort/Hash (<code>SpillToTempDb</code>, kèm số page ghi tempdb). Grant lớn gấp nhiều lần MaxUsed là dấu hiệu ước quá cao; '
+                 'cảnh báo spill là dấu hiệu ước quá thấp.</p>'))
+p3 += table(["Demo", "Dòng ước → thực (Sort)", "Grant cấp", "Dùng thật", "Spill", "Elapsed"], [
+    [l, f'{vn(round(OP(l, "Sort")["est_rows"]))} → {vn(OP(l, "Sort")["actual_rows"])}', f'{_mb(_mg(l, "memory_grant_kb"))} MB', f'{_mb(_mg(l, "memory_used_kb"))} MB',
+     (f'{vn(_mg(l, "spill_pages"))} page' if _mg(l, "spill_pages") else "–"), f'{T(l)} ms']
+    for l in ("18a1", "18a2", "18b", "18c", "18d")])
+p3 += (f'<p><b>18a2</b> là 18a1 chạy lại đúng text, dùng plan trong cache: plan ghi <code>IsMemoryGrantFeedbackAdjusted = Yes: Adjusting</code> và grant giảm từ '
+       f'{_mb(_mg("18a1", "memory_grant_kb"))} xuống {_mb(_mg("18a2", "memory_grant_kb"))} MB. Đó là <b>memory grant feedback</b> (row mode từ compat 150): SQL Server ghi nhớ lượng bộ nhớ đã dùng '
+       'và chỉnh grant cho lần sau. Nó giúp nhưng không thay được ước lượng đúng: lần chạy đầu vẫn cấp thừa, plan biên dịch lại thì mất phần đã học, '
+       'và query có tham số dao động (lúc nhiều lúc ít dòng) làm feedback tự tắt.</p>'
+       f'<p><b>18d</b> ước đúng số dòng nhưng vẫn cấp {_mb(_mg("18d", "memory_grant_kb"))} MB, dùng {_mb(_mg("18d", "memory_used_kb"))} MB: grant còn nhân với <b>kích thước dòng ước</b>, '
+       'và cột <code>VARCHAR(n)</code> được ước bằng nửa độ dài khai báo. Khai báo cột rộng quá mức cần (VARCHAR(4000), NVARCHAR(MAX)) cũng làm grant phình.</p>')
+p3 += table(["", "Ước > thực (đánh giá quá cao)", "Ước < thực (đánh giá quá thấp)"], [
+    ["Ví dụ trong lab", "13n biến cục bộ (51.667 / 4); 13f giá trị qua JOIN (5.794 / 4); 18a1 (186.001 / 0)",
+     "13k, 14r sniffing (4 / 500.000); 13m (5.794 / 500.000); 17f @t (787 / 580.201); 18c"],
+    ["Cách đọc bị chọn", "scan cả bảng, Hash/Merge Join cho vài dòng", "seek + Key Lookup, Nested Loops lặp hàng trăm nghìn lần"],
+    ["Memory grant", "cấp thừa, giữ suốt query", "cấp thiếu → Sort/Hash spill xuống tempdb"],
+    ["Ai chịu thiệt", "các query khác: chờ <code>RESOURCE_SEMAPHORE</code>, bộ nhớ cho buffer pool bị thu hẹp", "chính query đó: reads, CPU, thời gian tăng"],
+    ["Dấu hiệu trong plan", "Estimated rows ≫ Actual rows; GrantedMemory ≫ MaxUsedMemory", "Estimated rows ≪ Actual rows; cảnh báo spill trên Sort/Hash"],
+    ["Cách sửa", "RECOMPILE / tham số thay biến cục bộ, viết điều kiện SARGable, statistics đúng", "RECOMPILE hoặc tách plan theo giá trị, #temp thay @table, cập nhật statistics"]])
+p3 += ('<div class="source"><b>Tài liệu chính thống</b>: '
+       '<a href="https://learn.microsoft.com/en-us/sql/relational-databases/performance/intelligent-query-processing-memory-grant-feedback" target="_blank" rel="noopener">Memory grant feedback</a> '
+       '(grant thừa ảnh hưởng tính đồng thời, grant thiếu gây spill tốn kém); '
+       '<a href="https://learn.microsoft.com/en-us/sql/relational-databases/system-dynamic-management-views/sys-dm-exec-query-memory-grants-transact-sql" target="_blank" rel="noopener">sys.dm_exec_query_memory_grants</a> '
+       '(query chờ grant có wait <code>RESOURCE_SEMAPHORE</code>); '
+       '<a href="https://learn.microsoft.com/en-us/sql/relational-databases/system-dynamic-management-views/sys-dm-exec-query-resource-semaphores-transact-sql" target="_blank" rel="noopener">sys.dm_exec_query_resource_semaphores</a>; '
+       '<a href="https://learn.microsoft.com/en-us/sql/relational-databases/event-classes/sort-warnings-event-class" target="_blank" rel="noopener">Sort Warnings</a> (sort không vừa bộ nhớ, ghi tạm xuống đĩa).</div>')
+p3 += quiz([("Ước quá cao thì query đó có chậm không? Vậy vì sao vẫn là lỗi?",
+             f"Thường không: 18a1 và 18b cùng ~{T('18b')} ms. Nhưng 18a1 giữ {_mb(_mg('18a1', 'memory_grant_kb'))} MB suốt thời gian chạy; nhiều query như vậy cùng lúc là hết bộ nhớ cho grant, query khác phải chờ RESOURCE_SEMAPHORE."),
+            ("Query đã chạy xong mà chỉ dùng 1 MB, phần thừa có được trả lại sớm không?",
+             "Không trong lúc query đang chạy: grant được cấp trọn từ đầu và giữ tới khi query xong. Đó là lý do grant thừa chặn query khác."),
+            ("Thấy cảnh báo spill trên Sort, nghi chiều ước nào?",
+             "Ước quá thấp: grant tính theo số dòng ước nên không đủ cho số dòng thật (18c: ước 787, thực 580.201).")])
 p3 += h3("auto-update", "Khi nào statistics tự cập nhật — và một bất ngờ", extra=True)
 p3 += (f'<p>Từ compat 130, ngưỡng tự cập nhật = MIN(500 + 20 %·n, √(1000·n)) = <b>24.899</b> thay đổi với n = 620.004 (13g). '
        f'Thử UPDATE 25.000 dòng trong transaction rồi <b>ROLLBACK</b>: dữ liệu không đổi nhưng <code>modification_counter</code> vẫn lên 25.000. Lần compile kế tiếp (13v) thấy vượt ngưỡng → tự cập nhật stats '
@@ -1104,7 +1174,7 @@ flow = [("0", "lesson-query-tuning-0-nen.html", [("cau-hoi-mo-dau", "Vấn đề
          ("sargability", "SARGability của điều kiện lọc"), ("doc-plan", "Phân tích plan của truy vấn thực tế"), ("join-vat-ly", "Thuật toán join vật lý"),
          ("aggregate", "Thuật toán gom nhóm"), ("correlated-cte", "Subquery tương quan và khử tương quan"), ("cte-tai-cao", "Chi phí thực thi của CTE"),
          ("row-goal-napas", "Tình huống: row goal khi phân trang NAPAS")]),
-        ("3", "lesson-query-tuning-3-stats.html", [("statistics", "Statistics, parameter sniffing, ngưỡng tự cập nhật"), ("procedure-udf", "Stored procedure, UDF, ngữ cảnh thực thi"),
+        ("3", "lesson-query-tuning-3-stats.html", [("statistics", "Statistics, parameter sniffing, ngưỡng tự cập nhật"), ("uoc-lech", "Hai chiều lệch ước lượng và memory grant"), ("procedure-udf", "Stored procedure, UDF, ngữ cảnh thực thi"),
          ("temp-table-var", "Temp table và table variable"), ("checklist", "Quy trình chẩn đoán và tối ưu")])]
 toc = ('<h2 id="cach-doc" data-extra>Cách đọc</h2><p>Bài mở bằng <b>Phần 0</b>: một câu SQL đi qua những khối nào và đọc các con số đo ra sao. Sau đó đi <b>từ nền lên</b>: một page 8 KB → extent → B-tree → các loại index và cách đọc chúng → optimizer chọn cách đọc nào → statistics khiến nó chọn đúng hay sai. '
        'Mỗi mục chỉ dùng thuật ngữ đã giải thích trước đó. Mỗi demo theo khuôn <b>mục tiêu → câu lệnh → plan → số đo → cơ chế → bài học</b>; '

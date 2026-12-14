@@ -313,6 +313,8 @@ FIGS = {
     "17d": "@t, STATUS = '01'",
     "17e": "#t, STATUS = '00'",
     "17f": "@t, STATUS = '00'",
+    "18a1": "ước 186.001 dòng, thực 0: cấp 68 MB", "18b": "RECOMPILE: ước đúng, cấp 1 MB",
+    "18c": "@t: ước 787, thực 580.201 → Sort spill", "18d": "#t: ước đúng, không spill",
     "01e": "seek theo PK DETAIL_ID = 1000: 3 page",
     "02a": "WHERE DETAIL_ID = 1000",
     "02b": "lọc ORG_TRANS_DATE một ngày, chưa có index",

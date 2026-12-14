@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 452" role="img" aria-labelledby="fig-est-error-t">
+<title id="fig-est-error-t">Ước lượng sai theo hai chiều: ước quá cao giữ thừa bộ nhớ, ước quá thấp chọn plan lặp và cấp thiếu bộ nhớ</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-est-error-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-est-error-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-est-error-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-est-error-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="860" height="452" rx="8"/>
+<style>svg[aria-labelledby="fig-est-error-t"] .c-b{font-size:15px}svg[aria-labelledby="fig-est-error-t"] .c-s{font-size:13px}</style>
+<rect class="c-comp" x="14" y="14" width="408" height="40" rx="8"/>
+<text class="c-t c-b" x="218" y="40" text-anchor="middle">Ước &gt; thực (đánh giá quá cao)</text>
+<rect class="c-box" x="14" y="66" width="408" height="74" rx="8"/>
+<text class="c-t c-b" x="26" y="88" text-anchor="start">Cách đọc</text>
+<text class="c-t c-s" x="26" y="110" text-anchor="start">13n: ước 51.667, thực 4</text>
+<text class="c-t c-s" x="26" y="130" text-anchor="start">→ scan cả bảng 25.770 reads (seek chỉ cần ~15)</text>
+<rect class="c-box" x="14" y="150" width="408" height="74" rx="8"/>
+<text class="c-t c-b" x="26" y="172" text-anchor="start">Memory grant</text>
+<text class="c-t c-s" x="26" y="194" text-anchor="start">18a1: ước 186.001, thực 0 dòng vào Sort</text>
+<text class="c-t c-s" x="26" y="214" text-anchor="start">→ cấp 68 MB, dùng 1,4 MB</text>
+<rect class="c-box" x="14" y="234" width="408" height="74" rx="8"/>
+<text class="c-t c-b" x="26" y="256" text-anchor="start">Ảnh hưởng</text>
+<text class="c-t c-s" x="26" y="278" text-anchor="start">bộ nhớ cấp giữ tới hết query, query khác phải chờ</text>
+<text class="c-t c-s" x="26" y="298" text-anchor="start">pool 728 MB ≈ 11 query như 18a1 cùng lúc</text>
+<rect class="c-box" x="14" y="318" width="408" height="74" rx="8"/>
+<text class="c-t c-b" x="26" y="340" text-anchor="start">Query này</text>
+<text class="c-t c-s" x="26" y="362" text-anchor="start">không chậm hơn (18a1 ≈ 18b ≈ 70 ms)</text>
+<text class="c-t c-s" x="26" y="382" text-anchor="start">cái giá do query KHÁC trả: wait RESOURCE_SEMAPHORE</text>
+<rect class="c-crash" x="438" y="14" width="408" height="40" rx="8"/>
+<text class="c-t c-b" x="642" y="40" text-anchor="middle">Ước &lt; thực (đánh giá quá thấp)</text>
+<rect class="c-box" x="438" y="66" width="408" height="74" rx="8"/>
+<text class="c-t c-b" x="450" y="88" text-anchor="start">Cách đọc</text>
+<text class="c-t c-s" x="450" y="110" text-anchor="start">13k: ước 4, thực 500.000 (sniffing)</text>
+<text class="c-t c-s" x="450" y="130" text-anchor="start">→ seek + lookup 1.501.368 reads, 689 ms</text>
+<rect class="c-box" x="438" y="150" width="408" height="74" rx="8"/>
+<text class="c-t c-b" x="450" y="172" text-anchor="start">Join</text>
+<text class="c-t c-s" x="450" y="194" text-anchor="start">17f: @t ước 787, thực 580.201</text>
+<text class="c-t c-s" x="450" y="214" text-anchor="start">→ Nested Loops 1.779.959 reads, 666 ms</text>
+<rect class="c-box" x="438" y="234" width="408" height="74" rx="8"/>
+<text class="c-t c-b" x="450" y="256" text-anchor="start">Memory grant</text>
+<text class="c-t c-s" x="450" y="278" text-anchor="start">18c: cấp 1 MB cho 580.201 dòng</text>
+<text class="c-t c-s" x="450" y="298" text-anchor="start">→ Sort tràn tempdb: 5.381 page ghi + đọc lại</text>
+<rect class="c-box" x="438" y="318" width="408" height="74" rx="8"/>
+<text class="c-t c-b" x="450" y="340" text-anchor="start">Query này</text>
+<text class="c-t c-s" x="450" y="362" text-anchor="start">chính query đó chậm, CPU và I/O tăng</text>
+<text class="c-t c-s" x="450" y="382" text-anchor="start">lỗi thấy được ngay trong plan của nó</text>
+<text class="c-t c-s" x="14" y="444" text-anchor="start">Sửa cả hai chiều cùng một cách: cho optimizer biết giá trị / số dòng thật (RECOMPILE, #temp thay @table, statistics đúng).</text>
+</svg>

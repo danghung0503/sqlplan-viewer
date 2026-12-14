@@ -850,7 +850,384 @@ OPTION (RECOMPILE, MAXDOP 1);</code></pre><figure class="v-plan"><div class="can
 <text class="pv-t pv-mono" x="948" y="117">lọc: COMPARE_ID=760</text>
 </g>
 </svg>
-<!--/svg--></div><figcaption>Actual plan 13l — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 25.770 · CPU 63 ms · elapsed 74 ms · cost 20,0627 · Clustered Index Scan: ước 500.000 / thực 500.000 dòng</p><p class="v-note">OPTION (RECOMPILE): plan riêng cho 760 (scan) 25.770 reads, 74 ms.</p></section></div><p class="step">So sánh 13k ↔ 13l</p><!--metrics:13k,13l--><div class="table-wrap"><table class="metrics"><thead><tr><th>Demo</th><th class="num">Logical reads</th><th class="num">CPU (ms)</th><th class="num">Elapsed (ms)</th><th class="num">Dòng ước / thực<span class="m-sub">tại toán tử</span></th><th class="num">Cost ước tính</th><th>Toán tử trong plan</th></tr></thead><tbody><tr><td><code>13k</code></td><td class="num"><b>1.501.368</b><span class="m-sub">COMPARE_DETAIL</span></td><td class="num">587</td><td class="num">689</td><td class="num"><span class="m-bad">4 / 500.000</span><span class="m-sub">Nested Loops</span></td><td class="num">0,0133</td><td class="m-shape">Stream Aggregate · Nested Loops · Index Seek · Key Lookup</td></tr><tr><td><code>13l</code></td><td class="num"><b>25.770</b><span class="m-sub">COMPARE_DETAIL</span></td><td class="num">63</td><td class="num">74</td><td class="num"><span>500.000 / 500.000</span><span class="m-sub">Clustered Index Scan</span></td><td class="num">20,0627</td><td class="m-shape">Hash Match · Clustered Index Scan</td></tr></tbody></table></div><!--/metrics--><p class="step">Bài học</p><p>Dữ liệu lệch (4 vs 500.000 dòng) + plan cache = rủi ro sniffing. Sửa: RECOMPILE cho query hiếm mà lệch, <code>OPTIMIZE FOR</code>, hoặc tách đường cho giá trị lớn. Lab không dùng <code>DBCC FREEPROCCACHE</code> (server dùng chung) — comment NEWID tạo cache entry mới.</p></div><p><b>Parameter Sensitive Plan optimization</b> (PSP, SQL Server 2022, compat 160): với điều kiện bằng (=) trên cột phân bố lệch, SQL Server có thể giữ vài biến thể plan cho cùng một câu, theo khoảng số dòng ước tính. Lab chạy ở compat 160 (plan ghi CE 160) nhưng plan 13k không có phần <code>Dispatcher</code>: PSP không tạo biến thể cho câu này, plan của 752 vẫn được dùng lại cho 760. Muốn biết PSP có áp dụng hay không, xem <code>Dispatcher</code> / <code>QueryVariantID</code> trong plan.</p><h3 id="auto-update" data-extra data-adv>Khi nào statistics tự cập nhật — và một bất ngờ</h3><details class="adv"><summary>Nâng cao — mở để đọc (~2 phút)</summary><p>Từ compat 130, ngưỡng tự cập nhật = MIN(500 + 20 %·n, √(1000·n)) = <b>24.899</b> thay đổi với n = 620.004 (13g). Thử UPDATE 25.000 dòng trong transaction rồi <b>ROLLBACK</b>: dữ liệu không đổi nhưng <code>modification_counter</code> vẫn lên 25.000. Lần compile kế tiếp (13v) thấy vượt ngưỡng → tự cập nhật stats <b>lấy mẫu</b> (48.065 dòng) → histogram còn 11 bước, mất bước 752 → ước tính 752 thành ~787 dòng thay vì 4. <code>UPDATE STATISTICS … WITH FULLSCAN</code> (13w) trả lại ước tính 4. Stats tự tạo trên ORG_TRANS_DATE: lấy mẫu 48.065 dòng, 158 bước; FULLSCAN 11 bước (13u) — số dòng mẫu và số bước đổi theo mỗi lần lấy mẫu.</p><div class="demo"><p class="step">Mục tiêu</p><p>Recompile cùng câu COMPARE_ID = 752 sau ROLLBACK, rồi sau FULLSCAN.</p><p class="step">Khai báo dùng chung cho các câu dưới</p><pre><code class="language-sql">DECLARE @amt DECIMAL(18,5);</code></pre><div class="pair pair-stack"><section class="variant" id="v-13v"><h4 class="v-t"><code>13v</code> · sau ROLLBACK: stats tự cập nhật lấy mẫu</h4><pre><code class="language-sql">SELECT SUM(ORG_TRANS_AMOUNT)
+<!--/svg--></div><figcaption>Actual plan 13l — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 25.770 · CPU 63 ms · elapsed 74 ms · cost 20,0627 · Clustered Index Scan: ước 500.000 / thực 500.000 dòng</p><p class="v-note">OPTION (RECOMPILE): plan riêng cho 760 (scan) 25.770 reads, 74 ms.</p></section></div><p class="step">So sánh 13k ↔ 13l</p><!--metrics:13k,13l--><div class="table-wrap"><table class="metrics"><thead><tr><th>Demo</th><th class="num">Logical reads</th><th class="num">CPU (ms)</th><th class="num">Elapsed (ms)</th><th class="num">Dòng ước / thực<span class="m-sub">tại toán tử</span></th><th class="num">Cost ước tính</th><th>Toán tử trong plan</th></tr></thead><tbody><tr><td><code>13k</code></td><td class="num"><b>1.501.368</b><span class="m-sub">COMPARE_DETAIL</span></td><td class="num">587</td><td class="num">689</td><td class="num"><span class="m-bad">4 / 500.000</span><span class="m-sub">Nested Loops</span></td><td class="num">0,0133</td><td class="m-shape">Stream Aggregate · Nested Loops · Index Seek · Key Lookup</td></tr><tr><td><code>13l</code></td><td class="num"><b>25.770</b><span class="m-sub">COMPARE_DETAIL</span></td><td class="num">63</td><td class="num">74</td><td class="num"><span>500.000 / 500.000</span><span class="m-sub">Clustered Index Scan</span></td><td class="num">20,0627</td><td class="m-shape">Hash Match · Clustered Index Scan</td></tr></tbody></table></div><!--/metrics--><p class="step">Bài học</p><p>Dữ liệu lệch (4 vs 500.000 dòng) + plan cache = rủi ro sniffing. Sửa: RECOMPILE cho query hiếm mà lệch, <code>OPTIMIZE FOR</code>, hoặc tách đường cho giá trị lớn. Lab không dùng <code>DBCC FREEPROCCACHE</code> (server dùng chung) — comment NEWID tạo cache entry mới.</p></div><p><b>Parameter Sensitive Plan optimization</b> (PSP, SQL Server 2022, compat 160): với điều kiện bằng (=) trên cột phân bố lệch, SQL Server có thể giữ vài biến thể plan cho cùng một câu, theo khoảng số dòng ước tính. Lab chạy ở compat 160 (plan ghi CE 160) nhưng plan 13k không có phần <code>Dispatcher</code>: PSP không tạo biến thể cho câu này, plan của 752 vẫn được dùng lại cho 760. Muốn biết PSP có áp dụng hay không, xem <code>Dispatcher</code> / <code>QueryVariantID</code> trong plan.</p><h3 id="uoc-lech">Hai chiều lệch ước lượng và memory grant</h3><p>Ước lượng sai có hai chiều, và hai chiều hỏng theo hai kiểu khác nhau. Ngoài việc chọn cách đọc (seek hay scan, join nào), số dòng ước còn quyết định <b>memory grant</b>: lượng bộ nhớ SQL Server cấp trước cho các toán tử cần chỗ làm việc như <b>Sort</b> và <b>Hash</b> (Hash Match, Hash Join).</p><ul><li><b>Cấp một lần, trước khi chạy.</b> Grant ≈ số dòng ước × kích thước dòng ước. Query nhận đủ grant mới bắt đầu chạy.</li><li><b>Giữ tới hết query.</b> Phần cấp thừa không được trả lại giữa chừng cho query khác dùng.</li><li><b>Không xin thêm được.</b> Thiếu thì Sort/Hash ghi tạm xuống tempdb (<b>spill</b>) rồi đọc lại.</li><li><b>Bộ nhớ cho grant có hạn</b> (resource semaphore; trên mini PC 728 MB, demo 18s). Khi đã cấp hết, query mới — kể cả query nhỏ — phải xếp hàng, chờ với wait type <code>RESOURCE_SEMAPHORE</code>.</li></ul><p>Vì vậy <b>ước quá cao</b> không làm chính query đó chậm, mà chiếm bộ nhớ của các query khác; <b>ước quá thấp</b> làm chính query đó chậm: plan lặp quá nhiều lần, hoặc spill xuống tempdb.</p><figure><div class="canvas"><!--svg:assets/fig-est-error.svg-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 452" role="img" aria-labelledby="fig-est-error-t">
+<title id="fig-est-error-t">Ước lượng sai theo hai chiều: ước quá cao giữ thừa bộ nhớ, ước quá thấp chọn plan lặp và cấp thiếu bộ nhớ</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-est-error-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-est-error-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-est-error-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-est-error-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="860" height="452" rx="8"/>
+<style>svg[aria-labelledby="fig-est-error-t"] .c-b{font-size:15px}svg[aria-labelledby="fig-est-error-t"] .c-s{font-size:13px}</style>
+<rect class="c-comp" x="14" y="14" width="408" height="40" rx="8"/>
+<text class="c-t c-b" x="218" y="40" text-anchor="middle">Ước &gt; thực (đánh giá quá cao)</text>
+<rect class="c-box" x="14" y="66" width="408" height="74" rx="8"/>
+<text class="c-t c-b" x="26" y="88" text-anchor="start">Cách đọc</text>
+<text class="c-t c-s" x="26" y="110" text-anchor="start">13n: ước 51.667, thực 4</text>
+<text class="c-t c-s" x="26" y="130" text-anchor="start">→ scan cả bảng 25.770 reads (seek chỉ cần ~15)</text>
+<rect class="c-box" x="14" y="150" width="408" height="74" rx="8"/>
+<text class="c-t c-b" x="26" y="172" text-anchor="start">Memory grant</text>
+<text class="c-t c-s" x="26" y="194" text-anchor="start">18a1: ước 186.001, thực 0 dòng vào Sort</text>
+<text class="c-t c-s" x="26" y="214" text-anchor="start">→ cấp 68 MB, dùng 1,4 MB</text>
+<rect class="c-box" x="14" y="234" width="408" height="74" rx="8"/>
+<text class="c-t c-b" x="26" y="256" text-anchor="start">Ảnh hưởng</text>
+<text class="c-t c-s" x="26" y="278" text-anchor="start">bộ nhớ cấp giữ tới hết query, query khác phải chờ</text>
+<text class="c-t c-s" x="26" y="298" text-anchor="start">pool 728 MB ≈ 11 query như 18a1 cùng lúc</text>
+<rect class="c-box" x="14" y="318" width="408" height="74" rx="8"/>
+<text class="c-t c-b" x="26" y="340" text-anchor="start">Query này</text>
+<text class="c-t c-s" x="26" y="362" text-anchor="start">không chậm hơn (18a1 ≈ 18b ≈ 70 ms)</text>
+<text class="c-t c-s" x="26" y="382" text-anchor="start">cái giá do query KHÁC trả: wait RESOURCE_SEMAPHORE</text>
+<rect class="c-crash" x="438" y="14" width="408" height="40" rx="8"/>
+<text class="c-t c-b" x="642" y="40" text-anchor="middle">Ước &lt; thực (đánh giá quá thấp)</text>
+<rect class="c-box" x="438" y="66" width="408" height="74" rx="8"/>
+<text class="c-t c-b" x="450" y="88" text-anchor="start">Cách đọc</text>
+<text class="c-t c-s" x="450" y="110" text-anchor="start">13k: ước 4, thực 500.000 (sniffing)</text>
+<text class="c-t c-s" x="450" y="130" text-anchor="start">→ seek + lookup 1.501.368 reads, 689 ms</text>
+<rect class="c-box" x="438" y="150" width="408" height="74" rx="8"/>
+<text class="c-t c-b" x="450" y="172" text-anchor="start">Join</text>
+<text class="c-t c-s" x="450" y="194" text-anchor="start">17f: @t ước 787, thực 580.201</text>
+<text class="c-t c-s" x="450" y="214" text-anchor="start">→ Nested Loops 1.779.959 reads, 666 ms</text>
+<rect class="c-box" x="438" y="234" width="408" height="74" rx="8"/>
+<text class="c-t c-b" x="450" y="256" text-anchor="start">Memory grant</text>
+<text class="c-t c-s" x="450" y="278" text-anchor="start">18c: cấp 1 MB cho 580.201 dòng</text>
+<text class="c-t c-s" x="450" y="298" text-anchor="start">→ Sort tràn tempdb: 5.381 page ghi + đọc lại</text>
+<rect class="c-box" x="438" y="318" width="408" height="74" rx="8"/>
+<text class="c-t c-b" x="450" y="340" text-anchor="start">Query này</text>
+<text class="c-t c-s" x="450" y="362" text-anchor="start">chính query đó chậm, CPU và I/O tăng</text>
+<text class="c-t c-s" x="450" y="382" text-anchor="start">lỗi thấy được ngay trong plan của nó</text>
+<text class="c-t c-s" x="14" y="444" text-anchor="start">Sửa cả hai chiều cùng một cách: cho optimizer biết giá trị / số dòng thật (RECOMPILE, #temp thay @table, statistics đúng).</text>
+</svg>
+<!--/svg--></div><figcaption>Hai chiều lệch ước lượng trên dữ liệu đối soát: hậu quả với cách đọc, với memory grant, và ai chịu thiệt.</figcaption></figure><div class="demo"><p class="step">Mục tiêu</p><p>Cùng một Sort (ROW_NUMBER theo ORG_FT): ước quá cao rồi ước đúng; ước quá thấp rồi ước đúng. Xem memory grant cấp, dùng thật, và spill.</p><p class="step">Khai báo dùng chung cho các câu dưới</p><pre><code class="language-sql">DECLARE @n BIGINT;</code></pre><div class="pair pair-stack"><section class="variant" id="v-18a1"><h4 class="v-t"><code>18a1</code> · ước 186.001 dòng, thực 0: cấp 68 MB</h4><pre><code class="language-sql">DECLARE @big DECIMAL(18,5) = 999999999999; -- biến cục bộ: lúc compile không biết giá trị SELECT @n = MAX(rn)
+FROM ( SELECT ROW_NUMBER() OVER (
+    ORDER BY ORG_FT, ORG_TRANS_AMOUNT) AS rn
+  FROM recon.TRANSACTION_COMPARE_DETAIL
+  WHERE ORG_TRANS_AMOUNT &gt; @big) x
+OPTION (MAXDOP 1);</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-18a1.svg-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1152 135" width="1152" height="135" role="img" aria-label="Execution plan 18a1" class="plan-svg">
+<style>
+.pv-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c)}
+.pv-op{font-size:12.5px;font-weight:600}
+.pv-sm{font-size:10.5px;fill:var(--muted,#57635d)}
+.pv-mono{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10px;fill:var(--muted,#57635d)}
+.pv-head{font-size:13px;font-weight:600}
+.pv-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.pv-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.pv-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.pv-bar0{fill:var(--rule,#d6dcd8)}
+.pv-bar{fill:var(--faint,#7c8882)}
+.pv-barhot{fill:var(--crash,#be2a31)}
+.pv-hot{fill:var(--crash,#be2a31);font-weight:600}
+.pv-ln{stroke:var(--faint,#7c8882);fill:none;stroke-linecap:round}
+.pv-arrow{fill:var(--faint,#7c8882)}
+.pv-bg{fill:var(--surface,#ffffff)}
+.pv-warn{fill:var(--crash,#be2a31);font-size:11px;font-weight:600}
+</style>
+<rect class="pv-bg" x="0" y="0" width="1152" height="135" rx="8"/>
+<text class="pv-t pv-warn" x="16" y="20">gợi ý missing index (impact 48,6 %)</text>
+<path class="pv-ln" stroke-width="1.2" d="M324,63 H232.6 V63 H219.0"/>
+<path class="pv-arrow" d="M213,63 L221.0,58.0 L221.0,68.0 z"/>
+<text class="pv-t pv-mono" x="237.2" y="58.4">0 dòng</text>
+<path class="pv-ln" stroke-width="1.2" d="M632,63 H540.6 V63 H527.0"/>
+<path class="pv-arrow" d="M521,63 L529.0,58.0 L529.0,68.0 z"/>
+<text class="pv-t pv-mono" x="545.2" y="58.4">0 dòng</text>
+<path class="pv-ln" stroke-width="1.2" d="M940,63 H848.6 V63 H835.0"/>
+<path class="pv-arrow" d="M829,63 L837.0,58.0 L837.0,68.0 z"/>
+<text class="pv-t pv-mono" x="853.2" y="58.4">0 dòng</text>
+<g>
+<rect class="pv-box" x="16" y="33" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="24" y="50">Hash Match (Aggregate)</text>
+<rect class="pv-bar0" x="24" y="71" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="24" y="71" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="24" y="89">cost &lt;1 %</text>
+<text class="pv-t pv-sm" x="24" y="103">thực 1 / ước 1 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="324" y="33" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="332" y="50">Window Aggregate</text>
+<rect class="pv-bar0" x="332" y="71" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="332" y="71" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="332" y="89">cost &lt;1 %</text>
+<text class="pv-t pv-sm" x="332" y="103">thực 0 / ước 186.001 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="632" y="33" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="640" y="50">Sort</text>
+<rect class="pv-bar0" x="640" y="71" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="640" y="71" width="80.3" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="640" y="89">cost 45 %</text>
+<text class="pv-t pv-sm" x="640" y="103">thực 0 / ước 186.001 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="940" y="33" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="948" y="50">Clustered Index Scan</text>
+<text class="pv-t pv-mono" x="948" y="64">PK_COMPARE_DETAIL</text>
+<rect class="pv-bar0" x="948" y="71" width="180" height="5" rx="2"/>
+<rect class="pv-barhot" x="948" y="71" width="99.6" height="5" rx="2"/>
+<text class="pv-t pv-sm pv-hot" x="948" y="89">cost 55 % · đắt nhất plan</text>
+<text class="pv-t pv-sm" x="948" y="103">thực 0 / ước 186.001 dòng</text>
+<text class="pv-t pv-mono" x="948" y="117">lọc: ORG_TRANS_AMOUNT&gt;@big</text>
+</g>
+</svg>
+<!--/svg--></div><figcaption>Actual plan 18a1 — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 25.770 · CPU 59 ms · elapsed 70 ms · cost 35,6658 · Clustered Index Scan: ước 186.001 / thực 0 dòng</p><p class="v-note">Biến cục bộ trong bất đẳng thức: optimizer đoán 30 % bảng = <b>186.001</b> dòng, thực 0. Grant <b>68,2 MB</b>, dùng 1,4 MB.</p></section><section class="variant" id="v-18b"><h4 class="v-t"><code>18b</code> · RECOMPILE: ước đúng, cấp 1 MB</h4><pre><code class="language-sql">DECLARE @big DECIMAL(18,5) = 999999999999; -- biến cục bộ: lúc compile không biết giá trị SELECT @n = MAX(rn)
+FROM ( SELECT ROW_NUMBER() OVER (
+    ORDER BY ORG_FT, ORG_TRANS_AMOUNT) AS rn
+  FROM recon.TRANSACTION_COMPARE_DETAIL
+  WHERE ORG_TRANS_AMOUNT &gt; @big) x
+OPTION (MAXDOP 1, RECOMPILE);</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-18b.svg-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1460 135" width="1460" height="135" role="img" aria-label="Execution plan 18b" class="plan-svg">
+<style>
+.pv-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c)}
+.pv-op{font-size:12.5px;font-weight:600}
+.pv-sm{font-size:10.5px;fill:var(--muted,#57635d)}
+.pv-mono{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10px;fill:var(--muted,#57635d)}
+.pv-head{font-size:13px;font-weight:600}
+.pv-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.pv-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.pv-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.pv-bar0{fill:var(--rule,#d6dcd8)}
+.pv-bar{fill:var(--faint,#7c8882)}
+.pv-barhot{fill:var(--crash,#be2a31)}
+.pv-hot{fill:var(--crash,#be2a31);font-weight:600}
+.pv-ln{stroke:var(--faint,#7c8882);fill:none;stroke-linecap:round}
+.pv-arrow{fill:var(--faint,#7c8882)}
+.pv-bg{fill:var(--surface,#ffffff)}
+.pv-warn{fill:var(--crash,#be2a31);font-size:11px;font-weight:600}
+</style>
+<rect class="pv-bg" x="0" y="0" width="1460" height="135" rx="8"/>
+<text class="pv-t pv-warn" x="16" y="20">gợi ý missing index (impact 86,5 %)</text>
+<path class="pv-ln" stroke-width="1.2" d="M324,63 H232.6 V63 H219.0"/>
+<path class="pv-arrow" d="M213,63 L221.0,58.0 L221.0,68.0 z"/>
+<text class="pv-t pv-mono" x="237.2" y="58.4">0 dòng</text>
+<path class="pv-ln" stroke-width="1.2" d="M632,63 H540.6 V63 H527.0"/>
+<path class="pv-arrow" d="M521,63 L529.0,58.0 L529.0,68.0 z"/>
+<text class="pv-t pv-mono" x="545.2" y="58.4">0 dòng</text>
+<path class="pv-ln" stroke-width="1.2" d="M940,63 H848.6 V63 H835.0"/>
+<path class="pv-arrow" d="M829,63 L837.0,58.0 L837.0,68.0 z"/>
+<text class="pv-t pv-mono" x="853.2" y="58.4">0 dòng</text>
+<path class="pv-ln" stroke-width="1.2" d="M1248,63 H1156.6 V63 H1143.0"/>
+<path class="pv-arrow" d="M1137,63 L1145.0,58.0 L1145.0,68.0 z"/>
+<text class="pv-t pv-mono" x="1161.2" y="58.4">0 dòng</text>
+<g>
+<rect class="pv-box" x="16" y="33" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="24" y="50">Stream Aggregate</text>
+<rect class="pv-bar0" x="24" y="71" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="24" y="71" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="24" y="89">cost &lt;1 %</text>
+<text class="pv-t pv-sm" x="24" y="103">thực 1 / ước 1 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="324" y="33" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="332" y="50">Sequence Project</text>
+<rect class="pv-bar0" x="332" y="71" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="332" y="71" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="332" y="89">cost 0 %</text>
+<text class="pv-t pv-sm" x="332" y="103">thực 0 / ước 300 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="632" y="33" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="640" y="50">Segment</text>
+<rect class="pv-bar0" x="640" y="71" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="640" y="71" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="640" y="89">cost 0 %</text>
+<text class="pv-t pv-sm" x="640" y="103">thực 0 / ước 300 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="940" y="33" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="948" y="50">Sort</text>
+<rect class="pv-bar0" x="948" y="71" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="948" y="71" width="2.8" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="948" y="89">cost 2 %</text>
+<text class="pv-t pv-sm" x="948" y="103">thực 0 / ước 300 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="1248" y="33" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="1256" y="50">Clustered Index Scan</text>
+<text class="pv-t pv-mono" x="1256" y="64">PK_COMPARE_DETAIL</text>
+<rect class="pv-bar0" x="1256" y="71" width="180" height="5" rx="2"/>
+<rect class="pv-barhot" x="1256" y="71" width="177.2" height="5" rx="2"/>
+<text class="pv-t pv-sm pv-hot" x="1256" y="89">cost 98 % · đắt nhất plan</text>
+<text class="pv-t pv-sm" x="1256" y="103">thực 0 / ước 300 dòng</text>
+<text class="pv-t pv-mono" x="1256" y="117">lọc: ORG_TRANS_AMOUNT&gt;@big</text>
+</g>
+</svg>
+<!--/svg--></div><figcaption>Actual plan 18b — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 25.770 · CPU 59 ms · elapsed 69 ms · cost 20,0442 · Clustered Index Scan: ước 300 / thực 0 dòng</p><p class="v-note">OPTION (RECOMPILE): optimizer thấy giá trị @big, ước 300 dòng, grant 1 MB. Thời gian gần như 18a1 (69 so với 70 ms): chênh lệch chỉ nằm ở bộ nhớ bị giữ.</p></section></div><p class="step">So sánh 18a1 ↔ 18b</p><!--metrics:18a1,18b--><div class="table-wrap"><table class="metrics"><thead><tr><th>Demo</th><th class="num">Logical reads</th><th class="num">CPU (ms)</th><th class="num">Elapsed (ms)</th><th class="num">Dòng ước / thực<span class="m-sub">tại toán tử</span></th><th class="num">Cost ước tính</th><th>Toán tử trong plan</th></tr></thead><tbody><tr><td><code>18a1</code></td><td class="num"><b>25.770</b><span class="m-sub">COMPARE_DETAIL</span></td><td class="num">59</td><td class="num">70</td><td class="num"><span class="m-bad">186.001 / 0</span><span class="m-sub">Window Aggregate</span></td><td class="num">35,6658</td><td class="m-shape">Hash Match · Window Aggregate · Sort · Clustered Index Scan</td></tr><tr><td><code>18b</code></td><td class="num"><b>25.770</b><span class="m-sub">COMPARE_DETAIL</span></td><td class="num">59</td><td class="num">69</td><td class="num"><span class="m-bad">300 / 0</span><span class="m-sub">Sequence Project</span></td><td class="num">20,0442</td><td class="m-shape">Stream Aggregate · Sequence Project · Segment · Sort · Clustered Index Scan</td></tr></tbody></table></div><!--/metrics--><div class="pair pair-stack"><section class="variant" id="v-18c"><h4 class="v-t"><code>18c</code> · @t: ước 787, thực 580.201 → Sort spill</h4><pre><code class="language-sql">SELECT MAX(rn)
+FROM ( SELECT ROW_NUMBER() OVER (
+    ORDER BY ORG_FT, ORG_TRANS_AMOUNT) AS rn
+  FROM @t
+  WHERE RECONCILIATION_STATUS = &#x27;00&#x27;) x
+OPTION (MAXDOP 1);</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-18c.svg-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1460 135" width="1460" height="135" role="img" aria-label="Execution plan 18c" class="plan-svg">
+<style>
+.pv-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c)}
+.pv-op{font-size:12.5px;font-weight:600}
+.pv-sm{font-size:10.5px;fill:var(--muted,#57635d)}
+.pv-mono{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10px;fill:var(--muted,#57635d)}
+.pv-head{font-size:13px;font-weight:600}
+.pv-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.pv-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.pv-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.pv-bar0{fill:var(--rule,#d6dcd8)}
+.pv-bar{fill:var(--faint,#7c8882)}
+.pv-barhot{fill:var(--crash,#be2a31)}
+.pv-hot{fill:var(--crash,#be2a31);font-weight:600}
+.pv-ln{stroke:var(--faint,#7c8882);fill:none;stroke-linecap:round}
+.pv-arrow{fill:var(--faint,#7c8882)}
+.pv-bg{fill:var(--surface,#ffffff)}
+.pv-warn{fill:var(--crash,#be2a31);font-size:11px;font-weight:600}
+</style>
+<rect class="pv-bg" x="0" y="0" width="1460" height="135" rx="8"/>
+<text class="pv-t pv-warn" x="16" y="20">gợi ý missing index (impact 99,0 %)</text>
+<path class="pv-ln" stroke-width="14.5" d="M324,63 H239.22811610474227 V63 H234.4"/>
+<path class="pv-arrow" d="M213,63 L238.6,47.0 L238.6,79.0 z"/>
+<text class="pv-t pv-mono" x="250.5" y="51.8">580.201 dòng</text>
+<path class="pv-ln" stroke-width="14.5" d="M632,63 H547.2281161047423 V63 H542.4"/>
+<path class="pv-arrow" d="M521,63 L546.6,47.0 L546.6,79.0 z"/>
+<text class="pv-t pv-mono" x="558.5" y="51.8">580.201 dòng</text>
+<path class="pv-ln" stroke-width="14.5" d="M940,63 H855.2281161047423 V63 H850.4"/>
+<path class="pv-arrow" d="M829,63 L854.6,47.0 L854.6,79.0 z"/>
+<text class="pv-t pv-mono" x="866.5" y="51.8">580.201 dòng</text>
+<path class="pv-ln" stroke-width="14.5" d="M1248,63 H1163.2281161047422 V63 H1158.4"/>
+<path class="pv-arrow" d="M1137,63 L1162.6,47.0 L1162.6,79.0 z"/>
+<text class="pv-t pv-mono" x="1174.5" y="51.8">580.201 dòng</text>
+<g>
+<rect class="pv-box" x="16" y="33" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="24" y="50">Stream Aggregate</text>
+<rect class="pv-bar0" x="24" y="71" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="24" y="71" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="24" y="89">cost &lt;1 %</text>
+<text class="pv-t pv-sm" x="24" y="103">thực 1 / ước 1 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="324" y="33" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="332" y="50">Sequence Project</text>
+<rect class="pv-bar0" x="332" y="71" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="332" y="71" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="332" y="89">cost &lt;1 %</text>
+<text class="pv-t pv-sm" x="332" y="103">thực 580.201 / ước 787 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="632" y="33" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="640" y="50">Segment</text>
+<rect class="pv-bar0" x="640" y="71" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="640" y="71" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="640" y="89">cost &lt;1 %</text>
+<text class="pv-t pv-sm" x="640" y="103">thực 580.201 / ước 787 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="940" y="33" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="948" y="50">Sort</text>
+<rect class="pv-bar0" x="948" y="71" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="948" y="71" width="14.6" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="948" y="89">cost 8 %</text>
+<text class="pv-t pv-sm" x="948" y="103">thực 580.201 / ước 787 dòng</text>
+<text class="pv-t pv-warn" x="948" y="117">⚠ SpillToTempDb, SortSpillDetail</text>
+</g>
+<g>
+<rect class="pv-box" x="1248" y="33" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="1256" y="50">Clustered Index Scan</text>
+<text class="pv-t pv-mono" x="1256" y="64">PK__#A4B2CA5__76047C4432F82765</text>
+<rect class="pv-bar0" x="1256" y="71" width="180" height="5" rx="2"/>
+<rect class="pv-barhot" x="1256" y="71" width="165.4" height="5" rx="2"/>
+<text class="pv-t pv-sm pv-hot" x="1256" y="89">cost 92 % · đắt nhất plan</text>
+<text class="pv-t pv-sm" x="1256" y="103">thực 580.201 / ước 787 dòng</text>
+<text class="pv-t pv-mono" x="1256" y="117">lọc: RECONCILIATION_STATUS…</text>
+</g>
+</svg>
+<!--/svg--></div><figcaption>Actual plan 18c — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> #A4B2CA5B 4.011 · CPU 646 ms · elapsed 807 ms · cost 3,9629 · Clustered Index Scan: ước 787 / thực 580.201 dòng</p><p class="v-note">@t không có statistics cột: ước <b>787</b> dòng trạng thái 00, thực 580.201. Grant 1 MB → Sort <b>spill</b> mức 2, 5.381 page ghi xuống tempdb rồi đọc lại; 807 ms.</p></section><section class="variant" id="v-18d"><h4 class="v-t"><code>18d</code> · #t: ước đúng, không spill</h4><pre><code class="language-sql">SELECT MAX(rn)
+FROM ( SELECT ROW_NUMBER() OVER (
+    ORDER BY ORG_FT, ORG_TRANS_AMOUNT) AS rn
+  FROM #t
+  WHERE RECONCILIATION_STATUS = &#x27;00&#x27;) x
+OPTION (MAXDOP 1);</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-18d.svg-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1152 114" width="1152" height="114" role="img" aria-label="Execution plan 18d" class="plan-svg">
+<style>
+.pv-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c)}
+.pv-op{font-size:12.5px;font-weight:600}
+.pv-sm{font-size:10.5px;fill:var(--muted,#57635d)}
+.pv-mono{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10px;fill:var(--muted,#57635d)}
+.pv-head{font-size:13px;font-weight:600}
+.pv-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.pv-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.pv-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.pv-bar0{fill:var(--rule,#d6dcd8)}
+.pv-bar{fill:var(--faint,#7c8882)}
+.pv-barhot{fill:var(--crash,#be2a31)}
+.pv-hot{fill:var(--crash,#be2a31);font-weight:600}
+.pv-ln{stroke:var(--faint,#7c8882);fill:none;stroke-linecap:round}
+.pv-arrow{fill:var(--faint,#7c8882)}
+.pv-bg{fill:var(--surface,#ffffff)}
+.pv-warn{fill:var(--crash,#be2a31);font-size:11px;font-weight:600}
+</style>
+<rect class="pv-bg" x="0" y="0" width="1152" height="114" rx="8"/>
+<path class="pv-ln" stroke-width="14.5" d="M324,42 H239.22811610474227 V42 H234.4"/>
+<path class="pv-arrow" d="M213,42 L238.6,26.0 L238.6,58.0 z"/>
+<text class="pv-t pv-mono" x="250.5" y="30.8">580.201 dòng</text>
+<path class="pv-ln" stroke-width="14.5" d="M632,42 H547.2281161047423 V42 H542.4"/>
+<path class="pv-arrow" d="M521,42 L546.6,26.0 L546.6,58.0 z"/>
+<text class="pv-t pv-mono" x="558.5" y="30.8">580.201 dòng</text>
+<path class="pv-ln" stroke-width="14.5" d="M940,42 H855.2281161047423 V42 H850.4"/>
+<path class="pv-arrow" d="M829,42 L854.6,26.0 L854.6,58.0 z"/>
+<text class="pv-t pv-mono" x="866.5" y="30.8">580.201 dòng</text>
+<g>
+<rect class="pv-box" x="16" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="24" y="29">Hash Match (Aggregate)</text>
+<rect class="pv-bar0" x="24" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="24" y="50" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="24" y="68">cost &lt;1 %</text>
+<text class="pv-t pv-sm" x="24" y="82">thực 1 / ước 1 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="324" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="332" y="29">Window Aggregate</text>
+<rect class="pv-bar0" x="332" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="332" y="50" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="332" y="68">cost &lt;1 %</text>
+<text class="pv-t pv-sm" x="332" y="82">thực 580.201 / ước 581.700 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="632" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="640" y="29">Sort</text>
+<rect class="pv-bar0" x="640" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-barhot" x="640" y="50" width="167.9" height="5" rx="2"/>
+<text class="pv-t pv-sm pv-hot" x="640" y="68">cost 93 % · đắt nhất plan</text>
+<text class="pv-t pv-sm" x="640" y="82">thực 580.201 / ước 581.700 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="940" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="948" y="29">Clustered Index Scan</text>
+<text class="pv-t pv-mono" x="948" y="43">PK__#t________76047C44BE22742F</text>
+<rect class="pv-bar0" x="948" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="948" y="50" width="11.9" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="948" y="68">cost 7 %</text>
+<text class="pv-t pv-sm" x="948" y="82">thực 580.201 / ước 581.700 dòng</text>
+<text class="pv-t pv-mono" x="948" y="96">lọc: #t.RECONCILIATION_STA…</text>
+</g>
+</svg>
+<!--/svg--></div><figcaption>Actual plan 18d — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> #t__________________________________________________________________________________________________________________00000000001D 4.002 · CPU 581 ms · elapsed 680 ms · cost 55,0197 · Clustered Index Scan: ước 581.700 / thực 580.201 dòng</p><p class="v-note">Cùng câu trên #t (có statistics): ước 581.700, grant 120,7 MB, không spill; 680 ms.</p></section></div><p class="step">So sánh 18c ↔ 18d</p><!--metrics:18c,18d--><div class="table-wrap"><table class="metrics"><thead><tr><th>Demo</th><th class="num">Logical reads</th><th class="num">CPU (ms)</th><th class="num">Elapsed (ms)</th><th class="num">Dòng ước / thực<span class="m-sub">tại toán tử</span></th><th class="num">Cost ước tính</th><th>Toán tử trong plan</th></tr></thead><tbody><tr><td><code>18c</code></td><td class="num"><b>4.011</b><span class="m-sub">#A4B2CA5B</span></td><td class="num">646</td><td class="num">807</td><td class="num"><span class="m-bad">787 / 580.201</span><span class="m-sub">Sequence Project</span></td><td class="num">3,9629</td><td class="m-shape">Stream Aggregate · Sequence Project · Segment · Sort · Clustered Index Scan</td></tr><tr><td><code>18d</code></td><td class="num"><b>4.002</b><span class="m-sub">#t</span></td><td class="num">581</td><td class="num">680</td><td class="num"><span>581.700 / 580.201</span><span class="m-sub">Clustered Index Scan</span></td><td class="num">55,0197</td><td class="m-shape">Hash Match · Window Aggregate · Sort · Clustered Index Scan</td></tr></tbody></table></div><!--/metrics--><p class="step">Nhìn chung</p><p>Xem trong actual plan: thuộc tính <code>MemoryGrantInfo</code> của node gốc (<code>GrantedMemory</code>, <code>MaxUsedMemory</code>) và cảnh báo vàng trên Sort/Hash (<code>SpillToTempDb</code>, kèm số page ghi tempdb). Grant lớn gấp nhiều lần MaxUsed là dấu hiệu ước quá cao; cảnh báo spill là dấu hiệu ước quá thấp.</p><p class="step">Bài học</p><p>Ước quá cao: query đó vẫn nhanh, nhưng giữ 68,2 MB trong khi chỉ cần ~1 MB. Với 728 MB cho grant, khoảng 11 query như 18a1 chạy cùng lúc là hết chỗ; query thứ tiếp theo phải chờ. Ước quá thấp: chính query đó trả giá bằng spill. Sửa cả hai bằng cách cho optimizer thấy giá trị và số dòng thật.</p></div><div class="table-wrap"><table class=""><thead><tr><th>Demo</th><th>Dòng ước → thực (Sort)</th><th>Grant cấp</th><th>Dùng thật</th><th>Spill</th><th>Elapsed</th></tr></thead><tbody><tr><td>18a1</td><td>186.001 → 0</td><td>68,2 MB</td><td>1,4 MB</td><td>–</td><td>70 ms</td></tr><tr><td>18a2</td><td>186.001 → 0</td><td>4,2 MB</td><td>1,4 MB</td><td>–</td><td>68 ms</td></tr><tr><td>18b</td><td>300 → 0</td><td>1 MB</td><td>0 MB</td><td>–</td><td>69 ms</td></tr><tr><td>18c</td><td>787 → 580.201</td><td>1 MB</td><td>1 MB</td><td>5.381 page</td><td>807 ms</td></tr><tr><td>18d</td><td>581.700 → 580.201</td><td>120,7 MB</td><td>28,4 MB</td><td>–</td><td>680 ms</td></tr></tbody></table></div><p><b>18a2</b> là 18a1 chạy lại đúng text, dùng plan trong cache: plan ghi <code>IsMemoryGrantFeedbackAdjusted = Yes: Adjusting</code> và grant giảm từ 68,2 xuống 4,2 MB. Đó là <b>memory grant feedback</b> (row mode từ compat 150): SQL Server ghi nhớ lượng bộ nhớ đã dùng và chỉnh grant cho lần sau. Nó giúp nhưng không thay được ước lượng đúng: lần chạy đầu vẫn cấp thừa, plan biên dịch lại thì mất phần đã học, và query có tham số dao động (lúc nhiều lúc ít dòng) làm feedback tự tắt.</p><p><b>18d</b> ước đúng số dòng nhưng vẫn cấp 120,7 MB, dùng 28,4 MB: grant còn nhân với <b>kích thước dòng ước</b>, và cột <code>VARCHAR(n)</code> được ước bằng nửa độ dài khai báo. Khai báo cột rộng quá mức cần (VARCHAR(4000), NVARCHAR(MAX)) cũng làm grant phình.</p><div class="table-wrap"><table class=""><thead><tr><th></th><th>Ước > thực (đánh giá quá cao)</th><th>Ước < thực (đánh giá quá thấp)</th></tr></thead><tbody><tr><td>Ví dụ trong lab</td><td>13n biến cục bộ (51.667 / 4); 13f giá trị qua JOIN (5.794 / 4); 18a1 (186.001 / 0)</td><td>13k, 14r sniffing (4 / 500.000); 13m (5.794 / 500.000); 17f @t (787 / 580.201); 18c</td></tr><tr><td>Cách đọc bị chọn</td><td>scan cả bảng, Hash/Merge Join cho vài dòng</td><td>seek + Key Lookup, Nested Loops lặp hàng trăm nghìn lần</td></tr><tr><td>Memory grant</td><td>cấp thừa, giữ suốt query</td><td>cấp thiếu → Sort/Hash spill xuống tempdb</td></tr><tr><td>Ai chịu thiệt</td><td>các query khác: chờ <code>RESOURCE_SEMAPHORE</code>, bộ nhớ cho buffer pool bị thu hẹp</td><td>chính query đó: reads, CPU, thời gian tăng</td></tr><tr><td>Dấu hiệu trong plan</td><td>Estimated rows ≫ Actual rows; GrantedMemory ≫ MaxUsedMemory</td><td>Estimated rows ≪ Actual rows; cảnh báo spill trên Sort/Hash</td></tr><tr><td>Cách sửa</td><td>RECOMPILE / tham số thay biến cục bộ, viết điều kiện SARGable, statistics đúng</td><td>RECOMPILE hoặc tách plan theo giá trị, #temp thay @table, cập nhật statistics</td></tr></tbody></table></div><div class="source"><b>Tài liệu chính thống</b>: <a href="https://learn.microsoft.com/en-us/sql/relational-databases/performance/intelligent-query-processing-memory-grant-feedback" target="_blank" rel="noopener">Memory grant feedback</a> (grant thừa ảnh hưởng tính đồng thời, grant thiếu gây spill tốn kém); <a href="https://learn.microsoft.com/en-us/sql/relational-databases/system-dynamic-management-views/sys-dm-exec-query-memory-grants-transact-sql" target="_blank" rel="noopener">sys.dm_exec_query_memory_grants</a> (query chờ grant có wait <code>RESOURCE_SEMAPHORE</code>); <a href="https://learn.microsoft.com/en-us/sql/relational-databases/system-dynamic-management-views/sys-dm-exec-query-resource-semaphores-transact-sql" target="_blank" rel="noopener">sys.dm_exec_query_resource_semaphores</a>; <a href="https://learn.microsoft.com/en-us/sql/relational-databases/event-classes/sort-warnings-event-class" target="_blank" rel="noopener">Sort Warnings</a> (sort không vừa bộ nhớ, ghi tạm xuống đĩa).</div><h3 class="quiz-h">Tự kiểm tra</h3><div class="quiz"><details><summary>Ước quá cao thì query đó có chậm không? Vậy vì sao vẫn là lỗi?</summary><p>Thường không: 18a1 và 18b cùng ~69 ms. Nhưng 18a1 giữ 68,2 MB suốt thời gian chạy; nhiều query như vậy cùng lúc là hết bộ nhớ cho grant, query khác phải chờ RESOURCE_SEMAPHORE.</p></details><details><summary>Query đã chạy xong mà chỉ dùng 1 MB, phần thừa có được trả lại sớm không?</summary><p>Không trong lúc query đang chạy: grant được cấp trọn từ đầu và giữ tới khi query xong. Đó là lý do grant thừa chặn query khác.</p></details><details><summary>Thấy cảnh báo spill trên Sort, nghi chiều ước nào?</summary><p>Ước quá thấp: grant tính theo số dòng ước nên không đủ cho số dòng thật (18c: ước 787, thực 580.201).</p></details></div><h3 id="auto-update" data-extra data-adv>Khi nào statistics tự cập nhật — và một bất ngờ</h3><details class="adv"><summary>Nâng cao — mở để đọc (~2 phút)</summary><p>Từ compat 130, ngưỡng tự cập nhật = MIN(500 + 20 %·n, √(1000·n)) = <b>24.899</b> thay đổi với n = 620.004 (13g). Thử UPDATE 25.000 dòng trong transaction rồi <b>ROLLBACK</b>: dữ liệu không đổi nhưng <code>modification_counter</code> vẫn lên 25.000. Lần compile kế tiếp (13v) thấy vượt ngưỡng → tự cập nhật stats <b>lấy mẫu</b> (48.065 dòng) → histogram còn 11 bước, mất bước 752 → ước tính 752 thành ~787 dòng thay vì 4. <code>UPDATE STATISTICS … WITH FULLSCAN</code> (13w) trả lại ước tính 4. Stats tự tạo trên ORG_TRANS_DATE: lấy mẫu 48.065 dòng, 158 bước; FULLSCAN 11 bước (13u) — số dòng mẫu và số bước đổi theo mỗi lần lấy mẫu.</p><div class="demo"><p class="step">Mục tiêu</p><p>Recompile cùng câu COMPARE_ID = 752 sau ROLLBACK, rồi sau FULLSCAN.</p><p class="step">Khai báo dùng chung cho các câu dưới</p><pre><code class="language-sql">DECLARE @amt DECIMAL(18,5);</code></pre><div class="pair pair-stack"><section class="variant" id="v-13v"><h4 class="v-t"><code>13v</code> · sau ROLLBACK: stats tự cập nhật lấy mẫu</h4><pre><code class="language-sql">SELECT SUM(ORG_TRANS_AMOUNT)
 FROM recon.TRANSACTION_COMPARE_DETAIL
 WHERE COMPARE_ID = 752
 OPTION (RECOMPILE);</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-13v.svg-->
