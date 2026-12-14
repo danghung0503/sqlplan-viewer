@@ -902,10 +902,18 @@ p2 += ('<p>Case này dùng cùng lúc những gì đã học: composite index (P
 p2 += predict('Service phân trang NAPAS theo <code>COMPARE_ID = 930 ORDER BY DETAIL_ID</code>, lấy 50 dòng. Comment trong code nói đổi sang '
               '<code>ORDER BY COMPARE_ID, DETAIL_ID</code> đưa thời gian từ 9,4 s về 1 ms. Trên bản sao, cách sửa đó giảm được bao nhiêu logical reads?',
               f'<p>Không giảm: cả hai cách đều {N("07n1")} reads. Đoạn dưới giải thích vì sao và cách nào thật sự giảm.</p>')
-p2 += (f'<p>Service phân trang NAPAS theo <code>COMPARE_ID = 930 ORDER BY DETAIL_ID</code> (không lọc trạng thái). Comment trong code nói đổi sang <code>ORDER BY COMPARE_ID, DETAIL_ID</code> '
-       f'đưa thời gian từ 9,4 s về 1 ms. Đo trên bản sao: cả hai cách (07n1, 07n2) đều scan clustered {N("07n1")} reads, ~{T("07n1")} ms — vì '
-       f'<code>IX_COMPARE_STATUS_PAGE</code> có STATUS chen giữa COMPARE_ID và DETAIL_ID (không cho thứ tự DETAIL_ID khi không lọc STATUS), còn <code>IX_NAPAS_CMP_HDR</code> không phủ cột. '
-       f'Tắt row goal (<code>DISABLE_OPTIMIZER_ROWGOAL</code>, 07n3): seek + Sort {N("07n3")} reads, {T("07n3")} ms. Ép <code>IX_NAPAS_CMP_HDR</code> (07n4): {N("07n4")} reads.</p>')
+p2 += ('<p><b>Bối cảnh.</b> Query thật: <code>WHERE COMPARE_ID = 930 ORDER BY DETAIL_ID</code>, lấy 50 dòng, không lọc trạng thái. '
+       'Comment trong code ghi: đổi sang <code>ORDER BY COMPARE_ID, DETAIL_ID</code> thì từ 9,4 s còn 1 ms. Đo lại trên bản sao:</p>')
+p2 += table(["", "Cách chạy", "Plan", "Logical reads", "Elapsed"], [
+    ["07n1", "như service: <code>ORDER BY DETAIL_ID</code>", "scan clustered, dừng khi đủ 50 dòng (row goal)", f'<b>{N("07n1")}</b>', f'{T("07n1")} ms'],
+    ["07n2", "cách sửa trong comment: <code>ORDER BY COMPARE_ID, DETAIL_ID</code>", "vẫn scan clustered", f'<b>{N("07n2")}</b>', f'{T("07n2")} ms'],
+    ["07n3", "07n1 + <code>USE HINT (\'DISABLE_OPTIMIZER_ROWGOAL\')</code>", "seek <code>IX_NAPAS_CMP_HDR</code> + Sort", N("07n3"), f'{T("07n3")} ms'],
+    ["07n4", "07n1 + ép <code>WITH (INDEX(IX_NAPAS_CMP_HDR))</code>", "seek + 50 Key Lookup", f'<b>{N("07n4")}</b>', f'{T("07n4")} ms']])
+p2 += ('<p><b>Vì sao đổi ORDER BY không giúp:</b> không index nào vừa cho sẵn thứ tự DETAIL_ID trong COMPARE_ID, vừa có đủ cột cần lấy.</p><ul>'
+       '<li><code>IX_COMPARE_STATUS_PAGE</code> (COMPARE_ID, STATUS, …): STATUS chen giữa, nên khi không lọc STATUS thì DETAIL_ID không còn theo thứ tự.</li>'
+       '<li><code>IX_NAPAS_CMP_HDR</code> (COMPARE_ID, + DETAIL_ID ẩn vì là clustered key): đúng thứ tự, nhưng thiếu cột → cần Key Lookup.</li></ul>'
+       '<p><b>Vì sao optimizer chọn scan:</b> row goal giả định các dòng của 930 rải đều trong bảng, nên scan theo DETAIL_ID “sẽ sớm gặp đủ 50 dòng” và trông rẻ hơn seek + lookup. '
+       'Thực tế 930 nằm cuối bảng 2,96 triệu dòng, scan phải đi gần hết. Tắt row goal (07n3) hoặc ép index (07n4) đều về vài trăm reads.</p>')
 p2 += demo("Trang 1 của lần đối soát NAPAS 930 (100.000 dòng, cuối bảng 2,96 triệu dòng), không lọc trạng thái — như service đang gọi.",
            [("07n1", f'ORDER BY DETAIL_ID + TOP: row goal → scan clustered theo DETAIL_ID tới khi gặp đủ dòng của 930: {N("07n1")} reads, {T("07n1")} ms.'),
             ("07n2", f'Đổi sang ORDER BY COMPARE_ID, DETAIL_ID (cách sửa trong code): vẫn scan {N("07n2")} reads, vì không index nào vừa cho thứ tự đó vừa phủ cột.'),
