@@ -869,10 +869,13 @@ def fig_no_result_cache():
             f.text(x0 + 10, y + 18, f"{vn(tb['logical_reads'])} logical · 0 từ đĩa", "c-m")
         f.text(x0 + W + 12, y + 18, f"{r['times'][0]['elapsed_ms']} ms", "c-b")
     f.text(x0, 248, "nhanh hơn từ lần 2 vì page đã ở RAM, không phải vì có sẵn kết quả", "c-s")
+    import re as _re
+    x5 = (HERE / "plans" / "15r5.sqlplan").read_text()
+    m = _re.search(r'PhysicalOp="Clustered Index Scan".*?<RunTimeCountersPerThread[^>]*?ActualRows="(\d+)"[^>]*?ActualRowsRead="(\d+)"', x5, _re.S)
     f.box(16, 268, 728, 76, "c-box")
-    f.text(28, 292, "Đổi dữ liệu rồi chạy lại đúng câu đó:", "c-b")
-    f.text(28, 314, f"trước: {vn(txt('15r5', 'result'))} · sau UPDATE 1.000 dòng: {vn(txt('15u', 'result'))} · sau ROLLBACK: {vn(txt('15v', 'result'))}", "c-m")
-    f.text(28, 334, f"mỗi lần vẫn {vn(t(R('15u'))['logical_reads'])} logical reads — kết quả tính lại từ page, không có bản cũ nào để trả về", "c-s")
+    f.text(28, 292, "Lần 2–5 dữ liệu không đổi, vậy mà mỗi lần vẫn chạy lại từ đầu:", "c-b")
+    f.text(28, 314, f"actual plan lần 5: Clustered Index Scan đọc {vn(int(m.group(2)))} dòng, trả {vn(int(m.group(1)))} dòng — y như lần 1", "c-m")
+    f.text(28, 334, "Nếu có cache kết quả (kể cả loại tự huỷ khi dữ liệu đổi), lần 2–5 đã trả ngay mà không đọc page nào.", "c-s")
     f.save()
 
 

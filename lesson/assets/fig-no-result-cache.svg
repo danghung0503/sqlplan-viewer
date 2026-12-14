@@ -64,7 +64,7 @@
 <text class="c-t c-b" x="642" y="214" text-anchor="start">64 ms</text>
 <text class="c-t c-s" x="330" y="248" text-anchor="start">nhanh hơn từ lần 2 vì page đã ở RAM, không phải vì có sẵn kết quả</text>
 <rect class="c-box" x="16" y="268" width="728" height="76" rx="6"/>
-<text class="c-t c-b" x="28" y="292" text-anchor="start">Đổi dữ liệu rồi chạy lại đúng câu đó:</text>
-<text class="c-t c-m" x="28" y="314" text-anchor="start">trước: 411.983 · sau UPDATE 1.000 dòng: 410.983 · sau ROLLBACK: 411.983</text>
-<text class="c-t c-s" x="28" y="334" text-anchor="start">mỗi lần vẫn 25.770 logical reads — kết quả tính lại từ page, không có bản cũ nào để trả về</text>
+<text class="c-t c-b" x="28" y="292" text-anchor="start">Lần 2–5 dữ liệu không đổi, vậy mà mỗi lần vẫn chạy lại từ đầu:</text>
+<text class="c-t c-m" x="28" y="314" text-anchor="start">actual plan lần 5: Clustered Index Scan đọc 620.004 dòng, trả 411.983 dòng — y như lần 1</text>
+<text class="c-t c-s" x="28" y="334" text-anchor="start">Nếu có cache kết quả (kể cả loại tự huỷ khi dữ liệu đổi), lần 2–5 đã trả ngay mà không đọc page nào.</text>
 </svg>

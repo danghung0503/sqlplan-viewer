@@ -384,15 +384,18 @@ p0 += ('<div class="demo"><p class="step">Mục tiêu</p><p>Chứng minh bằng 
        + code("SELECT COUNT(*)\nFROM recon.TRANSACTION_COMPARE_DETAIL\nWHERE ORG_TRANS_AMOUNT >= 100000\nOPTION (MAXDOP 1);")
        + fig("fig-no-result-cache", "Kết quả demo 15: page vào buffer pool sau lần 1, plan được dùng lại, nhưng lần nào cũng đọc đủ 25.770 page để đếm lại.")
        + metrics("15r1,15r2,15r3,15r4,15r5,15u,15v")
-       + '<p class="step">Ba bằng chứng</p><ul>'
-       f'<li><b>Logical reads không đổi</b>: {vn(_r1["logical_reads"])} ở cả 5 lần. Lần 1 có {vn(_r1["physical_reads"] + _r1["read_ahead"])} page đọc từ đĩa '
-       f'({vn(_r1["read_ahead"])} là read-ahead), từ lần 2 là 0. Nếu có cache kết quả, lần 2 phải là 0 logical reads.</li>'
-       f'<li><b>Thứ nằm trong RAM là page</b>: <code>sys.dm_os_buffer_descriptors</code> đếm page của bảng trong buffer pool — {_txt("15p", "buffer_pages")} trước khi chạy, '
+       + '<p class="step">Bằng chứng</p><ul>'
+       f'<li><b>Bằng chứng quyết định — lần 2 đến 5, dữ liệu không đổi, plan vẫn chạy lại từ đầu</b>: mỗi lần {vn(_r1["logical_reads"])} logical reads, '
+       f'và actual plan của lần 5 cho thấy Clustered Index Scan đọc {vn(RT("15r5", "Clustered Index Scan", "ActualRowsRead"))} dòng để trả {vn(RT("15r5", "Clustered Index Scan", "ActualRows"))} dòng — y như lần 1. '
+       f'Lần 1 có {vn(_r1["physical_reads"] + _r1["read_ahead"])} page đọc từ đĩa ({vn(_r1["read_ahead"])} là read-ahead), từ lần 2 là 0. '
+       'Giữa các lần không có gì thay đổi, nên một cache kết quả bất kỳ — kể cả loại tự huỷ khi dữ liệu đổi — đều phải trả lần 2 mà không đọc page nào. Điều đó không xảy ra.</li>'
+       f'<li><b>Thứ nằm trong RAM là page và plan</b>: <code>sys.dm_os_buffer_descriptors</code> đếm page của bảng trong buffer pool — {_txt("15p", "buffer_pages")} trước khi chạy, '
        f'{vn(_txt("15r1", "buffer_pages"))} sau lần 1 — gần như toàn bộ clustered index ({vn(int(PK0[3]))} page lá cộng các page tầng trên). '
        f'<code>sys.dm_exec_query_stats</code> cho thấy <b>{_q15["plans"]} plan</b> dùng <b>{_q15["executions"]} lần</b>, tổng {vn(int(_q15["total_logical_reads"]))} logical reads = 5 × {vn(int(_q15["min_logical_reads"]))}, '
        f'tổng CPU {_q15["total_worker_time_ms"]} ms: plan được dùng lại, công việc thì không.</li>'
-       f'<li><b>Đổi dữ liệu thấy ngay</b>: UPDATE 1.000 dòng trong transaction rồi chạy lại đúng câu đó — kết quả từ {vn(_txt("15r5", "result"))} thành {vn(_txt("15u", "result"))}; '
-       f'ROLLBACK xong chạy lại về {vn(_txt("15v", "result"))}. Không có bản kết quả cũ nào để trả lại, cũng không có cơ chế “xoá cache kết quả” nào cần chạy.</li></ul>'
+       f'<li><b>Phép thử phụ — đổi dữ liệu</b>: UPDATE 1.000 dòng trong transaction rồi chạy lại, kết quả từ {vn(_txt("15r5", "result"))} thành {vn(_txt("15u", "result"))}; '
+       f'ROLLBACK xong về {vn(_txt("15v", "result"))}. Phép thử này <i>một mình</i> không chứng minh được gì: một cache kết quả biết tự huỷ khi bảng đổi cũng cho đúng kết quả như vậy. '
+       'Nó chỉ xác nhận kết quả luôn mới; bằng chứng không có cache kết quả là ý thứ nhất.</li></ul>'
        '<p class="step">Bài học</p><p>“Lần 2 nhanh” là nhờ buffer pool (bớt đọc đĩa) và plan cache (bớt compile), không bớt việc đọc page và tính toán. '
        'Vì vậy khi tuning, so <b>logical reads</b> chứ không so elapsed giữa lần chạy lạnh và lần chạy nóng; và một câu đọc 25.770 page thì lần nào cũng tốn 25.770 lượt đọc, dù đã chạy trăm lần.</p></div>')
 p0 += callout("warn", "Hiểu lầm thường gặp", "<p>“Câu này chạy lần đầu chậm, lần sau nhanh, nên không cần tối ưu.” — Lần sau chỉ hết phần đọc đĩa. "
