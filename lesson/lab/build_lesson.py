@@ -261,7 +261,7 @@ HEAD = '''<!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{title}</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600&family=JetBrains+Mono:wght@400;600&display=swap&subset=vietnamese">
-<link rel="stylesheet" href="assets/lesson.css"><script src="assets/theme.js"></script><link rel="stylesheet" href="assets/sqltuning.css"></head>
+<link rel="stylesheet" href="assets/lesson.css"><script src="assets/theme.js"></script><link rel="stylesheet" href="assets/sqltuning.css?v=2"></head>
 <body data-slug="sql-tuning-{part}"><header class="bar"><button class="nav-toggle" type="button" aria-expanded="false" aria-controls="course">Mục lục</button><a class="brand" href="lesson-query-tuning.html">Tuning query SQL Server <span>{brand}</span></a><span class="spacer"></span><button class="toc-btn" type="button" aria-expanded="false">Trên trang này</button><a class="back" href="lesson-query-tuning.html">Mục lục khoá →</a></header>
 <div class="shell"><nav class="course" id="course" aria-label="Các phần"><h2>Bài giảng</h2><ul>{links}</ul></nav><article>
 '''

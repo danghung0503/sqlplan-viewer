@@ -5,6 +5,13 @@
 .demo figure .canvas + .canvas { margin-top: 0.6rem; }
 table td.num { font-family: var(--font-mono); font-size: 0.8rem; text-align: right; white-space: nowrap; }
 table.metrics { font-size: 0.85rem; }
+table.metrics th.num { text-align: right; }
+table.metrics td { vertical-align: top; }
+table.metrics td.num b { font-weight: 600; }
+table.metrics .m-sub { display: block; font-family: var(--font-ui); font-size: 0.7rem; color: var(--muted); font-weight: 400; text-transform: none; letter-spacing: 0; margin-top: 0.15rem; }
+table.metrics .m-bad { color: var(--crash, #be2a31); font-weight: 600; }
+table.metrics td.m-shape { font-size: 0.75rem; color: var(--muted); min-width: 14rem; }
+table.metrics tbody tr:nth-child(even) { background: color-mix(in srgb, var(--paper) 60%, transparent); }
 table.metrics td:first-child code { white-space: nowrap; }
 figure svg.plan-svg { margin: 0; }
 .next { font-family: var(--font-ui); font-weight: 600; margin-top: 2rem; }
