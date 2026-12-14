@@ -758,7 +758,12 @@ p2 += fig("fig-sarg", "Điều kiện nào giữ được thứ tự của index
 p2 += demo("Đếm giao dịch ngày 13/07/2026 bằng nhiều cách viết (index lab <code>lab_ix_trans_date (ORG_TRANS_DATE)</code>).",
            [("08a", f'Range nửa mở trên cột trần → seek thẳng vào đầu range: {N("08a")} reads.'),
             ("08b", f'CONVERT trên cột: index sắp theo cột, không theo kết quả hàm → scan cả index {N("08b")} reads; ước tính còn sai ({E("08b", "Index Scan")}).'),
-            ("08c", f'Ngoại lệ: SQL Server viết lại CAST(… AS DATE) thành range (dynamic seek) — {N("08c")} reads.'),
+            ("08c", f'Ngoại lệ: SQL Server viết lại CAST(… AS DATE) thành range (dynamic seek) — {N("08c")} reads, bằng 08a. '
+                    'Bằng chứng trong plan: <b>Constant Scan → Compute Scalar</b> tính hai mốc <code>Expr1006</code>/<code>Expr1007</code> bằng '
+                    '<code>GetRangeThroughConvert(\'2026-07-13\', \'2026-07-13\')</code> (khoảng các giá trị DATETIME mà CAST sang DATE bằng 13/07); '
+                    'Index Seek dùng <code>Seek Keys: ORG_TRANS_DATE &gt; Expr1006 AND ORG_TRANS_DATE &lt; Expr1007</code>, tức tương đương '
+                    '<code>&gt;= \'2026-07-13\' AND &lt; \'2026-07-14\'</code>; điều kiện CAST gốc vẫn giữ làm <i>residual predicate</i> để kiểm từng dòng đọc ra. '
+                    'Chỉ áp dụng cho CAST/CONVERT giữa các kiểu ngày giờ; CONVERT sang chuỗi (08b) hay YEAR()/MONTH() (08d) không được viết lại.'),
             ("08d", f'YEAR()/MONTH() trên cột → scan {N("08d")} reads.'),
             ("08e", f'Viết lại 08d thành range tháng → seek {N("08e")} reads.')],
            "Viết điều kiện ngày dạng nửa mở <code>&gt;= đầu AND &lt; đầu kế tiếp</code>; đừng dựa vào ngoại lệ CAST.",
