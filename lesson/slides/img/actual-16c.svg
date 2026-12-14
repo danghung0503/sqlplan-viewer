@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2381" height="346" font-family="Segoe UI,Arial,sans-serif">
+<rect x="10" y="10" width="228" height="152" rx="6" fill="white" stroke="#aab5c1"/>
+<text x="19" y="30" font-size="14" font-weight="600" fill="#182a3a">Compute Scalar</text>
+<text x="19" y="50" font-size="12.5" font-weight="400" fill="#182a3a"></text>
+<text x="19" y="70" font-size="12.5" font-weight="400" fill="#182a3a">Cost: 0%</text>
+<text x="19" y="90" font-size="12.5" font-weight="400" fill="#182a3a">Node ID: 0</text>
+<text x="19" y="110" font-size="12.5" font-weight="400" fill="#182a3a">Estimated Number of Rows: 1</text>
+<path d="M277 86 H258.0 V86 H239 m6 -4 l-6 4 6 4" fill="none" stroke="#8794a3" stroke-width="1.8"/>
+<rect x="277" y="10" width="228" height="152" rx="6" fill="white" stroke="#aab5c1"/>
+<text x="286" y="30" font-size="14" font-weight="600" fill="#182a3a">Stream Aggregate</text>
+<text x="286" y="50" font-size="12.5" font-weight="400" fill="#182a3a">(Aggregate)</text>
+<text x="286" y="70" font-size="12.5" font-weight="400" fill="#182a3a">Cost: 0% · 221 ms</text>
+<text x="286" y="90" font-size="12.5" font-weight="400" fill="#182a3a">Node ID: 1</text>
+<text x="286" y="110" font-size="12.5" font-weight="400" fill="#182a3a">Actual Number of Rows: 1</text>
+<text x="286" y="130" font-size="12.5" font-weight="400" fill="#182a3a">Actual Number of Executions: 1</text>
+<path d="M544 86 H525.0 V86 H506 m6 -4 l-6 4 6 4" fill="none" stroke="#8794a3" stroke-width="1.8"/>
+<rect x="544" y="10" width="228" height="152" rx="6" fill="white" stroke="#aab5c1"/>
+<text x="553" y="30" font-size="14" font-weight="600" fill="#182a3a">Nested Loops</text>
+<text x="553" y="50" font-size="12.5" font-weight="400" fill="#182a3a">(Inner Join)</text>
+<text x="553" y="70" font-size="12.5" font-weight="400" fill="#182a3a">Cost: 0% · 221 ms</text>
+<text x="553" y="90" font-size="12.5" font-weight="400" fill="#182a3a">Node ID: 2</text>
+<text x="553" y="110" font-size="12.5" font-weight="400" fill="#182a3a">Actual Number of Rows: 5</text>
+<text x="553" y="130" font-size="12.5" font-weight="400" fill="#182a3a">Actual Number of Executions: 1</text>
+<path d="M811 86 H792.0 V86 H773 m6 -4 l-6 4 6 4" fill="none" stroke="#8794a3" stroke-width="1.8"/>
+<rect x="811" y="10" width="228" height="152" rx="6" fill="white" stroke="#aab5c1"/>
+<text x="820" y="30" font-size="14" font-weight="600" fill="#182a3a">Compute Scalar</text>
+<text x="820" y="50" font-size="12.5" font-weight="400" fill="#182a3a"></text>
+<text x="820" y="70" font-size="12.5" font-weight="400" fill="#182a3a">Cost: 0%</text>
+<text x="820" y="90" font-size="12.5" font-weight="400" fill="#182a3a">Node ID: 3</text>
+<text x="820" y="110" font-size="12.5" font-weight="400" fill="#182a3a">Estimated Number of Rows: 1</text>
+<path d="M1078 86 H1059.0 V86 H1040 m6 -4 l-6 4 6 4" fill="none" stroke="#8794a3" stroke-width="1.8"/>
+<rect x="1078" y="10" width="228" height="152" rx="6" fill="white" stroke="#aab5c1"/>
+<text x="1087" y="30" font-size="14" font-weight="600" fill="#182a3a">Stream Aggregate</text>
+<text x="1087" y="50" font-size="12.5" font-weight="400" fill="#182a3a">(Aggregate)</text>
+<text x="1087" y="70" font-size="12.5" font-weight="400" fill="#182a3a">Cost: 0% · 111 ms</text>
+<text x="1087" y="90" font-size="12.5" font-weight="400" fill="#182a3a">Node ID: 4</text>
+<text x="1087" y="110" font-size="12.5" font-weight="400" fill="#182a3a">Actual Number of Rows: 1</text>
+<text x="1087" y="130" font-size="12.5" font-weight="400" fill="#182a3a">Actual Number of Executions: 1</text>
+<path d="M1345 86 H1326.0 V86 H1307 m6 -4 l-6 4 6 4" fill="none" stroke="#8794a3" stroke-width="1.8"/>
+<rect x="1345" y="10" width="228" height="152" rx="6" fill="white" stroke="#aab5c1"/>
+<text x="1354" y="30" font-size="14" font-weight="600" fill="#182a3a">Compute Scalar</text>
+<text x="1354" y="50" font-size="12.5" font-weight="400" fill="#182a3a"></text>
+<text x="1354" y="70" font-size="12.5" font-weight="400" fill="#182a3a">Cost: 0% · 0 ms</text>
+<text x="1354" y="90" font-size="12.5" font-weight="400" fill="#182a3a">Node ID: 5</text>
+<text x="1354" y="110" font-size="12.5" font-weight="400" fill="#182a3a">Actual Number of Rows: 44</text>
+<text x="1354" y="130" font-size="12.5" font-weight="400" fill="#182a3a">Actual Number of Executions: 1</text>
+<text x="1354" y="150" font-size="12.5" font-weight="400" fill="#182a3a">Actual Logical Reads: 0</text>
+<path d="M1612 86 H1593.0 V86 H1574 m6 -4 l-6 4 6 4" fill="none" stroke="#8794a3" stroke-width="1.8"/>
+<rect x="1612" y="10" width="228" height="152" rx="6" fill="white" stroke="#aab5c1"/>
+<text x="1621" y="30" font-size="14" font-weight="600" fill="#182a3a">Hash Match</text>
+<text x="1621" y="50" font-size="12.5" font-weight="400" fill="#182a3a">(Aggregate)</text>
+<text x="1621" y="70" font-size="12.5" font-weight="400" fill="#182a3a">Cost: 5% · 7 ms</text>
+<text x="1621" y="90" font-size="12.5" font-weight="400" fill="#182a3a">Node ID: 6</text>
+<text x="1621" y="110" font-size="12.5" font-weight="400" fill="#182a3a">Actual Number of Rows: 44</text>
+<text x="1621" y="130" font-size="12.5" font-weight="400" fill="#182a3a">Actual Number of Executions: 1</text>
+<text x="1621" y="150" font-size="12.5" font-weight="400" fill="#182a3a">Actual Logical Reads: 0</text>
+<path d="M1879 86 H1860.0 V86 H1841 m6 -4 l-6 4 6 4" fill="none" stroke="#8794a3" stroke-width="1.8"/>
+<rect x="1879" y="10" width="492" height="152" rx="6" fill="white" stroke="#aab5c1"/>
+<text x="1888" y="30" font-size="14" font-weight="600" fill="#182a3a">Clustered Index Scan</text>
+<text x="1888" y="50" font-size="12.5" font-weight="400" fill="#182a3a">[TRANSACTION_COMPARE_DETAIL].[PK_TRANSACTION_COMPARE_DETAIL]</text>
+<text x="1888" y="70" font-size="12.5" font-weight="400" fill="#182a3a">Cost: 45% · 103 ms</text>
+<text x="1888" y="90" font-size="12.5" font-weight="400" fill="#182a3a">Node ID: 7</text>
+<text x="1888" y="110" font-size="12.5" font-weight="400" fill="#182a3a">Actual Number of Rows: 620004</text>
+<text x="1888" y="130" font-size="12.5" font-weight="400" fill="#182a3a">Actual Number of Executions: 1</text>
+<text x="1888" y="150" font-size="12.5" font-weight="400" fill="#182a3a">Actual Logical Reads: 25770</text>
+<path d="M811 260 H792.0 V96 H773 m6 -4 l-6 4 6 4" fill="none" stroke="#8794a3" stroke-width="1.8"/>
+<rect x="811" y="184" width="228" height="152" rx="6" fill="white" stroke="#aab5c1"/>
+<text x="820" y="204" font-size="14" font-weight="600" fill="#182a3a">Compute Scalar</text>
+<text x="820" y="224" font-size="12.5" font-weight="400" fill="#182a3a"></text>
+<text x="820" y="244" font-size="12.5" font-weight="400" fill="#182a3a">Cost: 0% · 0 ms</text>
+<text x="820" y="264" font-size="12.5" font-weight="400" fill="#182a3a">Node ID: 8</text>
+<text x="820" y="284" font-size="12.5" font-weight="400" fill="#182a3a">Actual Number of Rows: 44</text>
+<text x="820" y="304" font-size="12.5" font-weight="400" fill="#182a3a">Actual Number of Executions: 1</text>
+<text x="820" y="324" font-size="12.5" font-weight="400" fill="#182a3a">Actual Logical Reads: 0</text>
+<path d="M1078 260 H1059.0 V260 H1040 m6 -4 l-6 4 6 4" fill="none" stroke="#8794a3" stroke-width="1.8"/>
+<rect x="1078" y="184" width="228" height="152" rx="6" fill="white" stroke="#aab5c1"/>
+<text x="1087" y="204" font-size="14" font-weight="600" fill="#182a3a">Hash Match</text>
+<text x="1087" y="224" font-size="12.5" font-weight="400" fill="#182a3a">(Aggregate)</text>
+<text x="1087" y="244" font-size="12.5" font-weight="400" fill="#182a3a">Cost: 5% · 7 ms</text>
+<text x="1087" y="264" font-size="12.5" font-weight="400" fill="#182a3a">Node ID: 9</text>
+<text x="1087" y="284" font-size="12.5" font-weight="400" fill="#182a3a">Actual Number of Rows: 44</text>
+<text x="1087" y="304" font-size="12.5" font-weight="400" fill="#182a3a">Actual Number of Executions: 1</text>
+<text x="1087" y="324" font-size="12.5" font-weight="400" fill="#182a3a">Actual Logical Reads: 0</text>
+<path d="M1345 260 H1326.0 V260 H1307 m6 -4 l-6 4 6 4" fill="none" stroke="#8794a3" stroke-width="1.8"/>
+<rect x="1345" y="184" width="492" height="152" rx="6" fill="white" stroke="#aab5c1"/>
+<text x="1354" y="204" font-size="14" font-weight="600" fill="#182a3a">Clustered Index Scan</text>
+<text x="1354" y="224" font-size="12.5" font-weight="400" fill="#182a3a">[TRANSACTION_COMPARE_DETAIL].[PK_TRANSACTION_COMPARE_DETAIL]</text>
+<text x="1354" y="244" font-size="12.5" font-weight="400" fill="#182a3a">Cost: 45% · 102 ms</text>
+<text x="1354" y="264" font-size="12.5" font-weight="400" fill="#182a3a">Node ID: 10</text>
+<text x="1354" y="284" font-size="12.5" font-weight="400" fill="#182a3a">Actual Number of Rows: 620004</text>
+<text x="1354" y="304" font-size="12.5" font-weight="400" fill="#182a3a">Actual Number of Executions: 1</text>
+<text x="1354" y="324" font-size="12.5" font-weight="400" fill="#182a3a">Actual Logical Reads: 25770</text></svg>

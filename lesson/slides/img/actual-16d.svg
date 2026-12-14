@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1313" height="172" font-family="Segoe UI,Arial,sans-serif">
+<rect x="10" y="10" width="228" height="152" rx="6" fill="white" stroke="#aab5c1"/>
+<text x="19" y="30" font-size="14" font-weight="600" fill="#182a3a">Table Insert</text>
+<text x="19" y="50" font-size="12.5" font-weight="400" fill="#182a3a">[#s]</text>
+<text x="19" y="70" font-size="12.5" font-weight="400" fill="#182a3a">Cost: 0% · 111 ms</text>
+<text x="19" y="90" font-size="12.5" font-weight="400" fill="#182a3a">Node ID: 0</text>
+<text x="19" y="110" font-size="12.5" font-weight="400" fill="#182a3a">Actual Number of Rows: 44</text>
+<text x="19" y="130" font-size="12.5" font-weight="400" fill="#182a3a">Actual Number of Executions: 1</text>
+<text x="19" y="150" font-size="12.5" font-weight="400" fill="#182a3a">Actual Logical Reads: 0</text>
+<path d="M277 86 H258.0 V86 H239 m6 -4 l-6 4 6 4" fill="none" stroke="#8794a3" stroke-width="1.8"/>
+<rect x="277" y="10" width="228" height="152" rx="6" fill="white" stroke="#aab5c1"/>
+<text x="286" y="30" font-size="14" font-weight="600" fill="#182a3a">Compute Scalar</text>
+<text x="286" y="50" font-size="12.5" font-weight="400" fill="#182a3a"></text>
+<text x="286" y="70" font-size="12.5" font-weight="400" fill="#182a3a">Cost: 0% · 0 ms</text>
+<text x="286" y="90" font-size="12.5" font-weight="400" fill="#182a3a">Node ID: 1</text>
+<text x="286" y="110" font-size="12.5" font-weight="400" fill="#182a3a">Actual Number of Rows: 44</text>
+<text x="286" y="130" font-size="12.5" font-weight="400" fill="#182a3a">Actual Number of Executions: 1</text>
+<text x="286" y="150" font-size="12.5" font-weight="400" fill="#182a3a">Actual Logical Reads: 0</text>
+<path d="M544 86 H525.0 V86 H506 m6 -4 l-6 4 6 4" fill="none" stroke="#8794a3" stroke-width="1.8"/>
+<rect x="544" y="10" width="228" height="152" rx="6" fill="white" stroke="#aab5c1"/>
+<text x="553" y="30" font-size="14" font-weight="600" fill="#182a3a">Hash Match</text>
+<text x="553" y="50" font-size="12.5" font-weight="400" fill="#182a3a">(Aggregate)</text>
+<text x="553" y="70" font-size="12.5" font-weight="400" fill="#182a3a">Cost: 10% · 8 ms</text>
+<text x="553" y="90" font-size="12.5" font-weight="400" fill="#182a3a">Node ID: 2</text>
+<text x="553" y="110" font-size="12.5" font-weight="400" fill="#182a3a">Actual Number of Rows: 44</text>
+<text x="553" y="130" font-size="12.5" font-weight="400" fill="#182a3a">Actual Number of Executions: 1</text>
+<text x="553" y="150" font-size="12.5" font-weight="400" fill="#182a3a">Actual Logical Reads: 0</text>
+<path d="M811 86 H792.0 V86 H773 m6 -4 l-6 4 6 4" fill="none" stroke="#8794a3" stroke-width="1.8"/>
+<rect x="811" y="10" width="492" height="152" rx="6" fill="white" stroke="#aab5c1"/>
+<text x="820" y="30" font-size="14" font-weight="600" fill="#182a3a">Clustered Index Scan</text>
+<text x="820" y="50" font-size="12.5" font-weight="400" fill="#182a3a">[TRANSACTION_COMPARE_DETAIL].[PK_TRANSACTION_COMPARE_DETAIL]</text>
+<text x="820" y="70" font-size="12.5" font-weight="400" fill="#182a3a">Cost: 90% · 102 ms</text>
+<text x="820" y="90" font-size="12.5" font-weight="400" fill="#182a3a">Node ID: 3</text>
+<text x="820" y="110" font-size="12.5" font-weight="400" fill="#182a3a">Actual Number of Rows: 620004</text>
+<text x="820" y="130" font-size="12.5" font-weight="400" fill="#182a3a">Actual Number of Executions: 1</text>
+<text x="820" y="150" font-size="12.5" font-weight="400" fill="#182a3a">Actual Logical Reads: 25770</text></svg>

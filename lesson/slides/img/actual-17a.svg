@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1131" height="188" font-family="Segoe UI,Arial,sans-serif">
+<rect x="10" y="10" width="313" height="168" rx="6" fill="white" stroke="#aab5c1"/>
+<text x="19" y="30" font-size="14" font-weight="600" fill="#182a3a">Clustered Index Insert</text>
+<text x="19" y="50" font-size="12.5" font-weight="400" fill="#182a3a">[#t].[PK__#t________76047C44979E9DDE]</text>
+<text x="19" y="70" font-size="12.5" font-weight="400" fill="#182a3a">Cost: 52% · 240 ms</text>
+<text x="19" y="90" font-size="12.5" font-weight="400" fill="#182a3a">Node ID: 0</text>
+<text x="19" y="110" font-size="12.5" font-weight="400" fill="#182a3a">Estimated Number of Rows: 620004</text>
+<text x="19" y="130" font-size="12.5" font-weight="400" fill="#182a3a">Actual Number of Rows: 620004</text>
+<text x="19" y="150" font-size="12.5" font-weight="400" fill="#182a3a">Actual Number of Executions: 1</text>
+<text x="19" y="170" font-size="12.5" font-weight="400" fill="#182a3a">Actual Logical Reads: 0</text>
+<path d="M362 86 H343.0 V86 H324 m6 -4 l-6 4 6 4" fill="none" stroke="#8794a3" stroke-width="1.8"/>
+<rect x="362" y="10" width="228" height="168" rx="6" fill="white" stroke="#aab5c1"/>
+<text x="371" y="30" font-size="14" font-weight="600" fill="#182a3a">Compute Scalar</text>
+<text x="371" y="50" font-size="12.5" font-weight="400" fill="#182a3a"></text>
+<text x="371" y="70" font-size="12.5" font-weight="400" fill="#182a3a">Cost: 0%</text>
+<text x="371" y="90" font-size="12.5" font-weight="400" fill="#182a3a">Node ID: 1</text>
+<text x="371" y="110" font-size="12.5" font-weight="400" fill="#182a3a">Estimated Number of Rows: 620004</text>
+<path d="M629 86 H610.0 V86 H591 m6 -4 l-6 4 6 4" fill="none" stroke="#8794a3" stroke-width="1.8"/>
+<rect x="629" y="10" width="492" height="168" rx="6" fill="white" stroke="#aab5c1"/>
+<text x="638" y="30" font-size="14" font-weight="600" fill="#182a3a">Clustered Index Scan</text>
+<text x="638" y="50" font-size="12.5" font-weight="400" fill="#182a3a">[TRANSACTION_COMPARE_DETAIL].[PK_TRANSACTION_COMPARE_DETAIL]</text>
+<text x="638" y="70" font-size="12.5" font-weight="400" fill="#182a3a">Cost: 48% · 107 ms</text>
+<text x="638" y="90" font-size="12.5" font-weight="400" fill="#182a3a">Node ID: 2</text>
+<text x="638" y="110" font-size="12.5" font-weight="400" fill="#182a3a">Estimated Number of Rows: 620004</text>
+<text x="638" y="130" font-size="12.5" font-weight="400" fill="#182a3a">Actual Number of Rows: 620004</text>
+<text x="638" y="150" font-size="12.5" font-weight="400" fill="#182a3a">Actual Number of Executions: 1</text>
+<text x="638" y="170" font-size="12.5" font-weight="400" fill="#182a3a">Actual Logical Reads: 25770</text></svg>
