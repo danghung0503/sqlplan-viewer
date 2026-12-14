@@ -1,0 +1,34 @@
+PK_TRANSACTION_COMPARE_DETAIL DETAIL_ID
+IX_CMP_DETAIL_COMPARE COMPARE_ID
+IX_CMP_DETAIL_ORG_FT ORG_FT
+IX_CMP_DETAIL_ORG_TRACE ORG_TRACE_CODE
+IX_COMPARE_STATUS_PAGE COMPARE_ID
+36352 25713
+Changed database context to 'master'.
+Changed database context to 'TUNING_LAB'.
+### cold
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
+10000
+Table 'TRANSACTION_COMPARE_DETAIL'. Scan count 1, logical reads 25770, physical reads 1, page server reads 0, read-ahead reads 25761, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+<ShowPlanXML … (lưu ở plans/s08_*.sqlplan) />
+
+ SQL Server Execution Times:
+   CPU time = 84 ms,  elapsed time = 297 ms.
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
+### warm
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
+10000
+Table 'TRANSACTION_COMPARE_DETAIL'. Scan count 1, logical reads 25770, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+<ShowPlanXML … (lưu ở plans/s08_*.sqlplan) />
+
+ SQL Server Execution Times:
+   CPU time = 53 ms,  elapsed time = 62 ms.
+
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
