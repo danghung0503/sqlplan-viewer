@@ -19,7 +19,7 @@ Dự kiến: **32 slide**, ~60–75 phút trình bày, khán giả là dev backe
 | 2 | Cùng một bảng 620.004 dòng: một câu đọc 3 page, câu kia đọc 27.029 page | 2 câu SQL + 2 cột số lớn | `02a` 3 reads · `02b` 27.029 reads — số hiện ngay cùng câu SQL |
 | 3 | Bài trả lời 4 câu hỏi | danh sách 4 câu hỏi → Phần 0–3 | lưu ở đâu · index tìm thế nào · vì sao có index không dùng · ai quyết định |
 
-## Phần 0 — Một câu SQL chạy thế nào (4 slide)
+## Phần 0 — Cách thực thi query trong SQL Server (4 slide)
 
 | # | Tiêu đề | Hình | Số / ý |
 |---|---|---|---|
@@ -28,7 +28,7 @@ Dự kiến: **32 slide**, ~60–75 phút trình bày, khán giả là dev backe
 | 6 | Mỗi con số trả lời một câu hỏi khác nhau | bảng 6 dòng: logical/physical/read-ahead, CPU, elapsed, cost | `02b` CPU 115 ms > elapsed 20 ms (16 thread) |
 | 7 | So logical reads trước; elapsed cao mà CPU, reads thấp là đang chờ | sơ đồ 3 nhánh I/O · CPU · chờ | quy ước đo của cả bài |
 
-## Phần 1 — Cấu trúc index (11 slide)
+## Phần 1 — Cấu trúc lưu trữ và index (11 slide)
 
 | # | Tiêu đề | Hình | Số / ý |
 |---|---|---|---|
@@ -46,7 +46,7 @@ Dự kiến: **32 slide**, ~60–75 phút trình bày, khán giả là dev backe
 
 (Heap/RID, extent/IAM, SELECT * để speaker notes hoặc slide phụ lục.)
 
-## Phần 2 — Optimizer và execution plan (8 slide)
+## Phần 2 — Query optimizer và execution plan (8 slide)
 
 | # | Tiêu đề | Hình | Số / ý |
 |---|---|---|---|
@@ -61,7 +61,7 @@ Dự kiến: **32 slide**, ~60–75 phút trình bày, khán giả là dev backe
 
 (Hash vs Stream Aggregate để notes.)
 
-## Phần 3 — Statistics, procedure, UDF (5 slide)
+## Phần 3 — Statistics, đơn vị thực thi và quy trình tuning (5 slide)
 
 | # | Tiêu đề | Hình | Số / ý |
 |---|---|---|---|

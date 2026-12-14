@@ -112,10 +112,10 @@ def slide(title, part="", fig=None, demos=(), points=(), notes="", body="", cls=
     SLIDES.append(dict(title=title, part=part, fig=fig, demos=demos, points=points, notes=notes, body=body, cls=cls, grid=grid))
 
 
-P0, P1, P2, P3 = "Phần 0 · Một câu SQL chạy thế nào", "Phần 1 · Cấu trúc index", "Phần 2 · Optimizer và execution plan", "Phần 3 · Statistics, procedure, UDF"
+P0, P1, P2, P3 = "Phần 0 · Cách thực thi query trong SQL Server", "Phần 1 · Cấu trúc lưu trữ và index", "Phần 2 · Query optimizer và execution plan", "Phần 3 · Statistics, đơn vị thực thi, tuning"
 
 # ---- Mở đầu
-slide("Tuning query SQL Server — từ page 8 KB tới execution plan", cls="cover",
+slide("Tối ưu truy vấn SQL Server: từ cấu trúc lưu trữ tới execution plan", cls="cover",
       body='<p class="sub">Mọi demo chạy thật trên bản sao dữ liệu đối soát · SQL Server 2022 · mini PC</p>'
            '<p class="sub2">TRANSACTION_COMPARE_DETAIL 620.004 dòng · VPB / MERCHANT 616.603 · NAPAS 2.963.123</p>',
       notes="Toàn bộ số trong deck là số đo trên bản sao TUNING_LAB.recon; plan gốc ở lab/plans, kết quả ở lab/results.")
