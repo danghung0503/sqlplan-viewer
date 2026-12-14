@@ -1,4 +1,4 @@
 # lesson: build junk, copyrighted transcript, outdated deck
 lesson/.slide-build/
 lesson/source/transcript-en.txt
-lesson/slides/
+lesson/slides/*.pptx

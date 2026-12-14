@@ -1,0 +1,1988 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slide — Tuning query SQL Server</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap&subset=vietnamese">
+<link rel="stylesheet" href="../assets/lesson.css"><script src="../assets/theme.js"></script>
+<style>
+html, body { margin: 0; height: 100%; background: #0d1210; overflow: hidden; }
+.deck { position: fixed; inset: 0; }
+.stage { width: 1280px; height: 720px; position: absolute; left: 50%; top: 50%; transform-origin: center; }
+.slide { position: absolute; inset: 0; display: none; flex-direction: column; padding: 28px 44px 26px; box-sizing: border-box;
+  background: var(--paper); color: var(--ink); font-family: var(--font-ui); border-radius: 6px; overflow: hidden; }
+.slide.on { display: flex; }
+.slide header { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); letter-spacing: .04em; margin-bottom: 6px; }
+.slide header .part { color: var(--accent); font-weight: 700; text-transform: uppercase; font-size: 12px; letter-spacing: .08em; }
+.slide h1 { font-family: var(--font-ui); font-size: 30px; line-height: 1.2; margin: 0 0 14px; font-weight: 700; letter-spacing: -.01em; max-width: 1150px; }
+.cols { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px; flex: 1; min-height: 0; }
+.l { min-height: 0; display: flex; flex-direction: column; gap: 12px; justify-content: flex-start; }
+.r { min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; }
+.r.only { flex: 1; }
+.fig svg { width: 100%; height: auto; max-height: 440px; display: block; }
+.fig svg.plan-svg, .fig svg[class*="plan"] { max-height: 300px; }
+.pts { margin: 0; padding-left: 20px; font-size: 16px; line-height: 1.45; }
+.pts li { margin: 0 0 6px; }
+.demos { display: flex; flex-direction: column; gap: 8px; }
+.cols.many { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
+.demos.grid { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
+.many .pts { font-size: 15px; }
+.many .d pre { font-size: 10.5px; }
+.d { border: 1px solid var(--rule); border-radius: 8px; padding: 8px 10px; background: var(--surface); }
+.d-h { margin: 0 0 4px; font-size: 13.5px; font-weight: 600; }
+.d-h code { color: var(--accent); font-size: 13px; margin-right: 4px; }
+.d pre { margin: 0; padding: 7px 9px; border-radius: 6px; background: var(--code-bg); font-size: 11.5px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
+.d pre code { font-family: var(--font-mono); background: none; padding: 0; color: var(--code-ink); }
+.d-m { margin: 5px 0 0; font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+.d-m b { color: var(--ink); }
+.big { display: flex; gap: 18px; }
+.big div { flex: 1; border: 1px solid var(--rule); border-radius: 10px; padding: 14px 18px; background: var(--surface); }
+.big b { display: block; font-size: 52px; line-height: 1; color: var(--accent); font-family: var(--font-ui); }
+.big span { font-size: 14px; color: var(--muted); }
+.table-wrap table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.table-wrap th, .table-wrap td { border-bottom: 1px solid var(--rule); padding: 6px 8px; text-align: left; vertical-align: top; }
+.table-wrap th { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.cover { justify-content: center; padding: 60px 90px; background: linear-gradient(135deg, var(--accent-soft), var(--paper) 60%); }
+.cover-t { font-size: 54px !important; max-width: 1000px; }
+.sub { font-size: 22px; color: var(--ink); margin: 18px 0 6px; }
+.sub2 { font-size: 16px; color: var(--muted); margin: 6px 0; }
+.text .q4 { font-size: 22px; line-height: 1.35; padding-left: 30px; margin: 10px 0; }
+.text .q4 li { margin-bottom: 18px; }
+.text .q4 span { display: block; font-size: 17px; color: var(--muted); margin-top: 3px; }
+.tri { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin: 10px 0 22px; }
+.tri div { border: 1px solid var(--rule); border-radius: 10px; padding: 18px; background: var(--surface); }
+.tri b { display: block; font-size: 26px; color: var(--accent); }
+.tri span { display: block; font-size: 17px; margin: 6px 0; }
+.tri i { font-size: 15px; color: var(--muted); }
+.text .pts { font-size: 19px; }
+.notes { display: none; position: absolute; left: 44px; right: 44px; bottom: 12px; padding: 10px 14px; border-radius: 8px;
+  background: var(--accent-soft); border: 1px solid var(--accent); font-size: 14px; }
+body.show-notes .notes { display: block; }
+.ctrl { position: fixed; right: 14px; bottom: 12px; display: flex; gap: 6px; z-index: 5; opacity: .35; transition: opacity .2s; }
+.ctrl:hover { opacity: 1; }
+.ctrl button { font: 600 13px var(--font-ui, sans-serif); padding: 6px 10px; border-radius: 6px; border: 1px solid #3a4540; background: #1b2420; color: #e6ece9; cursor: pointer; }
+.bar { position: fixed; left: 0; bottom: 0; height: 3px; background: var(--accent); transition: width .2s; z-index: 4; }
+@media print {
+  html, body { overflow: visible; height: auto; background: #fff; }
+  .deck { position: static; display: block; } .stage { transform: none !important; width: 1280px; height: auto; }
+  .slide { display: flex !important; position: relative; height: 720px; page-break-after: always; border-radius: 0; }
+  .ctrl, .bar { display: none; } @page { size: 1280px 720px; margin: 0; }
+}
+</style></head>
+<body><div class="deck"><div class="stage">
+<section class="slide cover" id="s1" data-n="1"><h1 class="cover-t">Tuning query SQL Server — từ page 8 KB tới execution plan</h1><p class="sub">Mọi demo chạy thật trên bản sao dữ liệu đối soát · SQL Server 2022 · mini PC</p><p class="sub2">TRANSACTION_COMPARE_DETAIL 620.004 dòng · VPB / MERCHANT 616.603 · NAPAS 2.963.123</p><aside class="notes">Toàn bộ số trong deck là số đo trên bản sao TUNING_LAB.recon; plan gốc ở lab/plans, kết quả ở lab/results.</aside></section>
+<section class="slide " id="s2" data-n="2"><header><span class="part">Mở đầu</span><span class="num">2 / 32</span></header><h1>Cùng một bảng 620.004 dòng: một câu đọc 3 page, câu kia đọc 27.029 page</h1><div class="cols"><div class="l"><div class="big"><div><b>3</b><span>page · 02a</span></div><div><b>27.029</b><span>page · 02b</span></div></div></div><div class="r"><div class="demos"><div class="d"><p class="d-h"><code>02a</code> lọc theo khoá chính</p><pre><code class="language-sql">SELECT DETAIL_ID, COMPARE_ID, RECONCILIATION_STATUS,
+       ORG_TRANS_AMOUNT
+FROM recon.TRANSACTION_COMPARE_DETAIL
+WHERE DETAIL_ID = 1000;</code></pre><p class="d-m"><b>3</b> reads · CPU 0 ms · elapsed 0 ms</p></div><div class="d"><p class="d-h"><code>02b</code> lọc theo ngày giao dịch (không có index)</p><pre><code class="language-sql">SELECT COUNT(*) AS n, SUM(ORG_TRANS_AMOUNT) AS amount
+FROM recon.TRANSACTION_COMPARE_DETAIL
+WHERE ORG_TRANS_DATE &gt;= &#x27;2026-07-13&#x27;
+  AND ORG_TRANS_DATE &lt; &#x27;2026-07-14&#x27;;</code></pre><p class="d-m"><b>27.029</b> reads · CPU 115 ms · elapsed 20 ms</p></div></div></div></div><aside class="notes">Hai câu khác điều kiện và mục đích; đây không phải phép so seek tốt / scan xấu mà là câu hỏi cả buổi sẽ trả lời.</aside></section>
+<section class="slide text" id="s3" data-n="3"><header><span class="part">Mở đầu</span><span class="num">3 / 32</span></header><h1>Bài trả lời 4 câu hỏi</h1><ol class="q4"><li><b>SQL Server lưu dữ liệu ở đâu, đọc theo đơn vị nào?</b><span>Phần 0–1: page 8 KB, buffer pool</span></li><li><b>Index giúp tìm đúng page thế nào?</b><span>Phần 1: B+ tree, clustered, non-clustered, covering</span></li><li><b>Vì sao có index mà SQL Server vẫn không dùng?</b><span>Phần 1–2: tipping point, SARGability</span></li><li><b>Ai quyết định cách đọc, dựa vào đâu?</b><span>Phần 2–3: optimizer, statistics, plan cache</span></li></ol></section>
+<section class="slide " id="s4" data-n="4"><header><span class="part">Phần 0 · Một câu SQL chạy thế nào</span><span class="num">4 / 32</span></header><h1>Một câu SQL đi qua optimizer rồi mới tới storage engine</h1><div class="cols"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 376" role="img" aria-labelledby="fig-journey-t">
+<title id="fig-journey-t">Hành trình một câu SQL: ứng dụng gửi câu lệnh, optimizer chọn plan dựa vào statistics và plan cache, execution engine chạy plan, storage engine đọc page qua buffer pool</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-journey-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-journey-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-journey-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-journey-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="760" height="376" rx="8"/>
+<text class="c-t c-b" x="16" y="22" text-anchor="start">Một câu SELECT đi qua những khối nào trong SQL Server (mô hình đơn giản hoá)</text>
+<rect class="c-box" x="20" y="46" width="165" height="84" rx="6"/>
+<text class="c-t c-b" x="32" y="68" text-anchor="start">Ứng dụng</text>
+<text class="c-t c-s" x="32" y="89" text-anchor="start">Spring Boot + JDBC</text>
+<text class="c-t c-s" x="32" y="105" text-anchor="start">gửi SQL + tham số</text>
+<rect class="c-box" x="205" y="46" width="165" height="84" rx="6"/>
+<text class="c-t c-b" x="217" y="68" text-anchor="start">Parse + bind</text>
+<text class="c-t c-s" x="217" y="89" text-anchor="start">cú pháp, tên bảng,</text>
+<text class="c-t c-s" x="217" y="105" text-anchor="start">cột, kiểu dữ liệu</text>
+<rect class="c-comp" x="390" y="46" width="165" height="84" rx="6"/>
+<text class="c-t c-b" x="402" y="68" text-anchor="start">Query optimizer</text>
+<text class="c-t c-s" x="402" y="89" text-anchor="start">ước số dòng → cost</text>
+<text class="c-t c-s" x="402" y="105" text-anchor="start">→ chọn plan</text>
+<text class="c-t c-m" x="555" y="41" text-anchor="end">Phần 2</text>
+<rect class="c-comp" x="575" y="46" width="165" height="84" rx="6"/>
+<text class="c-t c-b" x="587" y="68" text-anchor="start">Execution engine</text>
+<text class="c-t c-s" x="587" y="89" text-anchor="start">chạy từng toán tử</text>
+<text class="c-t c-s" x="587" y="105" text-anchor="start">theo plan</text>
+<text class="c-t c-m" x="740" y="41" text-anchor="end">Phần 2</text>
+<path class="c-lok" d="M185,88 L203,88" marker-end="url(#fig-journey-ok)"/>
+<path class="c-lok" d="M370,88 L388,88" marker-end="url(#fig-journey-ok)"/>
+<path class="c-lok" d="M555,88 L573,88" marker-end="url(#fig-journey-ok)"/>
+<rect class="c-box" x="330" y="160" width="150" height="56" rx="6"/>
+<text class="c-t c-b" x="342" y="181" text-anchor="start">Statistics</text>
+<text class="c-t c-m" x="480" y="155" text-anchor="end">Phần 3</text>
+<text class="c-t c-s" x="342" y="202" text-anchor="start">phân bố giá trị cột</text>
+<rect class="c-box" x="500" y="160" width="150" height="56" rx="6"/>
+<text class="c-t c-b" x="512" y="181" text-anchor="start">Plan cache</text>
+<text class="c-t c-m" x="650" y="155" text-anchor="end">Phần 3</text>
+<text class="c-t c-s" x="512" y="202" text-anchor="start">plan đã compile</text>
+<path class="c-ln" d="M420,160 L440,132" marker-end="url(#fig-journey-faint)"/>
+<path class="c-ln" d="M560,160 L520,132" marker-end="url(#fig-journey-faint)"/>
+<rect class="c-ok" x="575" y="248" width="165" height="84" rx="6"/>
+<text class="c-t c-b" x="587" y="270" text-anchor="start">Storage engine</text>
+<text class="c-t c-s" x="587" y="291" text-anchor="start">seek, scan, lookup</text>
+<text class="c-t c-s" x="587" y="307" text-anchor="start">trên B-tree</text>
+<text class="c-t c-m" x="740" y="243" text-anchor="end">Phần 1</text>
+<rect class="c-ok" x="390" y="248" width="165" height="84" rx="6"/>
+<text class="c-t c-b" x="402" y="270" text-anchor="start">Buffer pool (RAM)</text>
+<text class="c-t c-s" x="402" y="291" text-anchor="start">page 8 KB đã nạp</text>
+<text class="c-t c-s" x="402" y="307" text-anchor="start">→ logical read</text>
+<text class="c-t c-m" x="555" y="243" text-anchor="end">Phần 0–1</text>
+<rect class="c-box" x="205" y="248" width="165" height="84" rx="6"/>
+<text class="c-t c-b" x="217" y="270" text-anchor="start">Data file (đĩa)</text>
+<text class="c-t c-s" x="217" y="291" text-anchor="start">page chưa có trong RAM</text>
+<text class="c-t c-s" x="217" y="307" text-anchor="start">→ physical read</text>
+<text class="c-t c-m" x="370" y="243" text-anchor="end">Phần 0</text>
+<path class="c-lok" d="M657,130 L657,246" marker-end="url(#fig-journey-ok)"/>
+<path class="c-lok" d="M575,290 L557,290" marker-end="url(#fig-journey-ok)"/>
+<path class="c-ln" d="M390,290 L372,290" marker-end="url(#fig-journey-faint)"/>
+<text class="c-t c-s" x="20" y="270" text-anchor="start">Kết quả đi ngược lại:</text>
+<text class="c-t c-s" x="20" y="289" text-anchor="start">toán tử → ứng dụng</text>
+<text class="c-t c-s" x="20" y="358" text-anchor="start">Logical reads đếm số lần đọc page trong buffer pool; physical reads chỉ xảy ra khi page chưa nằm trong RAM.</text>
+</svg></div></div><div class="r"><ul class="pts"><li>Hai giai đoạn: <b>quyết định</b> cách chạy (dựa vào ước tính) và <b>chạy thật</b> (trên dữ liệu thật).</li><li>Vì vậy index đúng mà plan vẫn tệ được, và cùng một câu có thể nhanh với tham số này, chậm với tham số khác.</li></ul></div></div><aside class="notes">Optimizer chưa chạy gì cả: ước số dòng từ statistics, tính cost, chọn plan, lưu plan cache.</aside></section>
+<section class="slide " id="s5" data-n="5"><header><span class="part">Phần 0 · Một câu SQL chạy thế nào</span><span class="num">5 / 32</span></header><h1>Logical reads đếm lượt đọc page, không đếm số page</h1><div class="cols"><div class="l"><div class="big"><div><b>1.778.318</b><span>logical reads · 05a2</span></div><div><b>25.770</b><span>page của cả bảng</span></div></div></div><div class="r"><ul class="pts"><li>Mỗi Key Lookup đi lại 3 page của cây: cùng một page bị đọc nhiều lần.</li><li>Đọc từ RAM vẫn tốn CPU: 514 ms so với 101 ms của scan.</li></ul><div class="demos"><div class="d"><p class="d-h"><code>05a</code> scan cả bảng</p><pre><code class="language-sql">SELECT SUM(ORG_TRANS_AMOUNT)
+FROM recon.TRANSACTION_COMPARE_DETAIL
+WHERE RECONCILIATION_STATUS = &#x27;00&#x27;
+OPTION (MAXDOP 1);</code></pre><p class="d-m"><b>25.770</b> reads · CPU 101 ms · elapsed 134 ms</p></div><div class="d"><p class="d-h"><code>05a2</code> ép index: 580.201 Key Lookup</p><pre><code class="language-sql">SELECT SUM(ORG_TRANS_AMOUNT)
+FROM recon.TRANSACTION_COMPARE_DETAIL WITH (INDEX(lab_ix_status))
+WHERE RECONCILIATION_STATUS = &#x27;00&#x27;
+OPTION (MAXDOP 1);</code></pre><p class="d-m"><b>1.778.318</b> reads · CPU 514 ms · elapsed 602 ms</p></div></div></div></div></section>
+<section class="slide " id="s6" data-n="6"><header><span class="part">Phần 0 · Một câu SQL chạy thế nào</span><span class="num">6 / 32</span></header><h1>Mỗi con số trả lời một câu hỏi khác nhau</h1><div class="cols"><div class="l"><div class="table-wrap"><table class=""><thead><tr><th>Con số</th><th>Nghĩa</th><th>Ví dụ</th></tr></thead><tbody><tr><td>Logical reads</td><td>lượt đọc page qua buffer pool</td><td>02b: 27.029</td></tr><tr><td>Physical reads</td><td>page đọc từ đĩa vì chưa có trong RAM</td><td>03a cache lạnh: 3</td></tr><tr><td>Read-ahead</td><td>page nạp trước cho scan</td><td>05a: 7.826</td></tr><tr><td>CPU time</td><td>tổng CPU của mọi thread</td><td>02b: 115 ms / 16 thread</td></tr><tr><td>Elapsed</td><td>thời gian thật</td><td>02b: 20 ms; 02c: 48 ms (CPU 19)</td></tr><tr><td>Estimated cost</td><td>đơn vị trừu tượng, không phải giây</td><td>02b: 19,2</td></tr></tbody></table></div></div><div class="r"><div class="demos"><div class="d"><p class="d-h"><code>02b</code> parallel scan</p><pre><code class="language-sql">SELECT COUNT(*) AS n, SUM(ORG_TRANS_AMOUNT) AS amount
+FROM recon.TRANSACTION_COMPARE_DETAIL
+WHERE ORG_TRANS_DATE &gt;= &#x27;2026-07-13&#x27;
+  AND ORG_TRANS_DATE &lt; &#x27;2026-07-14&#x27;;</code></pre><p class="d-m"><b>27.029</b> reads · CPU 115 ms · elapsed 20 ms</p></div><div class="d"><p class="d-h"><code>02c</code> range seek</p><pre><code class="language-sql">SELECT COUNT(*) AS n, SUM(ORG_TRANS_AMOUNT) AS amount
+FROM recon.TRANSACTION_COMPARE_DETAIL
+WHERE DETAIL_ID BETWEEN 1 AND 100000;</code></pre><p class="d-m"><b>4.158</b> reads · CPU 19 ms · elapsed 48 ms</p></div></div></div></div><aside class="notes">CPU > elapsed khi chạy song song; elapsed > CPU là phần chờ.</aside></section>
+<section class="slide text" id="s7" data-n="7"><header><span class="part">Phần 0 · Một câu SQL chạy thế nào</span><span class="num">7 / 32</span></header><h1>So logical reads trước; elapsed cao mà CPU, reads thấp là đang chờ</h1><div class="tri"><div><b>Đọc nhiều</b><span>logical reads cao</span><i>index, SARGability, lookup</i></div><div><b>Tính nhiều</b><span>CPU cao, reads bình thường</span><i>UDF, hash, sort, hàm trên cột</i></div><div><b>Chờ</b><span>elapsed cao, CPU và reads thấp</span><i>lock, I/O, memory grant → waits, blocking</i></div></div><ul class="pts"><li>Logical reads ổn định giữa các lần chạy; CPU / elapsed dao động theo tải máy dùng chung.</li><li>Chỉ dùng thời gian khi chênh lệch lớn, hoặc khi reads giống nhau (UDF, Phần 3).</li></ul></section>
+<section class="slide " id="s8" data-n="8"><header><span class="part">Phần 1 · Index từ bên trong</span><span class="num">8 / 32</span></header><h1>Dữ liệu nằm trong page 8 KB; slot array giữ thứ tự key</h1><div class="cols"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" role="img" aria-labelledby="fig-page-t">
+<title id="fig-page-t">Bản đồ byte của một page 8 KB: header 96 byte, dòng ghi xuôi theo thứ tự chèn, slot array mọc ngược từ cuối page giữ thứ tự key</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-page-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-page-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-page-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-page-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="760" height="400" rx="8"/>
+<text class="c-t c-b" x="16" y="24" text-anchor="start">Một page 8 KB (8.192 byte) nhìn theo byte — hình minh hoạ, không theo tỉ lệ</text>
+<rect class="c-comp" x="20" y="70" width="110" height="64" rx="2"/>
+<text class="c-t c-b" x="75.0" y="92" text-anchor="middle">PAGE HEADER</text>
+<text class="c-t c-s" x="75.0" y="107" text-anchor="middle">96 byte</text>
+<text class="c-t c-m" x="20" y="62" text-anchor="start">0</text>
+<rect class="c-ok" x="130" y="70" width="100" height="64" rx="2"/>
+<text class="c-t c-b" x="180.0" y="92" text-anchor="middle">OrderId 30</text>
+<text class="c-t c-s" x="180.0" y="107" text-anchor="middle">Alice · 84 B</text>
+<text class="c-t c-m" x="130" y="62" text-anchor="start">96</text>
+<rect class="c-ok" x="230" y="70" width="100" height="64" rx="2"/>
+<text class="c-t c-b" x="280.0" y="92" text-anchor="middle">OrderId 52</text>
+<text class="c-t c-s" x="280.0" y="107" text-anchor="middle">Emma · 80 B</text>
+<text class="c-t c-m" x="230" y="62" text-anchor="start">180</text>
+<rect class="c-ok" x="330" y="70" width="100" height="64" rx="2"/>
+<text class="c-t c-b" x="380.0" y="92" text-anchor="middle">OrderId 45</text>
+<text class="c-t c-s" x="380.0" y="107" text-anchor="middle">John · 90 B</text>
+<text class="c-t c-s" x="380.0" y="122" text-anchor="middle">(mới chèn)</text>
+<text class="c-t c-m" x="330" y="62" text-anchor="start">260</text>
+<rect class="c-box" x="430" y="70" width="200" height="64" rx="2"/>
+<text class="c-t c-b" x="530.0" y="92" text-anchor="middle">VÙNG TRỐNG</text>
+<text class="c-t c-s" x="530.0" y="107" text-anchor="middle">→  hai đầu mọc dần vào giữa  ←</text>
+<text class="c-t c-m" x="430" y="62" text-anchor="start">350</text>
+<rect class="c-comp" x="630" y="70" width="40" height="64" rx="2"/>
+<text class="c-t c-m" x="650" y="92" text-anchor="middle">[2]</text>
+<text class="c-t c-b" x="650" y="108" text-anchor="middle">180</text>
+<rect class="c-comp" x="673" y="70" width="40" height="64" rx="2"/>
+<text class="c-t c-m" x="693" y="92" text-anchor="middle">[1]</text>
+<text class="c-t c-b" x="693" y="108" text-anchor="middle">260</text>
+<rect class="c-comp" x="716" y="70" width="40" height="64" rx="2"/>
+<text class="c-t c-m" x="736" y="92" text-anchor="middle">[0]</text>
+<text class="c-t c-b" x="736" y="108" text-anchor="middle">96</text>
+<text class="c-t c-m" x="630" y="62" text-anchor="start">8186</text>
+<text class="c-t c-m" x="756" y="62" text-anchor="end">8192</text>
+<text class="c-t c-s" x="744" y="48" text-anchor="end">slot array: 2 B/slot, mọc ngược từ byte 8192 ←</text>
+<path class="c-lok" d="M650,134 L650,194 L280,194 L280,136" marker-end="url(#fig-page-ok)"/>
+<text class="c-t c-s" x="530" y="190" text-anchor="middle">Slot[2] → byte 180 → key 52</text>
+<path class="c-lcomp" d="M693,134 L693,172 L380,172 L380,136" marker-end="url(#fig-page-comp)"/>
+<text class="c-t c-s" x="530" y="168" text-anchor="middle">Slot[1] → byte 260 → key 45</text>
+<path class="c-lok" d="M736,134 L736,150 L180,150 L180,136" marker-end="url(#fig-page-ok)"/>
+<text class="c-t c-s" x="530" y="146" text-anchor="middle">Slot[0] → byte 96 → key 30</text>
+<rect class="c-box" x="20" y="236" width="350" height="70" rx="6"/>
+<text class="c-t c-s" x="32" y="256" text-anchor="start">Thứ tự vật lý (theo byte, = thứ tự chèn):</text>
+<text class="c-t c-s" x="32" y="276" text-anchor="start">30 → 52 → 45</text>
+<rect class="c-ok" x="390" y="236" width="350" height="70" rx="6"/>
+<text class="c-t c-s" x="402" y="256" text-anchor="start">Thứ tự logic (đọc theo Slot[0], [1], [2]):</text>
+<text class="c-t c-s" x="402" y="276" text-anchor="start">30 → 45 → 52  = thứ tự key</text>
+<rect class="c-box" x="20" y="324" width="150" height="50" rx="6"/>
+<text class="c-t c-b" x="95" y="354" text-anchor="middle">page 501</text>
+<rect class="c-ok" x="305" y="324" width="150" height="50" rx="6"/>
+<text class="c-t c-b" x="380" y="346" text-anchor="middle">page 502</text>
+<text class="c-t c-m" x="380" y="362" text-anchor="middle">Prev = 501 · Next = 503</text>
+<rect class="c-box" x="590" y="324" width="150" height="50" rx="6"/>
+<text class="c-t c-b" x="665" y="354" text-anchor="middle">page 503</text>
+<path class="c-ln" d="M305,342 L172,342" marker-end="url(#fig-page-faint)"/>
+<path class="c-ln" d="M172,358 L303,358" marker-end="url(#fig-page-faint)"/>
+<path class="c-ln" d="M455,342 L588,342" marker-end="url(#fig-page-faint)"/>
+<path class="c-ln" d="M588,358 L457,358" marker-end="url(#fig-page-faint)"/>
+<text class="c-t c-s" x="380" y="392" text-anchor="middle">Prev/Next trong header nối các page cùng tầng thành danh sách liên kết đôi → range scan đi dọc leaf level</text>
+</svg></div></div><div class="r"><ul class="pts"><li>Header 96 byte · dòng ghi xuôi theo thứ tự chèn · slot 2 byte mọc ngược từ cuối page.</li><li>Prev/Next nối các page cùng tầng: đó là thứ cho phép đọc một khoảng key.</li></ul><div class="demos"><div class="d"><p class="d-h"><code>01e</code> đọc một dòng theo khoá</p><pre><code class="language-sql">SELECT DETAIL_ID, COMPARE_ID, RECONCILIATION_STATUS
+FROM recon.TRANSACTION_COMPARE_DETAIL
+WHERE DETAIL_ID = 1000;</code></pre><p class="d-m"><b>3</b> reads · CPU 0 ms · elapsed 0 ms</p></div></div></div></div></section>
+<section class="slide " id="s9" data-n="9"><header><span class="part">Phần 1 · Index từ bên trong</span><span class="num">9 / 32</span></header><h1>Chèn vào giữa chỉ dời 2 byte slot, không dời dữ liệu</h1><div class="cols"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 270" role="img" aria-labelledby="fig-slot-insert-t">
+<title id="fig-slot-insert-t">Chèn key 45 vào giữa 30 và 52: ghi dòng vào chỗ trống kế tiếp, chỉ chèn một slot 2 byte, không dời byte dữ liệu nào</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-slot-insert-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-slot-insert-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-slot-insert-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-slot-insert-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="760" height="270" rx="8"/>
+<text class="c-t c-b" x="16" y="24" text-anchor="start">2 · Đổi thứ tự logic mà không dời dữ liệu: chèn 45 vào giữa 30 và 52</text>
+<rect class="c-box" x="20" y="40" width="350" height="210" rx="6"/>
+<text class="c-t c-b" x="32" y="60" text-anchor="start">Trước</text>
+<rect class="c-ok" x="32" y="72" width="80" height="34" rx="2"/>
+<text class="c-t c-m" x="72" y="93" text-anchor="middle">30 @96</text>
+<rect class="c-ok" x="116" y="72" width="80" height="34" rx="2"/>
+<text class="c-t c-m" x="156" y="93" text-anchor="middle">52 @180</text>
+<text class="c-t c-s" x="32" y="124" text-anchor="start">vùng dữ liệu (ghi xuôi)</text>
+<rect class="c-box" x="32" y="140" width="100" height="36" rx="3"/>
+<text class="c-t c-m" x="82" y="156" text-anchor="middle">Slot[0] = 96</text>
+<text class="c-t c-s" x="82" y="170" text-anchor="middle">key 30</text>
+<rect class="c-box" x="142" y="140" width="100" height="36" rx="3"/>
+<text class="c-t c-m" x="192" y="156" text-anchor="middle">Slot[1] = 180</text>
+<text class="c-t c-s" x="192" y="170" text-anchor="middle">key 52</text>
+<text class="c-t c-s" x="32" y="194" text-anchor="start">slot array (theo thứ tự key)</text>
+<text class="c-t c-b" x="32" y="226" text-anchor="start">đọc theo slot: 30 → 52</text>
+<rect class="c-box" x="390" y="40" width="350" height="210" rx="6"/>
+<text class="c-t c-b" x="402" y="60" text-anchor="start">Sau khi chèn 45</text>
+<rect class="c-ok" x="402" y="72" width="80" height="34" rx="2"/>
+<text class="c-t c-m" x="442" y="93" text-anchor="middle">30 @96</text>
+<rect class="c-ok" x="486" y="72" width="80" height="34" rx="2"/>
+<text class="c-t c-m" x="526" y="93" text-anchor="middle">52 @180</text>
+<rect class="c-comp" x="570" y="72" width="80" height="34" rx="2"/>
+<text class="c-t c-m" x="610" y="93" text-anchor="middle">45 @260</text>
+<text class="c-t c-s" x="402" y="124" text-anchor="start">vùng dữ liệu (ghi xuôi)</text>
+<rect class="c-box" x="402" y="140" width="100" height="36" rx="3"/>
+<text class="c-t c-m" x="452" y="156" text-anchor="middle">Slot[0] = 96</text>
+<text class="c-t c-s" x="452" y="170" text-anchor="middle">key 30</text>
+<rect class="c-comp" x="512" y="140" width="100" height="36" rx="3"/>
+<text class="c-t c-m" x="562" y="156" text-anchor="middle">Slot[1] = 260</text>
+<text class="c-t c-s" x="562" y="170" text-anchor="middle">key 45</text>
+<rect class="c-box" x="622" y="140" width="100" height="36" rx="3"/>
+<text class="c-t c-m" x="672" y="156" text-anchor="middle">Slot[2] = 180</text>
+<text class="c-t c-s" x="672" y="170" text-anchor="middle">key 52</text>
+<text class="c-t c-s" x="402" y="194" text-anchor="start">slot array (theo thứ tự key)</text>
+<text class="c-t c-b" x="402" y="226" text-anchor="start">đọc theo slot: 30 → 45 → 52</text>
+<path class="c-lok" d="M372,145 L388,145" marker-end="url(#fig-slot-insert-ok)"/>
+</svg></div></div><div class="r"><ul class="pts"><li>Thứ tự logic (key) tách khỏi vị trí vật lý.</li><li>Xoá: ghost record → ghost cleanup (~5 s) → compaction khi cần chỗ liền; chỉ heap để lại slot rỗng.</li><li>Không đủ chỗ cho dòng phải nằm ở page này → page split.</li></ul></div></div><aside class="notes">Chi tiết DBCC PAGE (01g/01h) nằm trong bài giảng Phần 1.</aside></section>
+<section class="slide " id="s10" data-n="10"><header><span class="part">Phần 1 · Index từ bên trong</span><span class="num">10 / 32</span></header><h1>Index là B+ tree 3 tầng: tìm một key đọc 3 page</h1><div class="cols"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" role="img" aria-labelledby="fig-btree-t">
+<title id="fig-btree-t">B-tree thật của PK_TRANSACTION_COMPARE_DETAIL: 1 root, 55 page trung gian, 25713 page lá; tìm DETAIL_ID 1000 đọc 3 page</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-btree-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-btree-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-btree-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-btree-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="760" height="420" rx="8"/>
+<text class="c-t c-b" x="16" y="24" text-anchor="start">PK_TRANSACTION_COMPARE_DETAIL (clustered, key DETAIL_ID): cây 3 tầng thật, tìm DETAIL_ID = 1000</text>
+<rect class="c-ok" x="230" y="44" width="300" height="58" rx="6"/>
+<text class="c-t c-b" x="380" y="64" text-anchor="middle">root · page 97098 · tầng 2</text>
+<text class="c-t c-m" x="380" y="82" text-anchor="middle">55 mục (key đầu + page con), trống 7.161 B</text>
+<text class="c-t c-s c-tok" x="380" y="97" text-anchor="middle">1000 → mục đầu tiên</text>
+<rect class="c-ok" x="40" y="140" width="150" height="50" rx="6"/>
+<text class="c-t c-b" x="115" y="160" text-anchor="middle">page trung gian #1</text>
+<text class="c-t c-m" x="115" y="178" text-anchor="middle">~467 mục</text>
+<path class="c-lok" d="M380,102 L115,138" marker-end="url(#fig-btree-ok)"/>
+<rect class="c-box" x="220" y="140" width="150" height="50" rx="6"/>
+<text class="c-t c-b" x="295" y="160" text-anchor="middle">page trung gian #2</text>
+<text class="c-t c-m" x="295" y="178" text-anchor="middle">~467 mục</text>
+<path class="c-ln" d="M380,102 L295,138" marker-end="url(#fig-btree-faint)"/>
+<rect class="c-box" x="400" y="140" width="150" height="50" rx="6"/>
+<text class="c-t c-b" x="475" y="160" text-anchor="middle">…</text>
+<text class="c-t c-m" x="475" y="178" text-anchor="middle">55 page tầng 1</text>
+<path class="c-ln" d="M380,102 L475,138" marker-end="url(#fig-btree-faint)"/>
+<rect class="c-box" x="580" y="140" width="150" height="50" rx="6"/>
+<text class="c-t c-b" x="655" y="160" text-anchor="middle">page trung gian #55</text>
+<text class="c-t c-m" x="655" y="178" text-anchor="middle">mục cuối</text>
+<path class="c-ln" d="M380,102 L655,138" marker-end="url(#fig-btree-faint)"/>
+<rect class="c-box" x="20" y="240" width="112" height="66" rx="6"/>
+<text class="c-t c-b" x="76" y="260" text-anchor="middle">page 97064</text>
+<text class="c-t c-m" x="76" y="278" text-anchor="middle">DETAIL_ID 15–41</text>
+<text class="c-t c-s" x="76" y="294" text-anchor="middle">~24 dòng</text>
+<rect class="c-box" x="140" y="240" width="112" height="66" rx="6"/>
+<text class="c-t c-b" x="196" y="260" text-anchor="middle">page 97065</text>
+<text class="c-t c-m" x="196" y="278" text-anchor="middle">DETAIL_ID 42–66</text>
+<text class="c-t c-s" x="196" y="294" text-anchor="middle">~24 dòng</text>
+<rect class="c-box" x="260" y="240" width="112" height="66" rx="6"/>
+<text class="c-t c-b" x="316" y="260" text-anchor="middle">…</text>
+<text class="c-t c-m" x="316" y="278" text-anchor="middle"></text>
+<text class="c-t c-s" x="316" y="294" text-anchor="middle"></text>
+<rect class="c-ok" x="380" y="240" width="112" height="66" rx="6"/>
+<text class="c-t c-b" x="436" y="260" text-anchor="middle">page 97135</text>
+<text class="c-t c-m" x="436" y="278" text-anchor="middle">DETAIL_ID 992–1016</text>
+<text class="c-t c-s" x="436" y="294" text-anchor="middle">~24 dòng</text>
+<rect class="c-box" x="500" y="240" width="112" height="66" rx="6"/>
+<text class="c-t c-b" x="556" y="260" text-anchor="middle">…</text>
+<text class="c-t c-m" x="556" y="278" text-anchor="middle"></text>
+<text class="c-t c-s" x="556" y="294" text-anchor="middle"></text>
+<rect class="c-box" x="620" y="240" width="112" height="66" rx="6"/>
+<text class="c-t c-b" x="676" y="260" text-anchor="middle">page cuối</text>
+<text class="c-t c-m" x="676" y="278" text-anchor="middle">25.713 page</text>
+<text class="c-t c-s" x="676" y="294" text-anchor="middle"></text>
+<path class="c-lok" d="M115,190 L436,238" marker-end="url(#fig-btree-ok)"/>
+<path class="c-ln" d="M132,300 L140,300" marker-end="url(#fig-btree-faint)"/>
+<path class="c-ln" d="M252,300 L260,300" marker-end="url(#fig-btree-faint)"/>
+<path class="c-ln" d="M372,300 L380,300" marker-end="url(#fig-btree-faint)"/>
+<path class="c-ln" d="M492,300 L500,300" marker-end="url(#fig-btree-faint)"/>
+<path class="c-ln" d="M612,300 L620,300" marker-end="url(#fig-btree-faint)"/>
+<text class="c-t c-s" x="380" y="330" text-anchor="middle">leaf level: Prev/Next nối các page theo thứ tự key — scan và range seek đi dọc hàng này</text>
+<rect class="c-box" x="20" y="346" width="720" height="60" rx="6"/>
+<text class="c-t c-s" x="32" y="366" text-anchor="start">Seek DETAIL_ID = 1000: root → 1 page trung gian → page lá = 3 logical reads (01e). 620.004 dòng, 25.713 page lá,</text>
+<text class="c-t c-s" x="32" y="384" text-anchor="start">index_depth = 3. Bảng NAPAS 2.963.123 dòng cũng chỉ sâu 3 tầng (193 page trung gian).</text>
+</svg></div></div><div class="r"><ul class="pts"><li>Root 55 mục · 55 page giữa · 25.713 page lá · index_depth = 3.</li><li>Chi phí point seek theo độ sâu cây, không theo số dòng: NAPAS 2,96 triệu dòng cũng 3 tầng.</li></ul><div class="demos"><div class="d"><p class="d-h"><code>01e</code> seek PK DETAIL_ID = 1000</p><pre><code class="language-sql">SELECT DETAIL_ID, COMPARE_ID, RECONCILIATION_STATUS
+FROM recon.TRANSACTION_COMPARE_DETAIL
+WHERE DETAIL_ID = 1000;</code></pre><p class="d-m"><b>3</b> reads · CPU 0 ms · elapsed 0 ms</p></div></div></div></div></section>
+<section class="slide " id="s11" data-n="11"><header><span class="part">Phần 1 · Index từ bên trong</span><span class="num">11 / 32</span></header><h1>“Index Seek” có thể đọc 3 page hoặc 4.158 page</h1><div class="cols"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" role="img" aria-labelledby="fig-btree-range-t">
+<title id="fig-btree-range-t">Point seek đọc 3 page; range seek đi xuống một lần rồi đọc dọc leaf level — cả hai đều ghi Clustered Index Seek</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-btree-range-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-btree-range-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-btree-range-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-btree-range-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="760" height="300" rx="8"/>
+<text class="c-t c-b" x="16" y="24" text-anchor="start">Cùng tên “Clustered Index Seek” trong plan, số page đọc khác hẳn</text>
+<rect class="c-box" x="20" y="40" width="345" height="222" rx="6"/>
+<text class="c-t c-m" x="34" y="62" text-anchor="start">DETAIL_ID = 1000</text>
+<rect class="c-ok" x="152" y="76" width="80" height="26" rx="6"/>
+<text class="c-t c-s" x="192" y="94" text-anchor="middle">root</text>
+<rect class="c-box" x="26" y="124" width="68" height="26" rx="6"/>
+<text class="c-t c-s" x="60" y="142" text-anchor="middle">tầng giữa</text>
+<rect class="c-ok" x="158" y="124" width="68" height="26" rx="6"/>
+<text class="c-t c-s" x="192" y="142" text-anchor="middle">tầng giữa</text>
+<rect class="c-box" x="286" y="124" width="68" height="26" rx="6"/>
+<text class="c-t c-s" x="320" y="142" text-anchor="middle">tầng giữa</text>
+<path class="c-lok" d="M192,102 L192,124"/>
+<rect class="c-box" x="36" y="176" width="32" height="26" rx="4"/>
+<text class="c-t c-s" x="52" y="194" text-anchor="middle">lá</text>
+<rect class="c-box" x="76" y="176" width="32" height="26" rx="4"/>
+<text class="c-t c-s" x="92" y="194" text-anchor="middle">lá</text>
+<rect class="c-ok" x="116" y="176" width="32" height="26" rx="4"/>
+<text class="c-t c-s" x="132" y="194" text-anchor="middle">lá</text>
+<rect class="c-box" x="156" y="176" width="32" height="26" rx="4"/>
+<text class="c-t c-s" x="172" y="194" text-anchor="middle">lá</text>
+<rect class="c-box" x="196" y="176" width="32" height="26" rx="4"/>
+<text class="c-t c-s" x="212" y="194" text-anchor="middle">lá</text>
+<rect class="c-box" x="236" y="176" width="32" height="26" rx="4"/>
+<text class="c-t c-s" x="252" y="194" text-anchor="middle">lá</text>
+<rect class="c-box" x="276" y="176" width="32" height="26" rx="4"/>
+<text class="c-t c-s" x="292" y="194" text-anchor="middle">…</text>
+<rect class="c-box" x="316" y="176" width="32" height="26" rx="4"/>
+<text class="c-t c-s" x="332" y="194" text-anchor="middle">lá</text>
+<path class="c-lok" d="M192,150 L132,176"/>
+<text class="c-t c-b" x="34" y="238" text-anchor="start">point seek: 3 page (02a)</text>
+<text class="c-t c-s" x="34" y="254" text-anchor="start">root + tầng giữa + 1 page lá</text>
+<rect class="c-box" x="395" y="40" width="345" height="222" rx="6"/>
+<text class="c-t c-m" x="409" y="62" text-anchor="start">DETAIL_ID BETWEEN 1 AND 100000</text>
+<rect class="c-ok" x="527" y="76" width="80" height="26" rx="6"/>
+<text class="c-t c-s" x="567" y="94" text-anchor="middle">root</text>
+<rect class="c-ok" x="401" y="124" width="68" height="26" rx="6"/>
+<text class="c-t c-s" x="435" y="142" text-anchor="middle">tầng giữa</text>
+<rect class="c-box" x="533" y="124" width="68" height="26" rx="6"/>
+<text class="c-t c-s" x="567" y="142" text-anchor="middle">tầng giữa</text>
+<rect class="c-box" x="661" y="124" width="68" height="26" rx="6"/>
+<text class="c-t c-s" x="695" y="142" text-anchor="middle">tầng giữa</text>
+<path class="c-lok" d="M567,102 L435,124"/>
+<rect class="c-comp" x="411" y="176" width="32" height="26" rx="4"/>
+<text class="c-t c-s" x="427" y="194" text-anchor="middle">lá</text>
+<rect class="c-comp" x="451" y="176" width="32" height="26" rx="4"/>
+<text class="c-t c-s" x="467" y="194" text-anchor="middle">lá</text>
+<rect class="c-comp" x="491" y="176" width="32" height="26" rx="4"/>
+<text class="c-t c-s" x="507" y="194" text-anchor="middle">lá</text>
+<rect class="c-comp" x="531" y="176" width="32" height="26" rx="4"/>
+<text class="c-t c-s" x="547" y="194" text-anchor="middle">lá</text>
+<rect class="c-comp" x="571" y="176" width="32" height="26" rx="4"/>
+<text class="c-t c-s" x="587" y="194" text-anchor="middle">lá</text>
+<rect class="c-comp" x="611" y="176" width="32" height="26" rx="4"/>
+<text class="c-t c-s" x="627" y="194" text-anchor="middle">lá</text>
+<rect class="c-comp" x="651" y="176" width="32" height="26" rx="4"/>
+<text class="c-t c-s" x="667" y="194" text-anchor="middle">…</text>
+<rect class="c-comp" x="691" y="176" width="32" height="26" rx="4"/>
+<text class="c-t c-s" x="707" y="194" text-anchor="middle">lá</text>
+<path class="c-lok" d="M435,150 L427,176"/>
+<path class="c-lcomp" d="M427,212 L707,212" marker-end="url(#fig-btree-range-comp)"/>
+<text class="c-t c-b" x="409" y="238" text-anchor="start">range seek: 4.158 page cho 99.986 dòng (02c)</text>
+<text class="c-t c-s" x="409" y="254" text-anchor="start">root + tầng giữa + đi dọc ~4.156 page lá</text>
+<text class="c-t c-s" x="20" y="288" text-anchor="start">Bảng 620.004 dòng nằm trên 25.713 page lá ≈ 24,1 dòng mỗi page.</text>
+</svg></div></div><div class="r"><ul class="pts"><li>Range seek: đi xuống một lần rồi đọc dọc leaf level.</li><li>Nhìn số page thật sự đọc, không nhìn tên toán tử.</li></ul><div class="demos"><div class="d"><p class="d-h"><code>02a</code> point seek</p><pre><code class="language-sql">SELECT DETAIL_ID, COMPARE_ID, RECONCILIATION_STATUS,
+       ORG_TRANS_AMOUNT
+FROM recon.TRANSACTION_COMPARE_DETAIL
+WHERE DETAIL_ID = 1000;</code></pre><p class="d-m"><b>3</b> reads · CPU 0 ms · elapsed 0 ms</p></div><div class="d"><p class="d-h"><code>02c</code> range seek ~100.000 dòng</p><pre><code class="language-sql">SELECT COUNT(*) AS n, SUM(ORG_TRANS_AMOUNT) AS amount
+FROM recon.TRANSACTION_COMPARE_DETAIL
+WHERE DETAIL_ID BETWEEN 1 AND 100000;</code></pre><p class="d-m"><b>4.158</b> reads · CPU 19 ms · elapsed 48 ms</p></div></div></div></div></section>
+<section class="slide " id="s12" data-n="12"><header><span class="part">Phần 1 · Index từ bên trong</span><span class="num">12 / 32</span></header><h1>Clustered index: lá chính là dòng dữ liệu; scan không phải lúc nào cũng chậm</h1><div class="cols"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 250" role="img" aria-labelledby="fig-seek-scan-t">
+<title id="fig-seek-scan-t">Seek đi từ root xuống một page lá; scan đọc lần lượt mọi page lá</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-seek-scan-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-seek-scan-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-seek-scan-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-seek-scan-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="760" height="250" rx="8"/>
+<text class="c-t c-b" x="16" y="24" text-anchor="start">Seek vs Scan trên recon.TRANSACTION_COMPARE_DETAIL (620.004 dòng)</text>
+<rect class="c-ok" x="20" y="44" width="350" height="190" rx="6"/>
+<text class="c-t c-b" x="195" y="64" text-anchor="middle">Clustered Index Seek (02a)</text>
+<rect class="c-box" x="155.0" y="84" width="80" height="26" rx="3"/>
+<text class="c-t c-m" x="195" y="101" text-anchor="middle">root</text>
+<rect class="c-box" x="135.0" y="124" width="120" height="26" rx="3"/>
+<text class="c-t c-m" x="195" y="141" text-anchor="middle">tầng 1</text>
+<path class="c-lok" d="M195,110 L195,122" marker-end="url(#fig-seek-scan-ok)"/>
+<rect class="c-box" x="95.0" y="164" width="200" height="26" rx="3"/>
+<text class="c-t c-m" x="195" y="181" text-anchor="middle">page lá chứa 1000</text>
+<path class="c-lok" d="M195,150 L195,162" marker-end="url(#fig-seek-scan-ok)"/>
+<text class="c-t c-s" x="195" y="216" text-anchor="middle">WHERE DETAIL_ID = 1000 → 3 logical reads</text>
+<rect class="c-comp" x="390" y="44" width="350" height="190" rx="6"/>
+<text class="c-t c-b" x="565" y="64" text-anchor="middle">Clustered Index Scan (02b, 03t_*_scan)</text>
+<rect class="c-box" x="404.0" y="120" width="20" height="30" rx="2"/>
+<rect class="c-box" x="427.5" y="120" width="20" height="30" rx="2"/>
+<rect class="c-box" x="451.0" y="120" width="20" height="30" rx="2"/>
+<rect class="c-box" x="474.5" y="120" width="20" height="30" rx="2"/>
+<rect class="c-box" x="498.0" y="120" width="20" height="30" rx="2"/>
+<rect class="c-box" x="521.5" y="120" width="20" height="30" rx="2"/>
+<rect class="c-box" x="545.0" y="120" width="20" height="30" rx="2"/>
+<rect class="c-box" x="568.5" y="120" width="20" height="30" rx="2"/>
+<rect class="c-box" x="592.0" y="120" width="20" height="30" rx="2"/>
+<rect class="c-box" x="615.5" y="120" width="20" height="30" rx="2"/>
+<rect class="c-box" x="639.0" y="120" width="20" height="30" rx="2"/>
+<rect class="c-box" x="662.5" y="120" width="20" height="30" rx="2"/>
+<rect class="c-box" x="686.0" y="120" width="20" height="30" rx="2"/>
+<rect class="c-box" x="709.5" y="120" width="20" height="30" rx="2"/>
+<path class="c-lcomp" d="M404,165 L726,165" marker-end="url(#fig-seek-scan-comp)"/>
+<text class="c-t c-s" x="565" y="104" text-anchor="middle">đọc mọi page lá theo chuỗi Next</text>
+<text class="c-t c-s" x="565" y="196" text-anchor="middle">lọc ORG_TRANS_DATE (chưa có index) → 25.770 reads</text>
+<text class="c-t c-s" x="565" y="214" text-anchor="middle">(bản parallel 02b: 27.029 reads, 16 thread)</text>
+</svg></div></div><div class="r"><ul class="pts"><li>PRIMARY KEY mặc định tạo clustered index (khi bảng chưa có và không ghi NONCLUSTERED).</li><li>02d scan chỉ 3 page: optimizer chọn index hẹp nhất và dừng ở 50 dòng.</li></ul><div class="demos"><div class="d"><p class="d-h"><code>02b</code> scan cả bảng</p><pre><code class="language-sql">SELECT COUNT(*) AS n, SUM(ORG_TRANS_AMOUNT) AS amount
+FROM recon.TRANSACTION_COMPARE_DETAIL
+WHERE ORG_TRANS_DATE &gt;= &#x27;2026-07-13&#x27;
+  AND ORG_TRANS_DATE &lt; &#x27;2026-07-14&#x27;;</code></pre><p class="d-m"><b>27.029</b> reads · CPU 115 ms · elapsed 20 ms</p></div><div class="d"><p class="d-h"><code>02d</code> TOP 50: scan dừng sớm</p><pre><code class="language-sql">SELECT TOP 50 DETAIL_ID, RECONCILIATION_STATUS
+FROM recon.TRANSACTION_COMPARE_DETAIL;</code></pre><p class="d-m"><b>3</b> reads · CPU 1 ms · elapsed 1 ms</p></div></div></div></div></section>
+<section class="slide " id="s13" data-n="13"><header><span class="part">Phần 1 · Index từ bên trong</span><span class="num">13 / 32</span></header><h1>Non-clustered thiếu cột thì phải Key Lookup cho từng dòng</h1><div class="cols"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 360" role="img" aria-labelledby="fig-nc-lookup-t">
+<title id="fig-nc-lookup-t">Non-clustered index IX_CMP_DETAIL_ORG_FT chứa ORG_FT và DETAIL_ID; cột khác phải Key Lookup xuống clustered index</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-nc-lookup-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-nc-lookup-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-nc-lookup-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-nc-lookup-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="760" height="360" rx="8"/>
+<text class="c-t c-b" x="16" y="24" text-anchor="start">IX_CMP_DETAIL_ORG_FT (ORG_FT): tìm theo mã FT rồi quay về bảng lấy cột còn thiếu</text>
+<rect class="c-box" x="20" y="44" width="330" height="230" rx="6"/>
+<text class="c-t c-b" x="185" y="64" text-anchor="middle">non-clustered: leaf level sắp theo ORG_FT</text>
+<rect class="c-box" x="36" y="78" width="298" height="28" rx="3"/>
+<text class="c-t c-m" x="46" y="97" text-anchor="start">FT26…***01</text>
+<text class="c-t c-m" x="324" y="97" text-anchor="end">DETAIL_ID …</text>
+<rect class="c-box" x="36" y="112" width="298" height="28" rx="3"/>
+<text class="c-t c-m" x="46" y="131" text-anchor="start">FT26…***07</text>
+<text class="c-t c-m" x="324" y="131" text-anchor="end">DETAIL_ID …</text>
+<rect class="c-ok" x="36" y="146" width="298" height="28" rx="3"/>
+<text class="c-t c-m" x="46" y="165" text-anchor="start">FT26…*** (= @ft)</text>
+<text class="c-t c-m" x="324" y="165" text-anchor="end">DETAIL_ID 1000</text>
+<rect class="c-box" x="36" y="180" width="298" height="28" rx="3"/>
+<text class="c-t c-m" x="46" y="199" text-anchor="start">FT26…***12</text>
+<text class="c-t c-m" x="324" y="199" text-anchor="end">DETAIL_ID …</text>
+<rect class="c-box" x="36" y="214" width="298" height="28" rx="3"/>
+<text class="c-t c-m" x="46" y="233" text-anchor="start">FT26…***19</text>
+<text class="c-t c-m" x="324" y="233" text-anchor="end">DETAIL_ID …</text>
+<text class="c-t c-s" x="185" y="262" text-anchor="middle">key + DETAIL_ID (clustered key = pointer)</text>
+<rect class="c-box" x="410" y="44" width="330" height="230" rx="6"/>
+<text class="c-t c-b" x="575" y="64" text-anchor="middle">clustered PK_TRANSACTION_COMPARE_DETAIL</text>
+<rect class="c-box" x="500" y="80" width="150" height="26" rx="3"/>
+<text class="c-t c-m" x="575" y="97" text-anchor="middle">root</text>
+<rect class="c-box" x="500" y="118" width="150" height="26" rx="3"/>
+<text class="c-t c-m" x="575" y="135" text-anchor="middle">tầng 1</text>
+<rect class="c-comp" x="430" y="160" width="290" height="60" rx="3"/>
+<text class="c-t c-m" x="440" y="180" text-anchor="start">page lá: dòng đầy đủ 12 cột</text>
+<text class="c-t c-m" x="440" y="198" text-anchor="start">ORG_TRANS_AMOUNT, ORG_TRANS_DATE, TAG…</text>
+<path class="c-lcomp" d="M334,163 C380,163 380,93 498,93" marker-end="url(#fig-nc-lookup-comp)"/>
+<text class="c-t c-s c-tcomp" x="380" y="236" text-anchor="middle">Key Lookup: seek lại B-tree clustered (3 page)</text>
+<rect class="c-box" x="20" y="288" width="720" height="56" rx="6"/>
+<text class="c-t c-s" x="32" y="308" text-anchor="start">03b COUNT(*) / 03c chỉ DETAIL_ID: 3 reads — index đủ. 03a / 03d thêm ORG_TRANS_AMOUNT: 6 reads = 3 (index) + 3 (lookup).</text>
+<text class="c-t c-s" x="32" y="326" text-anchor="start">1 dòng thì lookup rẻ; 8.000 dòng thì 8.000 × 3 page → lúc đó optimizer bỏ index và scan (tipping point).</text>
+</svg></div></div><div class="r"><ul class="pts"><li>Lá non-clustered = key của index + clustered key (DETAIL_ID).</li><li>Mỗi dòng cần cột thiếu = một lần seek clustered (~3 page).</li></ul><div class="demos"><div class="d"><p class="d-h"><code>03c</code> chỉ cần DETAIL_ID (có sẵn ở lá)</p><pre><code class="language-sql">SELECT DETAIL_ID
+FROM recon.TRANSACTION_COMPARE_DETAIL
+WHERE ORG_FT = @ft;</code></pre><p class="d-m"><b>3</b> reads · CPU 0 ms · elapsed 0 ms</p></div><div class="d"><p class="d-h"><code>03a</code> cần thêm cột ngoài index</p><pre><code class="language-sql">SELECT DETAIL_ID, ORG_TRANS_AMOUNT, RECONCILIATION_STATUS,
+       ORG_TRANS_DATE
+FROM recon.TRANSACTION_COMPARE_DETAIL
+WHERE ORG_FT = @ft;</code></pre><p class="d-m"><b>6</b> reads · CPU 1 ms · elapsed 5 ms</p></div></div></div></div></section>
+<section class="slide " id="s14" data-n="14"><header><span class="part">Phần 1 · Index từ bên trong</span><span class="num">14 / 32</span></header><h1>Quá tipping point, optimizer bỏ index và scan</h1><div class="cols"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 380" role="img" aria-labelledby="chtipt">
+<title id="chtipt">Logical reads của Index Seek + Key Lookup tăng theo số dòng, Clustered Index Scan giữ nguyên 25.770; optimizer đổi sang scan giữa 6.500 và 7.000 dòng</title>
+<style>
+.ch-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.ch-s{font-size:11px;fill:var(--muted,#57635d)}
+.ch-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px;fill:var(--muted,#57635d)}
+.ch-h{font-size:13px;font-weight:600}
+.ch-grid{stroke:var(--rule,#d6dcd8);stroke-width:1}
+.ch-axis{stroke:var(--faint,#7c8882);stroke-width:1}
+.ch-ok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.ch-comp{stroke:var(--comp,#a24a1c);stroke-width:2.5;fill:none}
+.ch-dot-ok{fill:var(--accent,#146b55)}
+.ch-dot-comp{fill:var(--comp,#a24a1c)}
+.ch-crash{fill:var(--crash,#be2a31)}
+.ch-band{fill:var(--accent-soft,#dcebe5)}
+.ch-band2{fill:var(--comp-soft,#f3e3d8)}
+.ch-bar{fill:var(--faint,#7c8882);opacity:.55}
+.ch-hot{fill:var(--comp,#a24a1c)}
+.ch-eq{fill:var(--accent,#146b55)}
+.ch-bg{fill:var(--surface,#ffffff)}
+.ch-line-crash{stroke:var(--crash,#be2a31);stroke-width:1.5;stroke-dasharray:4 3}
+</style>
+<rect class="ch-bg" width="760" height="380" rx="8"/>
+<rect class="ch-band" x="70.0" y="60" width="466.8" height="260"/>
+<rect class="ch-band2" x="536.8" y="60" width="193.2" height="260"/>
+<text class="ch-t ch-s" x="83.1" y="76">optimizer chọn Seek + Key Lookup</text>
+<text class="ch-t ch-s" x="544.8" y="312">chọn Clustered Index Scan</text>
+<line class="ch-grid" x1="70.0" x2="70.0" y1="60" y2="320"/>
+<text class="ch-t ch-m" x="70.0" y="336" text-anchor="middle">10</text>
+<line class="ch-grid" x1="70" x2="730" y1="320.0" y2="320.0"/>
+<text class="ch-t ch-m" x="64" y="324.0" text-anchor="end">10</text>
+<line class="ch-grid" x1="235.0" x2="235.0" y1="60" y2="320"/>
+<text class="ch-t ch-m" x="235.0" y="336" text-anchor="middle">100</text>
+<line class="ch-grid" x1="70" x2="730" y1="261.9" y2="261.9"/>
+<text class="ch-t ch-m" x="64" y="265.9" text-anchor="end">100</text>
+<line class="ch-grid" x1="400.0" x2="400.0" y1="60" y2="320"/>
+<text class="ch-t ch-m" x="400.0" y="336" text-anchor="middle">1.000</text>
+<line class="ch-grid" x1="70" x2="730" y1="203.9" y2="203.9"/>
+<text class="ch-t ch-m" x="64" y="207.9" text-anchor="end">1.000</text>
+<line class="ch-grid" x1="565.0" x2="565.0" y1="60" y2="320"/>
+<text class="ch-t ch-m" x="565.0" y="336" text-anchor="middle">10.000</text>
+<line class="ch-grid" x1="70" x2="730" y1="145.8" y2="145.8"/>
+<text class="ch-t ch-m" x="64" y="149.8" text-anchor="end">10.000</text>
+<line class="ch-grid" x1="730.0" x2="730.0" y1="60" y2="320"/>
+<text class="ch-t ch-m" x="730.0" y="336" text-anchor="middle">100.000</text>
+<line class="ch-grid" x1="70" x2="730" y1="87.7" y2="87.7"/>
+<text class="ch-t ch-m" x="64" y="91.7" text-anchor="end">100.000</text>
+<text class="ch-t ch-s" x="400.0" y="362" text-anchor="middle">số dòng thoả ORG_FT BETWEEN @lo AND @hi trên 620.004 dòng (thang log)</text>
+<text class="ch-t ch-s" x="16" y="48">logical reads (thang log)</text>
+<text class="ch-t ch-h" x="16" y="24">Tipping point: seek + key lookup thắng tới khoảng 6.500–7.000 dòng (≈1,1–1,2 % bảng)</text>
+<path class="ch-comp" d="M70.0,289.9 L235.0,233.9 L350.3,193.5 L400.0,175.5 L429.1,165.3 L449.7,158.1 L478.7,147.8 L499.3,140.6 L528.4,130.4 L534.1,128.4 L539.4,126.5 L544.4,124.8 L549.0,123.1 L578.1,112.9 L614.7,100.0 L680.3,76.9"/>
+<path class="ch-ok" d="M70.0,121.9 L235.0,121.9 L350.3,121.9 L400.0,121.9 L429.1,121.9 L449.7,121.9 L478.7,121.9 L499.3,121.9 L528.4,121.9 L534.1,121.9 L539.4,121.9 L544.4,121.9 L549.0,121.9 L578.1,121.9 L614.7,121.9 L680.3,121.9"/>
+<circle class="ch-dot-comp" cx="70.0" cy="289.9" r="3.5"/>
+<circle class="ch-dot-ok" cx="70.0" cy="121.9" r="3.5"/>
+<circle class="ch-dot-comp" cx="235.0" cy="233.9" r="3.5"/>
+<circle class="ch-dot-ok" cx="235.0" cy="121.9" r="3.5"/>
+<circle class="ch-dot-comp" cx="350.3" cy="193.5" r="3.5"/>
+<circle class="ch-dot-ok" cx="350.3" cy="121.9" r="3.5"/>
+<circle class="ch-dot-comp" cx="400.0" cy="175.5" r="3.5"/>
+<circle class="ch-dot-ok" cx="400.0" cy="121.9" r="3.5"/>
+<circle class="ch-dot-comp" cx="429.1" cy="165.3" r="3.5"/>
+<circle class="ch-dot-ok" cx="429.1" cy="121.9" r="3.5"/>
+<circle class="ch-dot-comp" cx="449.7" cy="158.1" r="3.5"/>
+<circle class="ch-dot-ok" cx="449.7" cy="121.9" r="3.5"/>
+<circle class="ch-dot-comp" cx="478.7" cy="147.8" r="3.5"/>
+<circle class="ch-dot-ok" cx="478.7" cy="121.9" r="3.5"/>
+<circle class="ch-dot-comp" cx="499.3" cy="140.6" r="3.5"/>
+<circle class="ch-dot-ok" cx="499.3" cy="121.9" r="3.5"/>
+<circle class="ch-dot-comp" cx="528.4" cy="130.4" r="3.5"/>
+<circle class="ch-dot-ok" cx="528.4" cy="121.9" r="3.5"/>
+<circle class="ch-dot-comp" cx="534.1" cy="128.4" r="3.5"/>
+<circle class="ch-dot-ok" cx="534.1" cy="121.9" r="3.5"/>
+<circle class="ch-dot-comp" cx="539.4" cy="126.5" r="3.5"/>
+<circle class="ch-dot-ok" cx="539.4" cy="121.9" r="3.5"/>
+<circle class="ch-dot-comp" cx="544.4" cy="124.8" r="3.5"/>
+<circle class="ch-dot-ok" cx="544.4" cy="121.9" r="3.5"/>
+<circle class="ch-dot-comp" cx="549.0" cy="123.1" r="3.5"/>
+<circle class="ch-dot-ok" cx="549.0" cy="121.9" r="3.5"/>
+<circle class="ch-dot-comp" cx="578.1" cy="112.9" r="3.5"/>
+<circle class="ch-dot-ok" cx="578.1" cy="121.9" r="3.5"/>
+<circle class="ch-dot-comp" cx="614.7" cy="100.0" r="3.5"/>
+<circle class="ch-dot-ok" cx="614.7" cy="121.9" r="3.5"/>
+<circle class="ch-dot-comp" cx="680.3" cy="76.9" r="3.5"/>
+<circle class="ch-dot-ok" cx="680.3" cy="121.9" r="3.5"/>
+<text class="ch-t ch-s" x="666.3" y="80.9" text-anchor="end">Seek + Key Lookup: 153.363 reads</text>
+<text class="ch-t ch-s" x="674.3" y="139.9" text-anchor="end">Clustered Index Scan: luôn 25.770 reads</text>
+<text class="ch-t ch-m" x="241.0" y="247.9">100 dòng → 304 reads (~3 page/dòng)</text>
+</svg></div></div><div class="r"><ul class="pts"><li>Seek tới 6.500 dòng, scan từ 7.000 dòng (≈1,1 % — riêng bảng và index này).</li><li>Optimizer so cost ước tính, không so reads: quanh điểm cắt hai cách có thể lệch nhau.</li></ul><div class="demos"><div class="d"><p class="d-h"><code>03t_6000</code> 6.000 dòng, optimizer tự chọn</p><pre><code class="language-sql">SELECT MAX(ORG_TRANS_AMOUNT)
+FROM recon.TRANSACTION_COMPARE_DETAIL 
+WHERE ORG_FT BETWEEN @lo AND @hi   -- khoảng trả về N dòng
+OPTION (RECOMPILE, MAXDOP 1);</code></pre><p class="d-m">auto: <b>18.415</b> reads (seek + lookup) · ép scan 25.770</p></div><div class="d"><p class="d-h"><code>03t_8000</code> 8.000 dòng, ép seek bằng hint</p><pre><code class="language-sql">SELECT MAX(ORG_TRANS_AMOUNT)
+FROM recon.TRANSACTION_COMPARE_DETAIL WITH (INDEX(IX_CMP_DETAIL_ORG_FT))
+WHERE ORG_FT BETWEEN @lo AND @hi   -- khoảng trả về N dòng
+OPTION (RECOMPILE, MAXDOP 1);</code></pre><p class="d-m">seek: <b>24.549</b> reads · auto chọn scan 25.770</p></div></div></div></div></section>
+<section class="slide " id="s15" data-n="15"><header><span class="part">Phần 1 · Index từ bên trong</span><span class="num">15 / 32</span></header><h1>Covering index: màn hình đối soát đọc 3 page</h1><div class="cols many"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 280" role="img" aria-labelledby="fig-include-t">
+<title id="fig-include-t">INCLUDE thêm cột vào leaf level của index; IX_COMPARE_STATUS_PAGE to hơn IX_CMP_DETAIL_COMPARE nhưng phục vụ trọn query phân trang</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-include-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-include-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-include-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-include-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="760" height="280" rx="8"/>
+<text class="c-t c-b" x="16" y="24" text-anchor="start">Index thật của màn hình đối soát: key để tìm + INCLUDE để khỏi quay về bảng</text>
+<rect class="c-comp" x="20" y="44" width="340" height="200" rx="6"/>
+<text class="c-t c-b" x="190" y="64" text-anchor="middle">IX_CMP_DETAIL_COMPARE — 1.685 page lá</text>
+<text class="c-t c-m" x="32" y="90" text-anchor="start">key: COMPARE_ID (+ DETAIL_ID ẩn)</text>
+<text class="c-t c-m" x="32" y="110" text-anchor="start">dòng lá ~20,0 B</text>
+<text class="c-t c-m" x="32" y="130" text-anchor="start">trang 1, trạng thái 03, cần TRANS_STATUS…</text>
+<text class="c-t c-m" x="32" y="150" text-anchor="start">→ đọc lần lượt các dòng của COMPARE 760,</text>
+<text class="c-t c-m" x="32" y="170" text-anchor="start">   mỗi dòng 1 Key Lookup để xem trạng thái</text>
+<text class="c-t c-m" x="32" y="190" text-anchor="start">04b: 3.157 reads (1.024 lookup)</text>
+<rect class="c-ok" x="400" y="44" width="340" height="200" rx="6"/>
+<text class="c-t c-b" x="570" y="64" text-anchor="middle">IX_COMPARE_STATUS_PAGE — 3.695 page lá</text>
+<text class="c-t c-m" x="412" y="90" text-anchor="start">key: COMPARE_ID, RECONCILIATION_STATUS, DETAIL_ID</text>
+<text class="c-t c-m" x="412" y="110" text-anchor="start">INCLUDE: TRANS_STATUS, REVERT_STATUS,</text>
+<text class="c-t c-m" x="412" y="130" text-anchor="start">         VPB_DETAIL_ID, MERCHANT_DETAIL_ID</text>
+<text class="c-t c-m" x="412" y="150" text-anchor="start">dòng lá ~46,0 B (INCLUDE chỉ ở leaf level)</text>
+<text class="c-t c-m" x="412" y="170" text-anchor="start">seek tới (760, &#x27;03&#x27;), đọc 50 dòng đã theo DETAIL_ID</text>
+<text class="c-t c-m" x="412" y="190" text-anchor="start">04a: 3 reads, không lookup, không sort</text>
+<text class="c-t c-s" x="20" y="266" text-anchor="start">Clustered (cả dòng ~324 B): 25.713 page lá. Thêm 1 cột ngoài INCLUDE (ORG_TRANS_AMOUNT) → lookup quay lại (04d: 165 reads).</text>
+</svg></div><ul class="pts"><li>Cột lọc = trước, cột sắp sau, cột chỉ để trả về thì INCLUDE.</li><li>Thêm một cột vào SELECT có thể làm hỏng covering.</li></ul></div><div class="r"><div class="demos grid"><div class="d"><p class="d-h"><code>04a</code> covering IX_COMPARE_STATUS_PAGE</p><pre><code class="language-sql">SELECT TOP 50 DETAIL_ID, TRANS_STATUS, REVERT_STATUS,
+       VPB_DETAIL_ID, MERCHANT_DETAIL_ID
+FROM recon.TRANSACTION_COMPARE_DETAIL
+WHERE COMPARE_ID = 760 AND RECONCILIATION_STATUS = &#x27;03&#x27;
+ORDER BY DETAIL_ID;</code></pre><p class="d-m"><b>3</b> reads · CPU 1 ms · elapsed 0 ms</p></div><div class="d"><p class="d-h"><code>04b</code> index chỉ có COMPARE_ID</p><pre><code class="language-sql">SELECT TOP 50 DETAIL_ID, TRANS_STATUS, REVERT_STATUS,
+       VPB_DETAIL_ID, MERCHANT_DETAIL_ID
+FROM recon.TRANSACTION_COMPARE_DETAIL WITH (INDEX(IX_CMP_DETAIL_COMPARE))
+WHERE COMPARE_ID = 760 AND RECONCILIATION_STATUS = &#x27;03&#x27;
+ORDER BY DETAIL_ID
+OPTION (MAXDOP 1);</code></pre><p class="d-m"><b>3.157</b> reads · CPU 4 ms · elapsed 16 ms</p></div><div class="d"><p class="d-h"><code>04c</code> thêm 1 cột ngoài INCLUDE: optimizer tự chọn</p><pre><code class="language-sql">SELECT TOP 50 DETAIL_ID, TRANS_STATUS, REVERT_STATUS,
+       VPB_DETAIL_ID, MERCHANT_DETAIL_ID, ORG_TRANS_AMOUNT
+FROM recon.TRANSACTION_COMPARE_DETAIL
+WHERE COMPARE_ID = 760 AND RECONCILIATION_STATUS = &#x27;03&#x27;
+ORDER BY DETAIL_ID;</code></pre><p class="d-m"><b>4.205</b> reads · CPU 28 ms · elapsed 33 ms</p></div><div class="d"><p class="d-h"><code>04d</code> cùng câu, ép covering index + lookup</p><pre><code class="language-sql">SELECT TOP 50 DETAIL_ID, TRANS_STATUS, REVERT_STATUS,
+       VPB_DETAIL_ID, MERCHANT_DETAIL_ID, ORG_TRANS_AMOUNT
+FROM recon.TRANSACTION_COMPARE_DETAIL WITH (INDEX(IX_COMPARE_STATUS_PAGE))
+WHERE COMPARE_ID = 760 AND RECONCILIATION_STATUS = &#x27;03&#x27;
+ORDER BY DETAIL_ID;</code></pre><p class="d-m"><b>165</b> reads · CPU 0 ms · elapsed 0 ms</p></div></div></div></div></section>
+<section class="slide " id="s16" data-n="16"><header><span class="part">Phần 1 · Index từ bên trong</span><span class="num">16 / 32</span></header><h1>Cột ít giá trị: index chỉ có ích khi hỏi giá trị hiếm</h1><div class="cols many"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" role="img" aria-labelledby="fig-selectivity-t">
+<title id="fig-selectivity-t">Phân bố RECONCILIATION_STATUS: &#x27;00&#x27; chiếm 93,6 %, &#x27;01&#x27; chỉ 0,55 %; điểm tipping của bảng này ~7.000 dòng</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-selectivity-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-selectivity-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-selectivity-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-selectivity-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="760" height="330" rx="8"/>
+<text class="c-t c-b" x="16" y="24" text-anchor="start">Selectivity: cùng một index, giá trị khác nhau → plan khác nhau</text>
+<path class="c-ln" d="M80,208.3 L520,208.3"/>
+<text class="c-t c-m" x="74" y="212.33333333333334" text-anchor="end">10</text>
+<path class="c-ln" d="M80,176.7 L520,176.7"/>
+<text class="c-t c-m" x="74" y="180.66666666666669" text-anchor="end">100</text>
+<path class="c-ln" d="M80,145.0 L520,145.0"/>
+<text class="c-t c-m" x="74" y="149.0" text-anchor="end">1.000</text>
+<path class="c-ln" d="M80,113.3 L520,113.3"/>
+<text class="c-t c-m" x="74" y="117.33333333333334" text-anchor="end">10.000</text>
+<path class="c-ln" d="M80,81.7 L520,81.7"/>
+<text class="c-t c-m" x="74" y="85.66666666666666" text-anchor="end">100.000</text>
+<path class="c-ln" d="M80,50.0 L520,50.0"/>
+<text class="c-t c-m" x="74" y="54.0" text-anchor="end">1.000.000</text>
+<path class="c-lcrash" d="M80,118.2 L520,118.2"/>
+<text class="c-t c-s c-tcrash" x="524" y="122.2385620662152" text-anchor="start">tipping ~7.000 dòng (03t)</text>
+<rect class="c-comp" x="100" y="57.4866816886032" width="70" height="182.5133183113968" rx="2"/>
+<text class="c-t c-m" x="135" y="51.4866816886032" text-anchor="middle">580.201</text>
+<text class="c-t c-b" x="135" y="256" text-anchor="middle">&#x27;00&#x27;</text>
+<text class="c-t c-s" x="135" y="272" text-anchor="middle">scan</text>
+<rect class="c-ok" x="205" y="128.16578998879714" width="70" height="111.83421001120286" rx="2"/>
+<text class="c-t c-m" x="240" y="122.16578998879714" text-anchor="middle">3.401</text>
+<text class="c-t c-b" x="240" y="256" text-anchor="middle">&#x27;01&#x27;</text>
+<text class="c-t c-s" x="240" y="272" text-anchor="middle">seek+lookup</text>
+<rect class="c-ok" x="310" y="128.16578998879714" width="70" height="111.83421001120286" rx="2"/>
+<text class="c-t c-m" x="345" y="122.16578998879714" text-anchor="middle">3.401</text>
+<text class="c-t c-b" x="345" y="256" text-anchor="middle">&#x27;02&#x27;</text>
+<text class="c-t c-s" x="345" y="272" text-anchor="middle">seek+lookup</text>
+<rect class="c-comp" x="415" y="96.91330849628434" width="70" height="143.08669150371566" rx="2"/>
+<text class="c-t c-m" x="450" y="90.91330849628434" text-anchor="middle">33.001</text>
+<text class="c-t c-b" x="450" y="256" text-anchor="middle">&#x27;03&#x27;</text>
+<text class="c-t c-s" x="450" y="272" text-anchor="middle">scan</text>
+<text class="c-t c-s" x="540" y="70" text-anchor="start">05a &#x27;00&#x27;: scan 25.770 reads</text>
+<text class="c-t c-s" x="540" y="90" text-anchor="start">05a2 ép index: 1.778.318 reads</text>
+<text class="c-t c-s" x="540" y="110" text-anchor="start">05b &#x27;01&#x27;: seek+lookup 10.436</text>
+<text class="c-t c-s" x="540" y="130" text-anchor="start">05e &#x27;03&#x27;: scan 25.770</text>
+<text class="c-t c-s" x="540" y="150" text-anchor="start">05c ORG_FT (gần duy nhất): 6</text>
+<text class="c-t c-s" x="20" y="312" text-anchor="start">Cột ít giá trị (trạng thái) chỉ đáng index khi query hỏi giá trị hiếm; mã giao dịch gần duy nhất thì luôn seek.</text>
+</svg></div><ul class="pts"><li>Còn tuỳ phân bố dữ liệu, độ rộng index và index có phủ đủ cột hay không.</li></ul></div><div class="r"><div class="demos grid"><div class="d"><p class="d-h"><code>05a</code> '00' = 93,6 % bảng</p><pre><code class="language-sql">SELECT SUM(ORG_TRANS_AMOUNT)
+FROM recon.TRANSACTION_COMPARE_DETAIL
+WHERE RECONCILIATION_STATUS = &#x27;00&#x27;
+OPTION (MAXDOP 1);</code></pre><p class="d-m"><b>25.770</b> reads · CPU 101 ms · elapsed 134 ms</p></div><div class="d"><p class="d-h"><code>05a2</code> ép index cho '00'</p><pre><code class="language-sql">SELECT SUM(ORG_TRANS_AMOUNT)
+FROM recon.TRANSACTION_COMPARE_DETAIL WITH (INDEX(lab_ix_status))
+WHERE RECONCILIATION_STATUS = &#x27;00&#x27;
+OPTION (MAXDOP 1);</code></pre><p class="d-m"><b>1.778.318</b> reads · CPU 514 ms · elapsed 602 ms</p></div><div class="d"><p class="d-h"><code>05b</code> '01' = 3.401 dòng</p><pre><code class="language-sql">SELECT SUM(ORG_TRANS_AMOUNT)
+FROM recon.TRANSACTION_COMPARE_DETAIL
+WHERE RECONCILIATION_STATUS = &#x27;01&#x27;
+OPTION (MAXDOP 1);</code></pre><p class="d-m"><b>10.436</b> reads · CPU 5 ms · elapsed 6 ms</p></div></div></div></div></section>
+<section class="slide " id="s17" data-n="17"><header><span class="part">Phần 1 · Index từ bên trong</span><span class="num">17 / 32</span></header><h1>Thứ tự cột composite quyết định seek hay scan</h1><div class="cols many"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" role="img" aria-labelledby="fig-composite-t">
+<title id="fig-composite-t">Composite index (COMPARE_ID, RECONCILIATION_STATUS, DETAIL_ID): sắp theo COMPARE_ID trước; lọc chỉ trạng thái không seek được</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-composite-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-composite-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-composite-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-composite-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="760" height="330" rx="8"/>
+<text class="c-t c-b" x="16" y="24" text-anchor="start">IX_COMPARE_STATUS_PAGE: thứ tự như danh bạ (họ → tên → số)</text>
+<rect class="c-box" x="20" y="50" width="66" height="44" rx="3"/>
+<text class="c-t c-m" x="53" y="68" text-anchor="middle">922</text>
+<text class="c-t c-m" x="53" y="86" text-anchor="middle">&#x27;00&#x27;</text>
+<rect class="c-comp" x="92" y="50" width="66" height="44" rx="3"/>
+<text class="c-t c-m" x="125" y="68" text-anchor="middle">922</text>
+<text class="c-t c-m" x="125" y="86" text-anchor="middle">&#x27;01&#x27;</text>
+<rect class="c-box" x="164" y="50" width="66" height="44" rx="3"/>
+<text class="c-t c-m" x="197" y="68" text-anchor="middle">922</text>
+<text class="c-t c-m" x="197" y="86" text-anchor="middle">&#x27;02&#x27;</text>
+<rect class="c-box" x="236" y="50" width="66" height="44" rx="3"/>
+<text class="c-t c-m" x="269" y="68" text-anchor="middle">…</text>
+<text class="c-t c-m" x="269" y="86" text-anchor="middle"></text>
+<rect class="c-box" x="308" y="50" width="66" height="44" rx="3"/>
+<text class="c-t c-m" x="341" y="68" text-anchor="middle">931</text>
+<text class="c-t c-m" x="341" y="86" text-anchor="middle">&#x27;00&#x27;</text>
+<rect class="c-ok" x="380" y="50" width="66" height="44" rx="3"/>
+<text class="c-t c-m" x="413" y="68" text-anchor="middle">931</text>
+<text class="c-t c-m" x="413" y="86" text-anchor="middle">&#x27;01&#x27;</text>
+<rect class="c-box" x="452" y="50" width="66" height="44" rx="3"/>
+<text class="c-t c-m" x="485" y="68" text-anchor="middle">931</text>
+<text class="c-t c-m" x="485" y="86" text-anchor="middle">&#x27;02&#x27;</text>
+<rect class="c-box" x="524" y="50" width="66" height="44" rx="3"/>
+<text class="c-t c-m" x="557" y="68" text-anchor="middle">931</text>
+<text class="c-t c-m" x="557" y="86" text-anchor="middle">&#x27;03&#x27;</text>
+<rect class="c-box" x="596" y="50" width="66" height="44" rx="3"/>
+<text class="c-t c-m" x="629" y="68" text-anchor="middle">932</text>
+<text class="c-t c-m" x="629" y="86" text-anchor="middle">&#x27;00&#x27;</text>
+<rect class="c-comp" x="668" y="50" width="66" height="44" rx="3"/>
+<text class="c-t c-m" x="701" y="68" text-anchor="middle">932</text>
+<text class="c-t c-m" x="701" y="86" text-anchor="middle">&#x27;01&#x27;</text>
+<text class="c-t c-s" x="20" y="112" text-anchor="start">key ở leaf level: (COMPARE_ID, STATUS, DETAIL_ID) — xanh: một range liền; gỉ: các &#x27;01&#x27; nằm rải ở mỗi COMPARE_ID</text>
+<rect class="c-ok" x="20" y="130" width="720" height="38" rx="6"/>
+<text class="c-t c-m" x="32" y="154" text-anchor="start">07a · COMPARE_ID = 931 AND STATUS = &#x27;01&#x27;</text>
+<text class="c-t c-s" x="728" y="154" text-anchor="end">seek thẳng vào một range liền · 5 reads</text>
+<rect class="c-ok" x="20" y="174" width="720" height="38" rx="6"/>
+<text class="c-t c-m" x="32" y="198" text-anchor="start">07c · COMPARE_ID = 931</text>
+<text class="c-t c-s" x="728" y="198" text-anchor="end">seek cột đầu · 17 reads</text>
+<rect class="c-crash" x="20" y="218" width="720" height="38" rx="6"/>
+<text class="c-t c-m" x="32" y="242" text-anchor="start">07b · STATUS = &#x27;01&#x27; (thiếu cột đầu)</text>
+<text class="c-t c-s" x="728" y="242" text-anchor="end">không biết bắt đầu ở đâu → scan cả index · 3.713 reads</text>
+<rect class="c-ok" x="20" y="262" width="720" height="38" rx="6"/>
+<text class="c-t c-m" x="32" y="286" text-anchor="start">07d · STATUS = &#x27;01&#x27; trên index (STATUS, COMPARE_ID)</text>
+<text class="c-t c-s" x="728" y="286" text-anchor="end">đảo thứ tự cột → seek · 16 reads</text>
+<text class="c-t c-s" x="20" y="318" text-anchor="start">Quy tắc: cột dùng với = đứng trước, cột range / ORDER BY đứng sau; không có “skip scan” trong SQL Server.</text>
+</svg></div><ul class="pts"><li>Cột so sánh bằng trước, cột range / ORDER BY sau.</li><li>Index (A, B) thay được (A), không thay được (B); SQL Server không có skip scan.</li></ul></div><div class="r"><div class="demos grid"><div class="d"><p class="d-h"><code>07a</code> có hai cột đầu</p><pre><code class="language-sql">SELECT COUNT(*)
+FROM recon.TRANSACTION_COMPARE_DETAIL
+WHERE COMPARE_ID = 931 AND RECONCILIATION_STATUS = &#x27;01&#x27;;</code></pre><p class="d-m"><b>5</b> reads · CPU 1 ms · elapsed 0 ms</p></div><div class="d"><p class="d-h"><code>07b</code> thiếu cột đầu</p><pre><code class="language-sql">SELECT COUNT(*)
+FROM recon.TRANSACTION_COMPARE_DETAIL
+WHERE RECONCILIATION_STATUS = &#x27;01&#x27;
+OPTION (MAXDOP 1);</code></pre><p class="d-m"><b>3.713</b> reads · CPU 31 ms · elapsed 37 ms</p></div><div class="d"><p class="d-h"><code>07e</code> range đứng trước =</p><pre><code class="language-sql">SELECT COUNT(*)
+FROM recon.TRANSACTION_COMPARE_DETAIL WITH (INDEX(IX_COMPARE_STATUS_PAGE))
+WHERE COMPARE_ID BETWEEN 922 AND 927
+  AND RECONCILIATION_STATUS = &#x27;01&#x27;;</code></pre><p class="d-m"><b>37</b> reads · CPU 0 ms · elapsed 0 ms</p></div><div class="d"><p class="d-h"><code>07f</code> = đứng trước range</p><pre><code class="language-sql">SELECT COUNT(*)
+FROM recon.TRANSACTION_COMPARE_DETAIL WITH (INDEX(lab_ix_status_compare))
+WHERE COMPARE_ID BETWEEN 922 AND 927
+  AND RECONCILIATION_STATUS = &#x27;01&#x27;;</code></pre><p class="d-m"><b>10</b> reads · CPU 0 ms · elapsed 0 ms</p></div></div></div></div></section>
+<section class="slide " id="s18" data-n="18"><header><span class="part">Phần 1 · Index từ bên trong</span><span class="num">18 / 32</span></header><h1>Mỗi index thêm cho đọc là tiền trả bằng ghi</h1><div class="cols"><div class="l"><div class="big"><div><b>~4,9×</b><span>elapsed INSERT 100.000 dòng</span></div><div><b>~3,9×</b><span>CPU</span></div></div></div><div class="r"><ul class="pts"><li>Job import, compare, cập nhật trạng thái hàng loạt trả giá cho mỗi index của màn hình đọc.</li></ul><div class="demos"><div class="d"><p class="d-h"><code>05w1</code> bảng chỉ có PK</p><pre><code class="language-sql">INSERT lab.w_pk (DETAIL_ID, COMPARE_ID, …12 cột…)
+SELECT DETAIL_ID, COMPARE_ID, …
+FROM recon.TRANSACTION_COMPARE_DETAIL
+WHERE DETAIL_ID BETWEEN 200001 AND 300000
+ORDER BY ORG_FT OPTION (MAXDOP 1);</code></pre><p class="d-m">CPU 226 ms · elapsed <b>327</b> ms · 4.190 page</p></div><div class="d"><p class="d-h"><code>05w2</code> bảng có đủ 5 index như bản gốc</p><pre><code class="language-sql">INSERT lab.w_all (DETAIL_ID, COMPARE_ID, …12 cột…)
+SELECT DETAIL_ID, COMPARE_ID, …
+FROM recon.TRANSACTION_COMPARE_DETAIL
+WHERE DETAIL_ID BETWEEN 200001 AND 300000
+ORDER BY ORG_FT OPTION (MAXDOP 1);</code></pre><p class="d-m">CPU 877 ms · elapsed <b>1.597</b> ms · 5.909 page</p></div></div></div></div><aside class="notes">Heap/RID, extent/IAM, SELECT * để phụ lục: xem bài giảng Phần 1.</aside></section>
+<section class="slide " id="s19" data-n="19"><header><span class="part">Phần 2 · Optimizer và execution plan</span><span class="num">19 / 32</span></header><h1>Đọc plan từ phải sang trái; 4 cặp số đáng nhìn</h1><div class="cols"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 536 228" width="536" height="228" role="img" aria-label="Execution plan 03a" class="plan-svg">
+<style>
+.pv-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c)}
+.pv-op{font-size:12.5px;font-weight:600}
+.pv-sm{font-size:10.5px;fill:var(--muted,#57635d)}
+.pv-mono{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10px;fill:var(--muted,#57635d)}
+.pv-head{font-size:13px;font-weight:600}
+.pv-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.pv-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.pv-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.pv-bar0{fill:var(--rule,#d6dcd8)}
+.pv-bar{fill:var(--faint,#7c8882)}
+.pv-barhot{fill:var(--crash,#be2a31)}
+.pv-hot{fill:var(--crash,#be2a31);font-weight:600}
+.pv-ln{stroke:var(--faint,#7c8882);fill:none;stroke-linecap:round}
+.pv-arrow{fill:var(--faint,#7c8882)}
+.pv-bg{fill:var(--surface,#ffffff)}
+.pv-warn{fill:var(--crash,#be2a31);font-size:11px;font-weight:600}
+</style>
+<rect class="pv-bg" x="0" y="0" width="536" height="228" rx="8"/>
+<path class="pv-ln" stroke-width="1.9" d="M324,42 H232.94618449501357 V42 H219.0"/>
+<path class="pv-arrow" d="M213,42 L221.0,37.0 L221.0,47.0 z"/>
+<text class="pv-t pv-mono" x="237.9" y="37.1">1 dòng</text>
+<path class="pv-ln" stroke-width="1.9" d="M324,156 H232.94618449501357 V54 H219.0"/>
+<path class="pv-arrow" d="M213,54 L221.0,49.0 L221.0,59.0 z"/>
+<text class="pv-t pv-mono" x="237.9" y="151.1">1 dòng</text>
+<g>
+<rect class="pv-box" x="16" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="24" y="29">Nested Loops (Inner Join)</text>
+<rect class="pv-bar0" x="24" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="24" y="50" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="24" y="68">cost &lt;1 %</text>
+<text class="pv-t pv-sm" x="24" y="82">thực 1 / ước 1 dòng</text>
+</g>
+<g>
+<rect class="pv-ok" x="324" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="332" y="29">Index Seek</text>
+<text class="pv-t pv-mono" x="332" y="43">IX_CMP_DETAIL_ORG_FT</text>
+<rect class="pv-bar0" x="332" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="332" y="50" width="89.9" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="332" y="68">cost 50 % · đắt nhất plan</text>
+<text class="pv-t pv-sm" x="332" y="82">thực 1 / ước 1 dòng</text>
+<text class="pv-t pv-mono" x="332" y="96">seek: ORG_FT=@ft</text>
+</g>
+<g>
+<rect class="pv-comp" x="324" y="126" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="332" y="143">Key Lookup</text>
+<text class="pv-t pv-mono" x="332" y="157">PK_COMPARE_DETAIL</text>
+<rect class="pv-bar0" x="332" y="164" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="332" y="164" width="89.9" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="332" y="182">cost 50 %</text>
+<text class="pv-t pv-sm" x="332" y="196">thực 1 / ước 1 dòng</text>
+</g>
+</svg></div><div class="table-wrap"><table class=""><thead><tr><th>Thuộc tính</th><th>Ví dụ</th></tr></thead><tbody><tr><td>Estimated / Actual Rows</td><td>13m: ước 5.794 / thực 500.000</td></tr><tr><td>Actual Rows / Rows Read</td><td>13n: trả 4 / đọc 620.004</td></tr><tr><td>Number of Executions</td><td>13k: Key Lookup 500.000 lần</td></tr><tr><td>Seek Predicate / Predicate</td><td>định vị trong index / kiểm sau khi đọc</td></tr></tbody></table></div></div><div class="r"><div class="demos"><div class="d"><p class="d-h"><code>03a</code> seek + Key Lookup</p><pre><code class="language-sql">SELECT DETAIL_ID, ORG_TRANS_AMOUNT, RECONCILIATION_STATUS,
+       ORG_TRANS_DATE
+FROM recon.TRANSACTION_COMPARE_DETAIL
+WHERE ORG_FT = @ft;</code></pre><p class="d-m"><b>6</b> reads · CPU 1 ms · elapsed 5 ms</p></div></div></div></div></section>
+<section class="slide " id="s20" data-n="20"><header><span class="part">Phần 2 · Optimizer và execution plan</span><span class="num">20 / 32</span></header><h1>Optimizer không chạy thử: chọn plan theo số dòng ước tính</h1><div class="cols"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 260" role="img" aria-labelledby="fig-optimizer-t">
+<title id="fig-optimizer-t">Optimizer: viết lại query, ước tính số dòng từ statistics, tính cost mỗi toán tử, chọn plan rẻ nhất, lưu vào plan cache</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-optimizer-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-optimizer-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-optimizer-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-optimizer-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="760" height="260" rx="8"/>
+<text class="c-t c-b" x="16" y="24" text-anchor="start">Từ câu SQL tới plan: optimizer dựa vào ước tính, không nhìn dữ liệu thật</text>
+<rect class="c-box" x="20" y="50" width="110" height="90" rx="6"/>
+<text class="c-t c-b" x="75" y="72" text-anchor="middle">Parse + bind</text>
+<text class="c-t c-s" x="75" y="94" text-anchor="middle">tên bảng,</text>
+<text class="c-t c-s" x="75" y="109" text-anchor="middle">cột, kiểu</text>
+<rect class="c-box" x="142" y="50" width="110" height="90" rx="6"/>
+<text class="c-t c-b" x="197" y="72" text-anchor="middle">Simplify</text>
+<text class="c-t c-s" x="197" y="94" text-anchor="middle">pushdown,</text>
+<text class="c-t c-s" x="197" y="109" text-anchor="middle">gỡ tương quan</text>
+<path class="c-ln" d="M132,95 L140,95" marker-end="url(#fig-optimizer-faint)"/>
+<rect class="c-comp" x="264" y="50" width="110" height="90" rx="6"/>
+<text class="c-t c-b" x="319" y="72" text-anchor="middle">Cardinality</text>
+<text class="c-t c-s" x="319" y="94" text-anchor="middle">ước số dòng</text>
+<text class="c-t c-s" x="319" y="109" text-anchor="middle">từ histogram</text>
+<path class="c-ln" d="M254,95 L262,95" marker-end="url(#fig-optimizer-faint)"/>
+<rect class="c-comp" x="386" y="50" width="110" height="90" rx="6"/>
+<text class="c-t c-b" x="441" y="72" text-anchor="middle">Cost model</text>
+<text class="c-t c-s" x="441" y="94" text-anchor="middle">IO + CPU</text>
+<text class="c-t c-s" x="441" y="109" text-anchor="middle">mỗi toán tử</text>
+<path class="c-ln" d="M376,95 L384,95" marker-end="url(#fig-optimizer-faint)"/>
+<rect class="c-ok" x="508" y="50" width="110" height="90" rx="6"/>
+<text class="c-t c-b" x="563" y="72" text-anchor="middle">Chọn plan</text>
+<text class="c-t c-s" x="563" y="94" text-anchor="middle">rẻ nhất trong</text>
+<text class="c-t c-s" x="563" y="109" text-anchor="middle">các plan đã thử</text>
+<path class="c-ln" d="M498,95 L506,95" marker-end="url(#fig-optimizer-faint)"/>
+<rect class="c-box" x="630" y="50" width="110" height="90" rx="6"/>
+<text class="c-t c-b" x="685" y="72" text-anchor="middle">Plan cache</text>
+<text class="c-t c-s" x="685" y="94" text-anchor="middle">dùng lại</text>
+<text class="c-t c-s" x="685" y="109" text-anchor="middle">lần sau</text>
+<path class="c-ln" d="M620,95 L628,95" marker-end="url(#fig-optimizer-faint)"/>
+<rect class="c-box" x="20" y="158" width="720" height="88" rx="6"/>
+<text class="c-t c-s" x="32" y="178" text-anchor="start">Ước sai → dễ chọn plan tệ: COMPARE_ID lấy từ header ước 5.794 dòng, thật 500.000 → 1.532.631 reads (13m).</text>
+<text class="c-t c-s" x="32" y="196" text-anchor="start">Cost là đơn vị trừu tượng (không phải giây); mỗi Key Lookup bị tính như một I/O ngẫu nhiên.</text>
+<text class="c-t c-s" x="32" y="214" text-anchor="start">Plan được cache theo câu đã parameterize: 760 dùng lại plan của 752 → 1.501.368 reads (13k).</text>
+<text class="c-t c-s" x="32" y="232" text-anchor="start">Việc của người tuning: index đúng, statistics đúng, rồi kiểm bằng số đo thật.</text>
+</svg></div></div><div class="r"><ul class="pts"><li>Ước sai làm tăng nguy cơ chọn plan tệ, dù index đúng.</li><li>Cost là đơn vị trừu tượng, không phải giây.</li></ul><div class="demos"><div class="d"><p class="d-h"><code>04c</code> TOP 50 + 1 cột ngoài index: optimizer chọn scan</p><pre><code class="language-sql">SELECT TOP 50 DETAIL_ID, TRANS_STATUS, REVERT_STATUS,
+       VPB_DETAIL_ID, MERCHANT_DETAIL_ID, ORG_TRANS_AMOUNT
+FROM recon.TRANSACTION_COMPARE_DETAIL
+WHERE COMPARE_ID = 760 AND RECONCILIATION_STATUS = &#x27;03&#x27;
+ORDER BY DETAIL_ID;</code></pre><p class="d-m"><b>4.205</b> reads · CPU 28 ms · elapsed 33 ms</p></div><div class="d"><p class="d-h"><code>04d</code> cùng câu, ép seek + 50 lookup</p><pre><code class="language-sql">SELECT TOP 50 DETAIL_ID, TRANS_STATUS, REVERT_STATUS,
+       VPB_DETAIL_ID, MERCHANT_DETAIL_ID, ORG_TRANS_AMOUNT
+FROM recon.TRANSACTION_COMPARE_DETAIL WITH (INDEX(IX_COMPARE_STATUS_PAGE))
+WHERE COMPARE_ID = 760 AND RECONCILIATION_STATUS = &#x27;03&#x27;
+ORDER BY DETAIL_ID;</code></pre><p class="d-m"><b>165</b> reads · CPU 0 ms · elapsed 0 ms</p></div></div></div></div></section>
+<section class="slide " id="s21" data-n="21"><header><span class="part">Phần 2 · Optimizer và execution plan</span><span class="num">21 / 32</span></header><h1>Bọc cột trong hàm làm mất seek (trừ vài ngoại lệ)</h1><div class="cols many"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" role="img" aria-labelledby="fig-sarg-t">
+<title id="fig-sarg-t">Điều kiện trên cột trần dùng được thứ tự của index; bọc cột trong hàm hoặc đổi kiểu cột thì phải tính cho mọi key</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-sarg-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-sarg-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-sarg-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-sarg-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="760" height="300" rx="8"/>
+<text class="c-t c-b" x="16" y="24" text-anchor="start">lab_ix_trans_date: key sắp theo ORG_TRANS_DATE. Điều kiện nào giữ được thứ tự đó?</text>
+<rect class="c-box" x="20" y="44" width="190" height="22" rx="3"/>
+<text class="c-t c-m" x="30" y="59" text-anchor="start">2026-02-13 09:10</text>
+<rect class="c-box" x="20" y="70" width="190" height="22" rx="3"/>
+<text class="c-t c-m" x="30" y="85" text-anchor="start">…</text>
+<rect class="c-ok" x="20" y="96" width="190" height="22" rx="3"/>
+<text class="c-t c-m" x="30" y="111" text-anchor="start">2026-07-13 00:00</text>
+<rect class="c-ok" x="20" y="122" width="190" height="22" rx="3"/>
+<text class="c-t c-m" x="30" y="137" text-anchor="start">2026-07-13 …</text>
+<rect class="c-ok" x="20" y="148" width="190" height="22" rx="3"/>
+<text class="c-t c-m" x="30" y="163" text-anchor="start">2026-07-13 23:59</text>
+<rect class="c-box" x="20" y="174" width="190" height="22" rx="3"/>
+<text class="c-t c-m" x="30" y="189" text-anchor="start">2026-09-01 …</text>
+<rect class="c-box" x="20" y="200" width="190" height="22" rx="3"/>
+<text class="c-t c-m" x="30" y="215" text-anchor="start">…</text>
+<rect class="c-box" x="20" y="226" width="190" height="22" rx="3"/>
+<text class="c-t c-m" x="30" y="241" text-anchor="start">2026-10-02 17:59</text>
+<rect class="c-ok" x="240" y="44" width="500" height="70" rx="6"/>
+<text class="c-t c-s" x="252" y="64" text-anchor="start">ORG_TRANS_DATE &gt;= &#x27;2026-07-13&#x27; AND &lt; &#x27;2026-07-14&#x27; (nửa mở)</text>
+<text class="c-t c-s" x="252" y="82" text-anchor="start">So trực tiếp với key → tìm nhị phân tới đầu range rồi đọc liền: 31 reads (08a).</text>
+<text class="c-t c-s" x="252" y="100" text-anchor="start">CAST(cột AS DATE) là ngoại lệ được tối ưu riêng: vẫn seek, 31 reads (08c).</text>
+<rect class="c-crash" x="240" y="124" width="500" height="70" rx="6"/>
+<text class="c-t c-s" x="252" y="144" text-anchor="start">CONVERT(VARCHAR(8), cột, 112) = &#x27;20260713&#x27;  /  YEAR(cột)=2026 AND MONTH(cột)=7</text>
+<text class="c-t c-s" x="252" y="162" text-anchor="start">Index sắp theo cột, không theo kết quả hàm → tính hàm cho cả 620.004 key: 1.693 reads;</text>
+<text class="c-t c-s" x="252" y="180" text-anchor="start">ước tính còn sai: 62.000 (10 %) và 51.667 dòng so với 10.000 thật.</text>
+<rect class="c-comp" x="240" y="204" width="500" height="84" rx="6"/>
+<text class="c-t c-s" x="252" y="224" text-anchor="start">ORG_FT = N&#x27;…&#x27; (JDBC gửi NVARCHAR): CONVERT_IMPLICIT lên cột VARCHAR → scan 2.776 reads (08h);</text>
+<text class="c-t c-s" x="252" y="240" text-anchor="start">CAST tham số về VARCHAR như service đã sửa → 3 reads (08i).</text>
+<text class="c-t c-s" x="252" y="256" text-anchor="start">LIKE &#x27;%hậu tố&#x27; / TAG LIKE &#x27;%kw%&#x27;: 2.771 / 25.770 reads, 3.754 ms;</text>
+<text class="c-t c-s" x="252" y="272" text-anchor="start">full-text CONTAINS(TAG, &#x27;&quot;FT…*&quot;&#x27;): 3 reads, 1 ms (08k).</text>
+</svg></div><ul class="pts"><li>Viết điều kiện ngày dạng <code>&gt;= đầu AND &lt; đầu kế tiếp</code>; đừng dựa vào ngoại lệ CAST.</li></ul></div><div class="r"><div class="demos grid"><div class="d"><p class="d-h"><code>08a</code> range nửa mở trên cột trần</p><pre><code class="language-sql">SELECT COUNT(*)
+FROM recon.TRANSACTION_COMPARE_DETAIL
+WHERE ORG_TRANS_DATE &gt;= &#x27;2026-07-13&#x27;
+  AND ORG_TRANS_DATE &lt; &#x27;2026-07-14&#x27;;</code></pre><p class="d-m"><b>31</b> reads · CPU 3 ms · elapsed 3 ms</p></div><div class="d"><p class="d-h"><code>08b</code> CONVERT trên cột</p><pre><code class="language-sql">SELECT COUNT(*)
+FROM recon.TRANSACTION_COMPARE_DETAIL
+WHERE CONVERT(VARCHAR(8), ORG_TRANS_DATE, 112) = &#x27;20260713&#x27;
+OPTION (MAXDOP 1);</code></pre><p class="d-m"><b>1.693</b> reads · CPU 80 ms · elapsed 94 ms</p></div><div class="d"><p class="d-h"><code>08c</code> CAST AS DATE: dynamic seek</p><pre><code class="language-sql">SELECT COUNT(*)
+FROM recon.TRANSACTION_COMPARE_DETAIL
+WHERE CAST(ORG_TRANS_DATE AS DATE) = &#x27;2026-07-13&#x27;;</code></pre><p class="d-m"><b>31</b> reads · CPU 4 ms · elapsed 4 ms</p></div></div></div></div></section>
+<section class="slide " id="s22" data-n="22"><header><span class="part">Phần 2 · Optimizer và execution plan</span><span class="num">22 / 32</span></header><h1>JDBC gửi NVARCHAR biến seek 3 page thành scan 2.776 page</h1><div class="cols"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 844 135" width="844" height="135" role="img" aria-label="Execution plan 08h" class="plan-svg">
+<style>
+.pv-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c)}
+.pv-op{font-size:12.5px;font-weight:600}
+.pv-sm{font-size:10.5px;fill:var(--muted,#57635d)}
+.pv-mono{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10px;fill:var(--muted,#57635d)}
+.pv-head{font-size:13px;font-weight:600}
+.pv-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.pv-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.pv-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.pv-bar0{fill:var(--rule,#d6dcd8)}
+.pv-bar{fill:var(--faint,#7c8882)}
+.pv-barhot{fill:var(--crash,#be2a31)}
+.pv-hot{fill:var(--crash,#be2a31);font-weight:600}
+.pv-ln{stroke:var(--faint,#7c8882);fill:none;stroke-linecap:round}
+.pv-arrow{fill:var(--faint,#7c8882)}
+.pv-bg{fill:var(--surface,#ffffff)}
+.pv-warn{fill:var(--crash,#be2a31);font-size:11px;font-weight:600}
+</style>
+<rect class="pv-bg" x="0" y="0" width="844" height="135" rx="8"/>
+<text class="pv-t pv-warn" x="16" y="20">chuyển kiểu ngầm: CONV_IMPL(nvarchar2…</text>
+<path class="pv-ln" stroke-width="1.9" d="M324,63 H232.94618449501357 V63 H219.0"/>
+<path class="pv-arrow" d="M213,63 L221.0,58.0 L221.0,68.0 z"/>
+<text class="pv-t pv-mono" x="237.9" y="58.1">1 dòng</text>
+<path class="pv-ln" stroke-width="1.9" d="M632,63 H540.9461844950135 V63 H527.0"/>
+<path class="pv-arrow" d="M521,63 L529.0,58.0 L529.0,68.0 z"/>
+<text class="pv-t pv-mono" x="545.9" y="58.1">1 dòng</text>
+<g>
+<rect class="pv-box" x="16" y="33" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="24" y="50">Compute Scalar</text>
+<rect class="pv-bar0" x="24" y="71" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="24" y="71" width="1.5" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="24" y="89">cost 0 %</text>
+<text class="pv-t pv-sm" x="24" y="103">ước 1 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="324" y="33" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="332" y="50">Stream Aggregate</text>
+<rect class="pv-bar0" x="332" y="71" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="332" y="71" width="21.0" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="332" y="89">cost 12 %</text>
+<text class="pv-t pv-sm" x="332" y="103">thực 1 / ước 1 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="632" y="33" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="640" y="50">Index Scan</text>
+<text class="pv-t pv-mono" x="640" y="64">IX_CMP_DETAIL_ORG_FT</text>
+<rect class="pv-bar0" x="640" y="71" width="180" height="5" rx="2"/>
+<rect class="pv-barhot" x="640" y="71" width="159.0" height="5" rx="2"/>
+<text class="pv-t pv-sm pv-hot" x="640" y="89">cost 88 % · đắt nhất plan</text>
+<text class="pv-t pv-sm" x="640" y="103">thực 1 / ước 1,0 dòng</text>
+<text class="pv-t pv-mono" x="640" y="117">lọc: CONV_IMPL(nvarchar200…</text>
+</g>
+</svg></div></div><div class="r"><ul class="pts"><li>CONVERT_IMPLICIT nằm ở cột → mọi key phải đổi kiểu trước khi so.</li><li>Java: <code>sendStringParametersAsUnicode=false</code> hoặc CAST tham số. Kết quả còn tuỳ collation — luôn kiểm plan.</li></ul><div class="demos"><div class="d"><p class="d-h"><code>08h</code> tham số NVARCHAR, cột VARCHAR</p><pre><code class="language-sql">SELECT COUNT(*)
+FROM recon.TRANSACTION_COMPARE_DETAIL
+WHERE ORG_FT = @nft
+OPTION (MAXDOP 1);</code></pre><p class="d-m"><b>2.776</b> reads · CPU 54 ms · elapsed 63 ms</p></div><div class="d"><p class="d-h"><code>08i</code> tham số VARCHAR</p><pre><code class="language-sql">SELECT COUNT(*)
+FROM recon.TRANSACTION_COMPARE_DETAIL
+WHERE ORG_FT = CAST(@nft AS VARCHAR(200));</code></pre><p class="d-m"><b>3</b> reads · CPU 1 ms · elapsed 0 ms</p></div></div></div></div></section>
+<section class="slide " id="s23" data-n="23"><header><span class="part">Phần 2 · Optimizer và execution plan</span><span class="num">23 / 32</span></header><h1>Trang 400 đọc gấp 20 lần trang 1 dù cùng trả 50 dòng</h1><div class="r only"><ul class="pts"><li>Trang 1: 1.215 reads · trang 400: 24.307 reads, parallel + Hash Join + Sort.</li><li>OFFSET không nhảy được; keyset pagination <code>WHERE DETAIL_ID &gt; @last</code> giữ chi phí như trang 1.</li></ul><div class="demos grid"><div class="d"><p class="d-h"><code>09a</code> listCompareDetail trang 1</p><pre><code class="language-sql">SELECT comDe.DETAIL_ID, comDe.RECONCILIATION_STATUS,
+       comDe.TRANS_STATUS, comDe.REVERT_STATUS, vpbDe.FT_TRANSACTION,
+       vpbDe.TRANS_AMOUNT, merDe.TRACE_CODE, merDe.TRANS_AMOUNT
+FROM recon.TRANSACTION_COMPARE_DETAIL comDe WITH (NOLOCK)
+LEFT JOIN recon.TRANSACTION_VPB_DETAIL vpbDe WITH (NOLOCK)
+  ON vpbDe.DETAIL_ID = comDe.VPB_DETAIL_ID
+LEFT JOIN recon.TRANSACTION_MERCHANT_DETAIL merDe WITH (NOLOCK)
+  ON merDe.DETAIL_ID = comDe.MERCHANT_DETAIL_ID
+WHERE 1 = 1 AND comDe.COMPARE_ID IN (760)
+  AND comDe.RECONCILIATION_STATUS = CAST(&#x27;03&#x27; AS VARCHAR(50))
+ORDER BY comDe.COMPARE_ID, comDe.DETAIL_ID
+OFFSET 0 ROWS FETCH NEXT 50 ROWS ONLY;</code></pre><p class="d-m"><b>1.215</b> reads · CPU 2 ms · elapsed 3 ms</p></div><div class="d"><p class="d-h"><code>09b</code> trang 400 (OFFSET 19.950)</p><pre><code class="language-sql">SELECT comDe.DETAIL_ID, comDe.RECONCILIATION_STATUS,
+       comDe.TRANS_STATUS, comDe.REVERT_STATUS, vpbDe.FT_TRANSACTION,
+       vpbDe.TRANS_AMOUNT, merDe.TRACE_CODE, merDe.TRANS_AMOUNT
+FROM recon.TRANSACTION_COMPARE_DETAIL comDe WITH (NOLOCK)
+LEFT JOIN recon.TRANSACTION_VPB_DETAIL vpbDe WITH (NOLOCK)
+  ON vpbDe.DETAIL_ID = comDe.VPB_DETAIL_ID
+LEFT JOIN recon.TRANSACTION_MERCHANT_DETAIL merDe WITH (NOLOCK)
+  ON merDe.DETAIL_ID = comDe.MERCHANT_DETAIL_ID
+WHERE 1 = 1 AND comDe.COMPARE_ID IN (760)
+  AND comDe.RECONCILIATION_STATUS = CAST(&#x27;03&#x27; AS VARCHAR(50))
+ORDER BY comDe.COMPARE_ID, comDe.DETAIL_ID
+OFFSET 19950 ROWS FETCH NEXT 50 ROWS ONLY;</code></pre><p class="d-m"><b>24.307</b> reads · CPU 285 ms · elapsed 301 ms</p></div></div></div></section>
+<section class="slide " id="s24" data-n="24"><header><span class="part">Phần 2 · Optimizer và execution plan</span><span class="num">24 / 32</span></header><h1>Không có join “tốt nhất”: Loops cho ít dòng, Hash cho nhiều</h1><div class="cols many"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" role="img" aria-labelledby="fig-joins-t">
+<title id="fig-joins-t">Ba kiểu join vật lý trên join 3 phía thật: Nested Loops cho trang 50 dòng, Hash Match cho cả lần đối soát, Merge Join khi hai phía đã sắp</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-joins-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-joins-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-joins-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-joins-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="760" height="420" rx="8"/>
+<text class="c-t c-b" x="16" y="24" text-anchor="start">Chi tiết đối soát ⋈ VPB ⋈ Merchant: ba cách nối, số đo thật</text>
+<rect class="c-box" x="20" y="44" width="230" height="300" rx="6"/>
+<text class="c-t c-b" x="135" y="64" text-anchor="middle">Nested Loops (10a)</text>
+<rect class="c-ok" x="35" y="80" width="90" height="200" rx="6"/>
+<text class="c-t c-m" x="80" y="98" text-anchor="middle">chi tiết</text>
+<text class="c-t c-s" x="80" y="112" text-anchor="middle">50 dòng</text>
+<rect class="c-box" x="45" y="124" width="70" height="20" rx="2"/>
+<path class="c-lok" d="M115,134 L150,134" marker-end="url(#fig-joins-ok)"/>
+<rect class="c-box" x="45" y="152" width="70" height="20" rx="2"/>
+<path class="c-lok" d="M115,162 L150,162" marker-end="url(#fig-joins-ok)"/>
+<rect class="c-box" x="45" y="180" width="70" height="20" rx="2"/>
+<path class="c-lok" d="M115,190 L150,190" marker-end="url(#fig-joins-ok)"/>
+<rect class="c-box" x="45" y="208" width="70" height="20" rx="2"/>
+<path class="c-lok" d="M115,218 L150,218" marker-end="url(#fig-joins-ok)"/>
+<rect class="c-box" x="45" y="236" width="70" height="20" rx="2"/>
+<path class="c-lok" d="M115,246 L150,246" marker-end="url(#fig-joins-ok)"/>
+<rect class="c-ok" x="152" y="120" width="88" height="140" rx="6"/>
+<text class="c-t c-m" x="196" y="170" text-anchor="middle">seek PK</text>
+<text class="c-t c-m" x="196" y="186" text-anchor="middle">VPB, Merchant</text>
+<text class="c-t c-m" x="196" y="202" text-anchor="middle">× 50 lần</text>
+<text class="c-t c-s" x="30" y="302" text-anchor="start">mỗi dòng ngoài → 1 seek bên trong</text>
+<text class="c-t c-s" x="30" y="318" text-anchor="start">498 reads, 7 ms</text>
+<rect class="c-box" x="265" y="44" width="230" height="300" rx="6"/>
+<text class="c-t c-b" x="380" y="64" text-anchor="middle">Hash Match (10b)</text>
+<rect class="c-ok" x="280" y="80" width="90" height="40" rx="6"/>
+<text class="c-t c-m" x="325" y="98" text-anchor="middle">chi tiết 760</text>
+<text class="c-t c-s" x="325" y="112" text-anchor="middle">500.000 dòng</text>
+<rect class="c-comp" x="385" y="150" width="96" height="96" rx="6"/>
+<text class="c-t c-m" x="433" y="170" text-anchor="middle">hash table</text>
+<rect class="c-box" x="395" y="178" width="76" height="11" rx="2"/>
+<rect class="c-box" x="395" y="193" width="76" height="11" rx="2"/>
+<rect class="c-box" x="395" y="208" width="76" height="11" rx="2"/>
+<rect class="c-box" x="395" y="223" width="76" height="11" rx="2"/>
+<path class="c-lok" d="M325,120 C325,170 365,190 383,190" marker-end="url(#fig-joins-ok)"/>
+<text class="c-t c-s c-tok" x="282" y="150" text-anchor="start">1. build</text>
+<rect class="c-box" x="280" y="262" width="90" height="40" rx="6"/>
+<text class="c-t c-m" x="325" y="280" text-anchor="middle">VPB / Merchant</text>
+<text class="c-t c-s" x="325" y="294" text-anchor="middle">scan 616.603</text>
+<path class="c-lcomp" d="M370,280 C400,280 420,262 430,248" marker-end="url(#fig-joins-comp)"/>
+<text class="c-t c-s" x="380" y="318" text-anchor="middle">27.139 reads, grant 210 MB</text>
+<text class="c-t c-s" x="380" y="334" text-anchor="middle">475 ms (Adaptive Join chọn Hash)</text>
+<rect class="c-box" x="510" y="44" width="230" height="300" rx="6"/>
+<text class="c-t c-b" x="625" y="64" text-anchor="middle">Merge Join (10e)</text>
+<text class="c-t c-s" x="565" y="86" text-anchor="middle">VPB (PK)</text>
+<rect class="c-ok" x="525" y="96" width="82" height="20" rx="2"/>
+<text class="c-t c-m" x="566" y="110" text-anchor="middle">1</text>
+<rect class="c-ok" x="525" y="124" width="82" height="20" rx="2"/>
+<text class="c-t c-m" x="566" y="138" text-anchor="middle">2</text>
+<rect class="c-ok" x="525" y="152" width="82" height="20" rx="2"/>
+<text class="c-t c-m" x="566" y="166" text-anchor="middle">3</text>
+<rect class="c-ok" x="525" y="180" width="82" height="20" rx="2"/>
+<text class="c-t c-m" x="566" y="194" text-anchor="middle">4</text>
+<rect class="c-ok" x="525" y="208" width="82" height="20" rx="2"/>
+<text class="c-t c-m" x="566" y="222" text-anchor="middle">5</text>
+<rect class="c-ok" x="525" y="236" width="82" height="20" rx="2"/>
+<text class="c-t c-m" x="566" y="250" text-anchor="middle">6</text>
+<text class="c-t c-s" x="680" y="86" text-anchor="middle">lab_ix_cmp_vpb</text>
+<rect class="c-ok" x="640" y="96" width="82" height="20" rx="2"/>
+<text class="c-t c-m" x="681" y="110" text-anchor="middle">1</text>
+<rect class="c-ok" x="640" y="124" width="82" height="20" rx="2"/>
+<text class="c-t c-m" x="681" y="138" text-anchor="middle">2</text>
+<rect class="c-ok" x="640" y="152" width="82" height="20" rx="2"/>
+<text class="c-t c-m" x="681" y="166" text-anchor="middle">3</text>
+<rect class="c-ok" x="640" y="180" width="82" height="20" rx="2"/>
+<text class="c-t c-m" x="681" y="194" text-anchor="middle">4</text>
+<rect class="c-ok" x="640" y="208" width="82" height="20" rx="2"/>
+<text class="c-t c-m" x="681" y="222" text-anchor="middle">5</text>
+<rect class="c-ok" x="640" y="236" width="82" height="20" rx="2"/>
+<text class="c-t c-m" x="681" y="250" text-anchor="middle">6</text>
+<path class="c-ln" d="M607,106 L640,106"/>
+<path class="c-ln" d="M607,134 L640,134"/>
+<path class="c-ln" d="M607,162 L640,162"/>
+<path class="c-ln" d="M607,190 L640,190"/>
+<path class="c-ln" d="M607,218 L640,218"/>
+<path class="c-ln" d="M607,246 L640,246"/>
+<text class="c-t c-s" x="520" y="290" text-anchor="start">hai phía đã sắp theo DETAIL_ID:</text>
+<text class="c-t c-s" x="520" y="306" text-anchor="start">đi một lượt như khoá kéo</text>
+<text class="c-t c-s" x="520" y="322" text-anchor="start">15.335 reads, 341 ms</text>
+<rect class="c-box" x="20" y="356" width="720" height="50" rx="6"/>
+<text class="c-t c-s" x="32" y="376" text-anchor="start">Ép LOOP JOIN cho 500.000 dòng (10c): 1 triệu seek, 3.074.230 reads, 1.270 ms — gấp ~3 lần Hash.</text>
+<text class="c-t c-s" x="32" y="394" text-anchor="start">Merge không tự động nhanh hơn: cùng dữ liệu, ép Hash (10f) 153 ms so với Merge 341 ms (Merge có thêm bước so khớp nhiều-nhiều).</text>
+</svg></div><ul class="pts"><li>Plan sai join thường vì ước sai số dòng — sửa ước tính, đừng ép hint.</li></ul></div><div class="r"><div class="demos grid"><div class="d"><p class="d-h"><code>10a</code> 50 dòng → Nested Loops</p><pre><code class="language-sql">SELECT COUNT(*) AS n, SUM(v.TRANS_AMOUNT) AS vpb_amt,
+       SUM(m.TRANS_AMOUNT) AS mer_amt
+FROM (SELECT TOP 50 DETAIL_ID, VPB_DETAIL_ID, MERCHANT_DETAIL_ID
+  FROM recon.TRANSACTION_COMPARE_DETAIL
+  WHERE COMPARE_ID = 760 AND RECONCILIATION_STATUS = &#x27;03&#x27;
+  ORDER BY DETAIL_ID) c
+LEFT JOIN recon.TRANSACTION_VPB_DETAIL v
+  ON v.DETAIL_ID = c.VPB_DETAIL_ID
+LEFT JOIN recon.TRANSACTION_MERCHANT_DETAIL m
+  ON m.DETAIL_ID = c.MERCHANT_DETAIL_ID;</code></pre><p class="d-m"><b>498</b> reads · CPU 2 ms · elapsed 7 ms</p></div><div class="d"><p class="d-h"><code>10b</code> 500.000 dòng → Adaptive Join chọn Hash</p><pre><code class="language-sql">SELECT COUNT(*) AS n, SUM(v.TRANS_AMOUNT) AS vpb_amt,
+       SUM(m.TRANS_AMOUNT) AS mer_amt
+FROM recon.TRANSACTION_COMPARE_DETAIL c
+LEFT JOIN recon.TRANSACTION_VPB_DETAIL v
+  ON v.DETAIL_ID = c.VPB_DETAIL_ID
+LEFT JOIN recon.TRANSACTION_MERCHANT_DETAIL m
+  ON m.DETAIL_ID = c.MERCHANT_DETAIL_ID
+WHERE c.COMPARE_ID = 760
+OPTION (MAXDOP 1);</code></pre><p class="d-m"><b>27.139</b> reads · CPU 262 ms · elapsed 475 ms</p></div><div class="d"><p class="d-h"><code>10c</code> ép LOOP JOIN cho 500.000 dòng</p><pre><code class="language-sql">SELECT COUNT(*) AS n, SUM(v.TRANS_AMOUNT) AS vpb_amt,
+       SUM(m.TRANS_AMOUNT) AS mer_amt
+FROM recon.TRANSACTION_COMPARE_DETAIL c
+LEFT JOIN recon.TRANSACTION_VPB_DETAIL v
+  ON v.DETAIL_ID = c.VPB_DETAIL_ID
+LEFT JOIN recon.TRANSACTION_MERCHANT_DETAIL m
+  ON m.DETAIL_ID = c.MERCHANT_DETAIL_ID
+WHERE c.COMPARE_ID = 760
+OPTION (MAXDOP 1, LOOP JOIN);</code></pre><p class="d-m"><b>3.074.230</b> reads · CPU 1.067 ms · elapsed 1.270 ms</p></div></div></div></div></section>
+<section class="slide " id="s25" data-n="25"><header><span class="part">Phần 2 · Optimizer và execution plan</span><span class="num">25 / 32</span></header><h1>Subquery tương quan: compat 150 chạy lại 5.922 lần, compat 160 tự gỡ</h1><div class="cols many"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" role="img" aria-labelledby="fig-correlated-t">
+<title id="fig-correlated-t">Subquery tương quan chạy lại phần bên trong theo từng giá trị ngoài; CTE tính trước một lần rồi join</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-correlated-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-correlated-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-correlated-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-correlated-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="760" height="330" rx="8"/>
+<text class="c-t c-b" x="16" y="24" text-anchor="start">Giao dịch đúng thời điểm cuối ngày (cut-off): 6.000 dòng của 6 lần đối soát, đo thật</text>
+<rect class="c-crash" x="20" y="44" width="350" height="270" rx="6"/>
+<text class="c-t c-b" x="195" y="64" text-anchor="middle">Subquery tương quan, compat 150 (12a)</text>
+<text class="c-t c-m" x="36" y="90" text-anchor="start">cho mỗi dòng s (sắp theo ORG_TRANS_DATE):</text>
+<text class="c-t c-m" x="36" y="107" text-anchor="start">  thời điểm mới? → chạy lại bên trong:</text>
+<text class="c-t c-m" x="36" y="124" text-anchor="start">    scan cả lab.cmp_days</text>
+<text class="c-t c-m" x="36" y="141" text-anchor="start">    lọc CAST(sp.ngày) = CAST(s.ngày)</text>
+<text class="c-t c-m" x="36" y="158" text-anchor="start">    MAX(ORG_TRANS_DATE)</text>
+<text class="c-t c-m" x="36" y="175" text-anchor="start">  trùng thời điểm? → Row Count Spool</text>
+<text class="c-t c-s c-tcrash" x="36" y="214" text-anchor="start">bên trong chạy 5.922 lần (= số thời điểm khác nhau)</text>
+<text class="c-t c-s c-tcrash" x="36" y="232" text-anchor="start">5.922.000 dòng đi qua, 225.074 logical reads</text>
+<text class="c-t c-s c-tcrash" x="36" y="250" text-anchor="start">CPU 2.340 ms · elapsed 2.745 ms</text>
+<rect class="c-ok" x="390" y="44" width="350" height="270" rx="6"/>
+<text class="c-t c-b" x="565" y="64" text-anchor="middle">CTE tính trước rồi JOIN (12c)</text>
+<text class="c-t c-m" x="406" y="90" text-anchor="start">1. scan lab.cmp_days một lần:</text>
+<text class="c-t c-m" x="406" y="107" text-anchor="start">   GROUP BY ngày → 6 dòng (ngày, MAX)</text>
+<text class="c-t c-m" x="406" y="124" text-anchor="start">2. scan lần hai, Hash Join theo thời điểm</text>
+<text class="c-t c-s c-tok" x="406" y="214" text-anchor="start">2 lượt scan, 76 logical reads</text>
+<text class="c-t c-s c-tok" x="406" y="232" text-anchor="start">CPU 2 ms · elapsed 2 ms</text>
+<text class="c-t c-s c-tok" x="406" y="250" text-anchor="start">Optimizer 2022 (compat 160) tự viết lại 12a thành đúng plan này (12b: 3 ms)</text>
+</svg></div><ul class="pts"><li>Viết dạng tính-một-lần (CTE/JOIN, window) để không phụ thuộc optimizer có gỡ được hay không.</li></ul></div><div class="r"><div class="demos grid"><div class="d"><p class="d-h"><code>12a</code> subquery tương quan, compat 150</p><pre><code class="language-sql">SELECT COUNT(*)
+FROM lab.cmp_days s
+WHERE s.ORG_TRANS_DATE IN (SELECT MAX(sp.ORG_TRANS_DATE)
+  FROM lab.cmp_days sp
+  WHERE CAST(sp.ORG_TRANS_DATE AS DATE) = CAST(s.ORG_TRANS_DATE AS DATE)
+  GROUP BY CAST(sp.ORG_TRANS_DATE AS DATE))
+OPTION (MAXDOP 1, USE HINT (&#x27;QUERY_OPTIMIZER_COMPATIBILITY_LEVEL_150&#x27;));</code></pre><p class="d-m"><b>225.074</b> reads · CPU 2.340 ms · elapsed 2.745 ms</p></div><div class="d"><p class="d-h"><code>12b</code> cùng câu, compat 160</p><pre><code class="language-sql">SELECT COUNT(*)
+FROM lab.cmp_days s
+WHERE s.ORG_TRANS_DATE IN (SELECT MAX(sp.ORG_TRANS_DATE)
+  FROM lab.cmp_days sp
+  WHERE CAST(sp.ORG_TRANS_DATE AS DATE) = CAST(s.ORG_TRANS_DATE AS DATE)
+  GROUP BY CAST(sp.ORG_TRANS_DATE AS DATE))
+OPTION (MAXDOP 1);</code></pre><p class="d-m"><b>76</b> reads · CPU 3 ms · elapsed 3 ms</p></div><div class="d"><p class="d-h"><code>12c</code> CTE tính MAX một lần</p><pre><code class="language-sql">WITH cte AS (SELECT CAST(ORG_TRANS_DATE AS DATE) AS d, MAX(ORG_TRANS_DATE) AS last_ts
+  FROM lab.cmp_days
+  GROUP BY CAST(ORG_TRANS_DATE AS DATE)) SELECT COUNT(*)
+FROM lab.cmp_days s
+JOIN cte c ON s.ORG_TRANS_DATE = c.last_ts
+OPTION (MAXDOP 1, USE HINT (&#x27;QUERY_OPTIMIZER_COMPATIBILITY_LEVEL_150&#x27;));</code></pre><p class="d-m"><b>76</b> reads · CPU 2 ms · elapsed 2 ms</p></div></div></div></div></section>
+<section class="slide " id="s26" data-n="26"><header><span class="part">Phần 2 · Optimizer và execution plan</span><span class="num">26 / 32</span></header><h1>Case NAPAS: đổi ORDER BY không cứu được row goal</h1><div class="cols many"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 536 114" width="536" height="114" role="img" aria-label="Execution plan 07n1" class="plan-svg">
+<style>
+.pv-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c)}
+.pv-op{font-size:12.5px;font-weight:600}
+.pv-sm{font-size:10.5px;fill:var(--muted,#57635d)}
+.pv-mono{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10px;fill:var(--muted,#57635d)}
+.pv-head{font-size:13px;font-weight:600}
+.pv-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.pv-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.pv-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.pv-bar0{fill:var(--rule,#d6dcd8)}
+.pv-bar{fill:var(--faint,#7c8882)}
+.pv-barhot{fill:var(--crash,#be2a31)}
+.pv-hot{fill:var(--crash,#be2a31);font-weight:600}
+.pv-ln{stroke:var(--faint,#7c8882);fill:none;stroke-linecap:round}
+.pv-arrow{fill:var(--faint,#7c8882)}
+.pv-bg{fill:var(--surface,#ffffff)}
+.pv-warn{fill:var(--crash,#be2a31);font-size:11px;font-weight:600}
+</style>
+<rect class="pv-bg" x="0" y="0" width="536" height="114" rx="8"/>
+<path class="pv-ln" stroke-width="5.1" d="M324,42 H234.56370570251264 V42 H222.7"/>
+<path class="pv-arrow" d="M213,42 L225.2,34.4 L225.2,49.6 z"/>
+<text class="pv-t pv-mono" x="241.1" y="35.4">50 dòng</text>
+<g>
+<rect class="pv-box" x="16" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="24" y="29">Top</text>
+<rect class="pv-bar0" x="24" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-bar" x="24" y="50" width="3.3" height="5" rx="2"/>
+<text class="pv-t pv-sm" x="24" y="68">cost 2 %</text>
+<text class="pv-t pv-sm" x="24" y="82">thực 50 / ước 50 dòng</text>
+</g>
+<g>
+<rect class="pv-box" x="324" y="12" width="196" height="92" rx="6"/>
+<text class="pv-t pv-op" x="332" y="29">Clustered Index Scan</text>
+<text class="pv-t pv-mono" x="332" y="43">PK_N_CMP_DETAIL</text>
+<rect class="pv-bar0" x="332" y="50" width="180" height="5" rx="2"/>
+<rect class="pv-barhot" x="332" y="50" width="176.7" height="5" rx="2"/>
+<text class="pv-t pv-sm pv-hot" x="332" y="68">cost 98 % · đắt nhất plan</text>
+<text class="pv-t pv-sm" x="332" y="82">thực 50 / ước 50 dòng</text>
+<text class="pv-t pv-mono" x="332" y="96">lọc: COMPARE_ID=930</text>
+</g>
+</svg></div><ul class="pts"><li>Row goal giả định dòng khớp rải đều; lần 930 dồn ở cuối bảng 2,96 triệu dòng.</li><li>Đề xuất cho service: index (COMPARE_ID, DETAIL_ID) phủ đủ cột, hoặc tắt row goal cho câu này.</li></ul></div><div class="r"><div class="demos grid"><div class="d"><p class="d-h"><code>07n1</code> như service: ORDER BY DETAIL_ID + TOP</p><pre><code class="language-sql">SELECT DETAIL_ID, RECONCILIATION_STATUS, VPB_DETAIL_ID,
+       MERCHANT_DETAIL_ID
+FROM recon.NAPAS_TRANSACTION_COMPARE_DETAIL
+WHERE COMPARE_ID IN (930)
+ORDER BY DETAIL_ID
+OFFSET 0 ROWS FETCH NEXT 50 ROWS ONLY
+OPTION (MAXDOP 1);</code></pre><p class="d-m"><b>87.879</b> reads · CPU 892 ms · elapsed 1.210 ms</p></div><div class="d"><p class="d-h"><code>07n3</code> tắt row goal</p><pre><code class="language-sql">SELECT DETAIL_ID, RECONCILIATION_STATUS, VPB_DETAIL_ID,
+       MERCHANT_DETAIL_ID
+FROM recon.NAPAS_TRANSACTION_COMPARE_DETAIL
+WHERE COMPARE_ID IN (930)
+ORDER BY DETAIL_ID
+OFFSET 0 ROWS FETCH NEXT 50 ROWS ONLY
+OPTION (MAXDOP 1, USE HINT (&#x27;DISABLE_OPTIMIZER_ROWGOAL&#x27;));</code></pre><p class="d-m"><b>640</b> reads · CPU 17 ms · elapsed 20 ms</p></div><div class="d"><p class="d-h"><code>07n4</code> ép IX_NAPAS_CMP_HDR</p><pre><code class="language-sql">SELECT DETAIL_ID, RECONCILIATION_STATUS, VPB_DETAIL_ID,
+       MERCHANT_DETAIL_ID
+FROM recon.NAPAS_TRANSACTION_COMPARE_DETAIL WITH (INDEX(IX_NAPAS_CMP_HDR))
+WHERE COMPARE_ID IN (930)
+ORDER BY DETAIL_ID
+OFFSET 0 ROWS FETCH NEXT 50 ROWS ONLY
+OPTION (MAXDOP 1);</code></pre><p class="d-m"><b>165</b> reads · CPU 1 ms · elapsed 0 ms</p></div></div></div></div></section>
+<section class="slide " id="s27" data-n="27"><header><span class="part">Phần 3 · Statistics, procedure, UDF</span><span class="num">27 / 32</span></header><h1>Optimizer đoán số dòng từ histogram</h1><div class="cols many"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" role="img" aria-labelledby="chhist">
+<title id="chhist">Histogram COMPARE_ID: 12 bước, 4 tới 500.000 dòng mỗi giá trị; ước khi không biết giá trị 51.667</title>
+<style>
+.ch-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.ch-s{font-size:11px;fill:var(--muted,#57635d)}
+.ch-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px;fill:var(--muted,#57635d)}
+.ch-h{font-size:13px;font-weight:600}
+.ch-grid{stroke:var(--rule,#d6dcd8);stroke-width:1}
+.ch-axis{stroke:var(--faint,#7c8882);stroke-width:1}
+.ch-ok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.ch-comp{stroke:var(--comp,#a24a1c);stroke-width:2.5;fill:none}
+.ch-dot-ok{fill:var(--accent,#146b55)}
+.ch-dot-comp{fill:var(--comp,#a24a1c)}
+.ch-crash{fill:var(--crash,#be2a31)}
+.ch-band{fill:var(--accent-soft,#dcebe5)}
+.ch-band2{fill:var(--comp-soft,#f3e3d8)}
+.ch-bar{fill:var(--faint,#7c8882);opacity:.55}
+.ch-hot{fill:var(--comp,#a24a1c)}
+.ch-eq{fill:var(--accent,#146b55)}
+.ch-bg{fill:var(--surface,#ffffff)}
+.ch-line-crash{stroke:var(--crash,#be2a31);stroke-width:1.5;stroke-dasharray:4 3}
+</style>
+<rect class="ch-bg" width="760" height="400" rx="8"/>
+<text class="ch-t ch-h" x="16" y="24">Histogram IX_CMP_DETAIL_COMPARE: 12 bước = 12 lần đối soát, 620.004 dòng</text>
+<text class="ch-t ch-s" x="16" y="42">mỗi cột = EQ_ROWS của một RANGE_HI_KEY (thang log). Vạch đỏ: ước 51.667 dòng — con số optimizer dùng khi không biết giá trị (biến cục bộ, demo 13n).</text>
+<line class="ch-grid" x1="70" x2="740" y1="320.0" y2="320.0"/>
+<text class="ch-t ch-m" x="64" y="324.0" text-anchor="end">1</text>
+<line class="ch-grid" x1="70" x2="740" y1="278.3" y2="278.3"/>
+<text class="ch-t ch-m" x="64" y="282.3" text-anchor="end">10</text>
+<line class="ch-grid" x1="70" x2="740" y1="236.7" y2="236.7"/>
+<text class="ch-t ch-m" x="64" y="240.7" text-anchor="end">100</text>
+<line class="ch-grid" x1="70" x2="740" y1="195.0" y2="195.0"/>
+<text class="ch-t ch-m" x="64" y="199.0" text-anchor="end">1.000</text>
+<line class="ch-grid" x1="70" x2="740" y1="153.3" y2="153.3"/>
+<text class="ch-t ch-m" x="64" y="157.3" text-anchor="end">10.000</text>
+<line class="ch-grid" x1="70" x2="740" y1="111.7" y2="111.7"/>
+<text class="ch-t ch-m" x="64" y="115.7" text-anchor="end">100.000</text>
+<line class="ch-grid" x1="70" x2="740" y1="70.0" y2="70.0"/>
+<text class="ch-t ch-m" x="64" y="74.0" text-anchor="end">1.000.000</text>
+<rect class="ch-hot" x="76.0" y="294.9" width="43.8" height="25.1"/>
+<text class="ch-t ch-m" x="97.9" y="289.9" text-anchor="middle">4</text>
+<text class="ch-t ch-m" x="97.9" y="336" text-anchor="middle">752</text>
+<rect class="ch-bar" x="131.8" y="111.7" width="43.8" height="208.3"/>
+<text class="ch-t ch-m" x="153.8" y="106.7" text-anchor="middle">100.000</text>
+<text class="ch-t ch-m" x="153.8" y="336" text-anchor="middle">759</text>
+<rect class="ch-hot" x="187.7" y="82.5" width="43.8" height="237.5"/>
+<text class="ch-t ch-m" x="209.6" y="77.5" text-anchor="middle">500.000</text>
+<text class="ch-t ch-m" x="209.6" y="336" text-anchor="middle">760</text>
+<rect class="ch-bar" x="243.5" y="153.3" width="43.8" height="166.7"/>
+<text class="ch-t ch-m" x="265.4" y="148.3" text-anchor="middle">10.000</text>
+<text class="ch-t ch-m" x="265.4" y="336" text-anchor="middle">779</text>
+<rect class="ch-bar" x="299.3" y="195.0" width="43.8" height="125.0"/>
+<text class="ch-t ch-m" x="321.3" y="190.0" text-anchor="middle">1.000</text>
+<text class="ch-t ch-m" x="321.3" y="336" text-anchor="middle">922</text>
+<rect class="ch-bar" x="355.2" y="195.0" width="43.8" height="125.0"/>
+<text class="ch-t ch-m" x="377.1" y="190.0" text-anchor="middle">1.000</text>
+<text class="ch-t ch-m" x="377.1" y="336" text-anchor="middle">923</text>
+<rect class="ch-bar" x="411.0" y="195.0" width="43.8" height="125.0"/>
+<text class="ch-t ch-m" x="432.9" y="190.0" text-anchor="middle">1.000</text>
+<text class="ch-t ch-m" x="432.9" y="336" text-anchor="middle">924</text>
+<rect class="ch-bar" x="466.8" y="195.0" width="43.8" height="125.0"/>
+<text class="ch-t ch-m" x="488.8" y="190.0" text-anchor="middle">1.000</text>
+<text class="ch-t ch-m" x="488.8" y="336" text-anchor="middle">925</text>
+<rect class="ch-bar" x="522.7" y="195.0" width="43.8" height="125.0"/>
+<text class="ch-t ch-m" x="544.6" y="190.0" text-anchor="middle">1.000</text>
+<text class="ch-t ch-m" x="544.6" y="336" text-anchor="middle">926</text>
+<rect class="ch-bar" x="578.5" y="195.0" width="43.8" height="125.0"/>
+<text class="ch-t ch-m" x="600.4" y="190.0" text-anchor="middle">1.000</text>
+<text class="ch-t ch-m" x="600.4" y="336" text-anchor="middle">927</text>
+<rect class="ch-bar" x="634.3" y="182.5" width="43.8" height="137.5"/>
+<text class="ch-t ch-m" x="656.2" y="177.5" text-anchor="middle">2.000</text>
+<text class="ch-t ch-m" x="656.2" y="336" text-anchor="middle">931</text>
+<rect class="ch-bar" x="690.2" y="182.5" width="43.8" height="137.5"/>
+<text class="ch-t ch-m" x="712.1" y="177.5" text-anchor="middle">2.000</text>
+<text class="ch-t ch-m" x="712.1" y="336" text-anchor="middle">932</text>
+<line class="ch-line-crash" x1="70" x2="740" y1="123.6" y2="123.6"/>
+<text class="ch-t ch-s" x="70" y="356">trục ngang: COMPARE_ID (RANGE_HI_KEY). Biết giá trị lúc compile (752) → ước đúng 4; biến cục bộ (không biết giá trị) → ước theo density (13n);</text>
+<text class="ch-t ch-s" x="70" y="372">plan compile cho 752 rồi dùng lại cho 760 (500.000 dòng) → 1,5 triệu logical reads (demo 13k, 14r).</text>
+</svg></div><ul class="pts"><li>Histogram ≤ 200 bước + density = 1 / số giá trị khác nhau.</li><li>Giá trị chỉ giúp khi optimizer thấy nó lúc compile.</li></ul></div><div class="r"><div class="demos grid"><div class="d"><p class="d-h"><code>13e</code> hằng số 752: tra histogram</p><pre><code class="language-sql">SELECT SUM(ORG_TRANS_AMOUNT)
+FROM recon.TRANSACTION_COMPARE_DETAIL
+WHERE COMPARE_ID = 752
+OPTION (RECOMPILE);</code></pre><p class="d-m"><b>15</b> reads · CPU 0 ms · elapsed 0 ms</p></div><div class="d"><p class="d-h"><code>13n</code> biến cục bộ: dùng density</p><pre><code class="language-sql">SELECT SUM(d.ORG_TRANS_AMOUNT)
+FROM recon.TRANSACTION_COMPARE_DETAIL d
+WHERE d.COMPARE_ID = @v
+OPTION (MAXDOP 1);</code></pre><p class="d-m"><b>25.770</b> reads · CPU 51 ms · elapsed 59 ms</p></div><div class="d"><p class="d-h"><code>13m</code> COMPARE_ID lấy qua JOIN header</p><pre><code class="language-sql">SELECT SUM(d.ORG_TRANS_AMOUNT)
+FROM recon.TRANSACTION_COMPARE_DETAIL d
+WHERE d.COMPARE_ID IN (SELECT MAX(COMPARE_ID)
+  FROM recon.TRANSACTION_COMPARE
+  WHERE CONFIG_ID = 1 AND BUSINESS_DATE = &#x27;20260212&#x27;
+  GROUP BY BUSINESS_DATE)
+OPTION (MAXDOP 1);</code></pre><p class="d-m"><b>1.532.631</b> reads · CPU 466 ms · elapsed 546 ms</p></div></div></div></div></section>
+<section class="slide " id="s28" data-n="28"><header><span class="part">Phần 3 · Statistics, procedure, UDF</span><span class="num">28 / 32</span></header><h1>Parameter sniffing: plan của 4 dòng chạy cho 500.000 dòng</h1><div class="cols many"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" role="img" aria-labelledby="fig-sniffing-t">
+<title id="fig-sniffing-t">Plan cache giữ plan của lần compile đầu; chạy với giá trị có phân bố khác thì đọc gấp hàng trăm lần</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-sniffing-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-sniffing-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-sniffing-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-sniffing-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="760" height="300" rx="8"/>
+<text class="c-t c-b" x="16" y="24" text-anchor="start">Plan trong cache × giá trị lúc chạy (số đo thật, logical reads · elapsed)</text>
+<text class="c-t c-b" x="365" y="58" text-anchor="middle">COMPARE_ID = 752</text>
+<text class="c-t c-s" x="365" y="74" text-anchor="middle">4 dòng</text>
+<text class="c-t c-b" x="615" y="58" text-anchor="middle">COMPARE_ID = 760</text>
+<text class="c-t c-s" x="615" y="74" text-anchor="middle">500.000 dòng</text>
+<text class="c-t c-b" x="24" y="126" text-anchor="start">Plan compile cho 752</text>
+<text class="c-t c-s" x="24" y="144" text-anchor="start">Index Seek + Key Lookup</text>
+<rect class="c-ok" x="250" y="88" width="230" height="80" rx="6"/>
+<text class="c-t c-b" x="365" y="120" text-anchor="middle">15 reads</text>
+<text class="c-t c-s" x="365" y="140" text-anchor="middle">0 ms · khớp</text>
+<text class="c-t c-m" x="470" y="160" text-anchor="end">13i</text>
+<rect class="c-crash" x="500" y="88" width="230" height="80" rx="6"/>
+<text class="c-t c-b" x="615" y="120" text-anchor="middle">1.501.368 reads</text>
+<text class="c-t c-s" x="615" y="140" text-anchor="middle">689 ms · plan sai phân bố</text>
+<text class="c-t c-m" x="720" y="160" text-anchor="end">13k</text>
+<text class="c-t c-b" x="24" y="218" text-anchor="start">Plan compile cho 760</text>
+<text class="c-t c-s" x="24" y="236" text-anchor="start">Clustered Index Scan</text>
+<rect class="c-box" x="250" y="180" width="230" height="80" rx="6"/>
+<text class="c-t c-b" x="365" y="212" text-anchor="middle">25.770 reads</text>
+<text class="c-t c-s" x="365" y="232" text-anchor="middle">59 ms · thừa, không tệ</text>
+<text class="c-t c-m" x="470" y="252" text-anchor="end">13n</text>
+<rect class="c-ok" x="500" y="180" width="230" height="80" rx="6"/>
+<text class="c-t c-b" x="615" y="212" text-anchor="middle">25.770 reads</text>
+<text class="c-t c-s" x="615" y="232" text-anchor="middle">74 ms · khớp (RECOMPILE)</text>
+<text class="c-t c-m" x="720" y="252" text-anchor="end">13l</text>
+<text class="c-t c-s" x="24" y="288" text-anchor="start">Ô 752 × plan scan lấy từ 13n (biến cục bộ → plan scan, cùng dạng query). PSP không áp dụng cho câu này ở lab.</text>
+</svg></div><ul class="pts"><li>Sniffing tự nó có ích; hại khi plan được dùng lại cho phân bố khác.</li><li>PSP (SQL Server 2022) không tạo biến thể cho câu này: plan 13k không có Dispatcher.</li></ul></div><div class="r"><div class="demos grid"><div class="d"><p class="d-h"><code>13i</code> lần đầu @cid = 752 → plan được cache</p><pre><code class="language-sql">EXEC sys.sp_executesql @q, N&#x27;@cid BIGINT, @amt DECIMAL(18,5) OUTPUT&#x27;,
+       752, @amt OUTPUT;</code></pre><p class="d-m"><b>15</b> reads · CPU 0 ms · elapsed 0 ms</p></div><div class="d"><p class="d-h"><code>13k</code> @cid = 760 dùng lại plan</p><pre><code class="language-sql">EXEC sys.sp_executesql @q, N&#x27;@cid BIGINT, @amt DECIMAL(18,5) OUTPUT&#x27;,
+       760, @amt OUTPUT;</code></pre><p class="d-m"><b>1.501.368</b> reads · CPU 587 ms · elapsed 689 ms</p></div><div class="d"><p class="d-h"><code>13l</code> 760 với OPTION (RECOMPILE)</p><pre><code class="language-sql">SELECT SUM(ORG_TRANS_AMOUNT)
+FROM recon.TRANSACTION_COMPARE_DETAIL
+WHERE COMPARE_ID = 760
+OPTION (RECOMPILE, MAXDOP 1);</code></pre><p class="d-m"><b>25.770</b> reads · CPU 63 ms · elapsed 74 ms</p></div></div></div></div></section>
+<section class="slide " id="s29" data-n="29"><header><span class="part">Phần 3 · Statistics, procedure, UDF</span><span class="num">29 / 32</span></header><h1>ROLLBACK vẫn làm statistics tự cập nhật lấy mẫu</h1><div class="cols"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" role="img" aria-labelledby="chhist">
+<title id="chhist">Histogram COMPARE_ID: 12 bước, 4 tới 500.000 dòng mỗi giá trị; ước khi không biết giá trị 51.667</title>
+<style>
+.ch-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.ch-s{font-size:11px;fill:var(--muted,#57635d)}
+.ch-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px;fill:var(--muted,#57635d)}
+.ch-h{font-size:13px;font-weight:600}
+.ch-grid{stroke:var(--rule,#d6dcd8);stroke-width:1}
+.ch-axis{stroke:var(--faint,#7c8882);stroke-width:1}
+.ch-ok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.ch-comp{stroke:var(--comp,#a24a1c);stroke-width:2.5;fill:none}
+.ch-dot-ok{fill:var(--accent,#146b55)}
+.ch-dot-comp{fill:var(--comp,#a24a1c)}
+.ch-crash{fill:var(--crash,#be2a31)}
+.ch-band{fill:var(--accent-soft,#dcebe5)}
+.ch-band2{fill:var(--comp-soft,#f3e3d8)}
+.ch-bar{fill:var(--faint,#7c8882);opacity:.55}
+.ch-hot{fill:var(--comp,#a24a1c)}
+.ch-eq{fill:var(--accent,#146b55)}
+.ch-bg{fill:var(--surface,#ffffff)}
+.ch-line-crash{stroke:var(--crash,#be2a31);stroke-width:1.5;stroke-dasharray:4 3}
+</style>
+<rect class="ch-bg" width="760" height="400" rx="8"/>
+<text class="ch-t ch-h" x="16" y="24">Histogram IX_CMP_DETAIL_COMPARE: 12 bước = 12 lần đối soát, 620.004 dòng</text>
+<text class="ch-t ch-s" x="16" y="42">mỗi cột = EQ_ROWS của một RANGE_HI_KEY (thang log). Vạch đỏ: ước 51.667 dòng — con số optimizer dùng khi không biết giá trị (biến cục bộ, demo 13n).</text>
+<line class="ch-grid" x1="70" x2="740" y1="320.0" y2="320.0"/>
+<text class="ch-t ch-m" x="64" y="324.0" text-anchor="end">1</text>
+<line class="ch-grid" x1="70" x2="740" y1="278.3" y2="278.3"/>
+<text class="ch-t ch-m" x="64" y="282.3" text-anchor="end">10</text>
+<line class="ch-grid" x1="70" x2="740" y1="236.7" y2="236.7"/>
+<text class="ch-t ch-m" x="64" y="240.7" text-anchor="end">100</text>
+<line class="ch-grid" x1="70" x2="740" y1="195.0" y2="195.0"/>
+<text class="ch-t ch-m" x="64" y="199.0" text-anchor="end">1.000</text>
+<line class="ch-grid" x1="70" x2="740" y1="153.3" y2="153.3"/>
+<text class="ch-t ch-m" x="64" y="157.3" text-anchor="end">10.000</text>
+<line class="ch-grid" x1="70" x2="740" y1="111.7" y2="111.7"/>
+<text class="ch-t ch-m" x="64" y="115.7" text-anchor="end">100.000</text>
+<line class="ch-grid" x1="70" x2="740" y1="70.0" y2="70.0"/>
+<text class="ch-t ch-m" x="64" y="74.0" text-anchor="end">1.000.000</text>
+<rect class="ch-hot" x="76.0" y="294.9" width="43.8" height="25.1"/>
+<text class="ch-t ch-m" x="97.9" y="289.9" text-anchor="middle">4</text>
+<text class="ch-t ch-m" x="97.9" y="336" text-anchor="middle">752</text>
+<rect class="ch-bar" x="131.8" y="111.7" width="43.8" height="208.3"/>
+<text class="ch-t ch-m" x="153.8" y="106.7" text-anchor="middle">100.000</text>
+<text class="ch-t ch-m" x="153.8" y="336" text-anchor="middle">759</text>
+<rect class="ch-hot" x="187.7" y="82.5" width="43.8" height="237.5"/>
+<text class="ch-t ch-m" x="209.6" y="77.5" text-anchor="middle">500.000</text>
+<text class="ch-t ch-m" x="209.6" y="336" text-anchor="middle">760</text>
+<rect class="ch-bar" x="243.5" y="153.3" width="43.8" height="166.7"/>
+<text class="ch-t ch-m" x="265.4" y="148.3" text-anchor="middle">10.000</text>
+<text class="ch-t ch-m" x="265.4" y="336" text-anchor="middle">779</text>
+<rect class="ch-bar" x="299.3" y="195.0" width="43.8" height="125.0"/>
+<text class="ch-t ch-m" x="321.3" y="190.0" text-anchor="middle">1.000</text>
+<text class="ch-t ch-m" x="321.3" y="336" text-anchor="middle">922</text>
+<rect class="ch-bar" x="355.2" y="195.0" width="43.8" height="125.0"/>
+<text class="ch-t ch-m" x="377.1" y="190.0" text-anchor="middle">1.000</text>
+<text class="ch-t ch-m" x="377.1" y="336" text-anchor="middle">923</text>
+<rect class="ch-bar" x="411.0" y="195.0" width="43.8" height="125.0"/>
+<text class="ch-t ch-m" x="432.9" y="190.0" text-anchor="middle">1.000</text>
+<text class="ch-t ch-m" x="432.9" y="336" text-anchor="middle">924</text>
+<rect class="ch-bar" x="466.8" y="195.0" width="43.8" height="125.0"/>
+<text class="ch-t ch-m" x="488.8" y="190.0" text-anchor="middle">1.000</text>
+<text class="ch-t ch-m" x="488.8" y="336" text-anchor="middle">925</text>
+<rect class="ch-bar" x="522.7" y="195.0" width="43.8" height="125.0"/>
+<text class="ch-t ch-m" x="544.6" y="190.0" text-anchor="middle">1.000</text>
+<text class="ch-t ch-m" x="544.6" y="336" text-anchor="middle">926</text>
+<rect class="ch-bar" x="578.5" y="195.0" width="43.8" height="125.0"/>
+<text class="ch-t ch-m" x="600.4" y="190.0" text-anchor="middle">1.000</text>
+<text class="ch-t ch-m" x="600.4" y="336" text-anchor="middle">927</text>
+<rect class="ch-bar" x="634.3" y="182.5" width="43.8" height="137.5"/>
+<text class="ch-t ch-m" x="656.2" y="177.5" text-anchor="middle">2.000</text>
+<text class="ch-t ch-m" x="656.2" y="336" text-anchor="middle">931</text>
+<rect class="ch-bar" x="690.2" y="182.5" width="43.8" height="137.5"/>
+<text class="ch-t ch-m" x="712.1" y="177.5" text-anchor="middle">2.000</text>
+<text class="ch-t ch-m" x="712.1" y="336" text-anchor="middle">932</text>
+<line class="ch-line-crash" x1="70" x2="740" y1="123.6" y2="123.6"/>
+<text class="ch-t ch-s" x="70" y="356">trục ngang: COMPARE_ID (RANGE_HI_KEY). Biết giá trị lúc compile (752) → ước đúng 4; biến cục bộ (không biết giá trị) → ước theo density (13n);</text>
+<text class="ch-t ch-s" x="70" y="372">plan compile cho 752 rồi dùng lại cho 760 (500.000 dòng) → 1,5 triệu logical reads (demo 13k, 14r).</text>
+</svg></div></div><div class="r"><ul class="pts"><li>Ngưỡng compat ≥ 130: MIN(500 + 20 %·n, √(1000·n)) = 24.899 với n = 620.004.</li><li>Stats lấy mẫu mất bước 752 → ước 787 / thực 4; FULLSCAN → ước 4 / thực 4.</li></ul><div class="demos"><div class="d"><p class="d-h"><code>13v</code> sau UPDATE 25.000 dòng + ROLLBACK</p><pre><code class="language-sql">SELECT SUM(ORG_TRANS_AMOUNT)
+FROM recon.TRANSACTION_COMPARE_DETAIL
+WHERE COMPARE_ID = 752
+OPTION (RECOMPILE);</code></pre><p class="d-m"><b>20</b> reads · CPU 1 ms · elapsed 0 ms</p></div><div class="d"><p class="d-h"><code>13w</code> sau UPDATE STATISTICS … WITH FULLSCAN</p><pre><code class="language-sql">SELECT SUM(ORG_TRANS_AMOUNT)
+FROM recon.TRANSACTION_COMPARE_DETAIL
+WHERE COMPARE_ID = 752
+OPTION (RECOMPILE);</code></pre><p class="d-m"><b>15</b> reads · CPU 1 ms · elapsed 0 ms</p></div></div></div></div></section>
+<section class="slide " id="s30" data-n="30"><header><span class="part">Phần 3 · Statistics, procedure, UDF</span><span class="num">30 / 32</span></header><h1>Cùng 13.179 reads, UDF không inline chậm gấp 13–40 lần</h1><div class="cols many"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 310" role="img" aria-labelledby="fig-proc-udf-t">
+<title id="fig-proc-udf-t">Đổi chuỗi dd/MM/yyyy sang ngày trên 616.603 dòng VPB: UDF inline, UDF gọi từng dòng, biểu thức thẳng</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-proc-udf-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-proc-udf-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-proc-udf-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-proc-udf-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="760" height="310" rx="8"/>
+<text class="c-t c-b" x="16" y="25" text-anchor="start">TRANS_DATE_DDMMYYYY = &#x27;13/07/2026&#x27; trên 616.603 dòng VPB: bốn cách viết</text>
+<rect class="c-comp" x="20" y="52" width="172" height="190" rx="6"/>
+<text class="c-t c-b" x="30" y="76" text-anchor="start">14a · UDF inline</text>
+<text class="c-t c-s" x="30" y="112" text-anchor="start">thân hàm được nhúng vào plan</text>
+<path class="c-ln" d="M30,150 L182,150"/>
+<text class="c-t c-m" x="30" y="176" text-anchor="start">200 ms · CPU 129</text>
+<text class="c-t c-m" x="30" y="200" text-anchor="start">13.179 reads</text>
+<rect class="c-crash" x="202" y="52" width="172" height="190" rx="6"/>
+<text class="c-t c-b" x="212" y="76" text-anchor="start">14b · INLINE = OFF</text>
+<text class="c-t c-s" x="212" y="112" text-anchor="start">616.603 lời gọi hàm riêng</text>
+<path class="c-ln" d="M212,150 L364,150"/>
+<text class="c-t c-m" x="212" y="176" text-anchor="start">2.586 ms · CPU 1.728</text>
+<text class="c-t c-m" x="212" y="200" text-anchor="start">13.179 reads</text>
+<rect class="c-ok" x="384" y="52" width="172" height="190" rx="6"/>
+<text class="c-t c-b" x="394" y="76" text-anchor="start">14c · biểu thức thẳng</text>
+<text class="c-t c-s" x="394" y="112" text-anchor="start">TRY_CONVERT(DATE, cột, 103)</text>
+<path class="c-ln" d="M394,150 L546,150"/>
+<text class="c-t c-m" x="394" y="176" text-anchor="start">150 ms · CPU 128</text>
+<text class="c-t c-m" x="394" y="200" text-anchor="start">13.179 reads</text>
+<rect class="c-ok" x="566" y="52" width="172" height="190" rx="6"/>
+<text class="c-t c-b" x="576" y="76" text-anchor="start">14f · so chuỗi</text>
+<text class="c-t c-s" x="576" y="112" text-anchor="start">cột = &#x27;13/07/2026&#x27;</text>
+<path class="c-ln" d="M576,150 L728,150"/>
+<text class="c-t c-m" x="576" y="176" text-anchor="start">64 ms · CPU 54</text>
+<text class="c-t c-m" x="576" y="200" text-anchor="start">13.179 reads</text>
+<text class="c-t c-s" x="20" y="266" text-anchor="start">Cả bốn cùng scan 13.179 page: khác nhau ở CPU mỗi dòng. UDF không inline còn chặn parallelism và ẩn chi phí khỏi plan ngoài.</text>
+<text class="c-t c-s" x="20" y="284" text-anchor="start">Procedure (14q→14r): plan compile cho COMPARE_ID 752 dùng lại cho 760 → 1.501.368 reads; WITH RECOMPILE (14s) → 27.029.</text>
+</svg></div><ul class="pts"><li>Chậm vì CPU, không vì I/O: logical reads không đổi chưa có nghĩa là hết chỗ tối ưu.</li><li>Procedure cũng bị sniffing: 14r dùng lại plan của 752 → 1.501.368 reads.</li></ul></div><div class="r"><div class="demos grid"><div class="d"><p class="d-h"><code>14a</code> scalar UDF được inline</p><pre><code class="language-sql">SELECT COUNT(*)
+FROM recon.TRANSACTION_VPB_DETAIL
+WHERE lab.fn_ddmmyyyy(TRANS_DATE_DDMMYYYY) = &#x27;2026-07-13&#x27;
+OPTION (MAXDOP 1);</code></pre><p class="d-m"><b>13.179</b> reads · CPU 129 ms · elapsed 200 ms</p></div><div class="d"><p class="d-h"><code>14b</code> cùng UDF, WITH INLINE = OFF</p><pre><code class="language-sql">SELECT COUNT(*)
+FROM recon.TRANSACTION_VPB_DETAIL
+WHERE lab.fn_ddmmyyyy_noinline(TRANS_DATE_DDMMYYYY) = &#x27;2026-07-13&#x27;
+OPTION (MAXDOP 1);</code></pre><p class="d-m"><b>13.179</b> reads · CPU 1.728 ms · elapsed 2.586 ms</p></div><div class="d"><p class="d-h"><code>14f</code> so chuỗi, không đổi kiểu</p><pre><code class="language-sql">SELECT COUNT(*)
+FROM recon.TRANSACTION_VPB_DETAIL
+WHERE TRANS_DATE_DDMMYYYY = &#x27;13/07/2026&#x27;
+OPTION (MAXDOP 1);</code></pre><p class="d-m"><b>13.179</b> reads · CPU 54 ms · elapsed 64 ms</p></div></div></div></div></section>
+<section class="slide " id="s31" data-n="31"><header><span class="part">Phần 3 · Statistics, procedure, UDF</span><span class="num">31 / 32</span></header><h1>Checklist: triệu chứng → nguyên nhân → cách sửa</h1><div class="cols"><div class="l"><div class="fig"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" role="img" aria-labelledby="fig-checklist-t">
+<title id="fig-checklist-t">Bảng tra: triệu chứng trong plan, cách sửa, và số đo trước/sau trên dữ liệu đối soát</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-checklist-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-checklist-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-checklist-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-checklist-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="760" height="400" rx="8"/>
+<text class="c-t c-b" x="16" y="24" text-anchor="start">Thấy gì trong plan → làm gì → lab đo được bao nhiêu</text>
+<rect class="c-crash" x="20" y="44" width="220" height="40" rx="6"/>
+<text class="c-t c-s" x="30" y="68" text-anchor="start">Scan trên cột đang lọc</text>
+<path class="c-ln" d="M242,64 L262,64" marker-end="url(#fig-checklist-faint)"/>
+<rect class="c-ok" x="264" y="44" width="270" height="40" rx="6"/>
+<text class="c-t c-s" x="274" y="68" text-anchor="start">index đúng cột; composite đúng thứ tự</text>
+<rect class="c-box" x="544" y="44" width="196" height="40" rx="6"/>
+<text class="c-t c-m" x="552" y="68" text-anchor="start">3.713 → 16 reads (07b→07d)</text>
+<rect class="c-crash" x="20" y="92" width="220" height="40" rx="6"/>
+<text class="c-t c-s" x="30" y="116" text-anchor="start">Key Lookup chiếm % lớn</text>
+<path class="c-ln" d="M242,112 L262,112" marker-end="url(#fig-checklist-faint)"/>
+<rect class="c-ok" x="264" y="92" width="270" height="40" rx="6"/>
+<text class="c-t c-s" x="274" y="116" text-anchor="start">INCLUDE cột thiếu, bớt cột SELECT</text>
+<rect class="c-box" x="544" y="92" width="196" height="40" rx="6"/>
+<text class="c-t c-m" x="552" y="116" text-anchor="start">3.157 → 3 reads (04b→04a)</text>
+<rect class="c-crash" x="20" y="140" width="220" height="40" rx="6"/>
+<text class="c-t c-s" x="30" y="164" text-anchor="start">Hàm / CONVERT_IMPLICIT trên cột</text>
+<path class="c-ln" d="M242,160 L262,160" marker-end="url(#fig-checklist-faint)"/>
+<rect class="c-ok" x="264" y="140" width="270" height="40" rx="6"/>
+<text class="c-t c-s" x="274" y="164" text-anchor="start">sargable: range nửa mở, đúng kiểu</text>
+<rect class="c-box" x="544" y="140" width="196" height="40" rx="6"/>
+<text class="c-t c-m" x="552" y="164" text-anchor="start">2.776 → 3 reads (08h→08i)</text>
+<rect class="c-crash" x="20" y="188" width="220" height="40" rx="6"/>
+<text class="c-t c-s" x="30" y="212" text-anchor="start">LIKE &#x27;%…%&#x27; trên chuỗi dài</text>
+<path class="c-ln" d="M242,208 L262,208" marker-end="url(#fig-checklist-faint)"/>
+<rect class="c-ok" x="264" y="188" width="270" height="40" rx="6"/>
+<text class="c-t c-s" x="274" y="212" text-anchor="start">full-text CONTAINS tiền tố</text>
+<rect class="c-box" x="544" y="188" width="196" height="40" rx="6"/>
+<text class="c-t c-m" x="552" y="212" text-anchor="start">3.754 → 1 ms (08j→08k)</text>
+<rect class="c-crash" x="20" y="236" width="220" height="40" rx="6"/>
+<text class="c-t c-s" x="30" y="260" text-anchor="start">Ước tính lệch xa thực tế</text>
+<path class="c-ln" d="M242,256 L262,256" marker-end="url(#fig-checklist-faint)"/>
+<rect class="c-ok" x="264" y="236" width="270" height="40" rx="6"/>
+<text class="c-t c-s" x="274" y="260" text-anchor="start">resolve tham số, stats FULLSCAN, RECOMPILE</text>
+<rect class="c-box" x="544" y="236" width="196" height="40" rx="6"/>
+<text class="c-t c-m" x="552" y="260" text-anchor="start">1.532.631 vs 25.770 (13m/13l)</text>
+<rect class="c-crash" x="20" y="284" width="220" height="40" rx="6"/>
+<text class="c-t c-s" x="30" y="308" text-anchor="start">TOP + ORDER BY scan cả bảng</text>
+<path class="c-ln" d="M242,304 L262,304" marker-end="url(#fig-checklist-faint)"/>
+<rect class="c-ok" x="264" y="284" width="270" height="40" rx="6"/>
+<text class="c-t c-s" x="274" y="308" text-anchor="start">index khớp WHERE + ORDER BY</text>
+<rect class="c-box" x="544" y="284" width="196" height="40" rx="6"/>
+<text class="c-t c-m" x="552" y="308" text-anchor="start">87.879 → 165 (07n1→07n4)</text>
+<rect class="c-crash" x="20" y="332" width="220" height="40" rx="6"/>
+<text class="c-t c-s" x="30" y="356" text-anchor="start">Spool / toán tử chạy nghìn lần</text>
+<path class="c-ln" d="M242,352 L262,352" marker-end="url(#fig-checklist-faint)"/>
+<rect class="c-ok" x="264" y="332" width="270" height="40" rx="6"/>
+<text class="c-t c-s" x="274" y="356" text-anchor="start">CTE / JOIN / window</text>
+<rect class="c-box" x="544" y="332" width="196" height="40" rx="6"/>
+<text class="c-t c-m" x="552" y="356" text-anchor="start">2.745 → 2 ms (12a→12c)</text>
+</svg></div></div><div class="r"><ul class="pts"><li>Elapsed cao, CPU và reads thấp → waits / blocking trước khi đụng index.</li><li>Ước / thực lệch &gt; 10 lần → tìm nguồn sai ước tính trước khi thêm index.</li></ul></div></div></section>
+<section class="slide text" id="s32" data-n="32"><header><span class="part">Kết</span><span class="num">32 / 32</span></header><h1>3 điều mang về service</h1><ol class="q4"><li><b>Đo trước khi sửa</b><span><code>SET STATISTICS IO, TIME ON</code> + actual plan; so logical reads, rồi mới tới thời gian.</span></li><li><b>Nhìn estimated / actual rows</b><span>Lệch nhiều lần là nơi plan bắt đầu sai: biến cục bộ, JOIN che giá trị, stats, sniffing.</span></li><li><b>Index có giá</b><span>Covering cho màn hình đọc nhiều, nhưng mỗi index làm job ghi chậm thêm.</span></li></ol><p class="sub2">Đề xuất cho reconciliation-service: phân trang NAPAS cần index (COMPARE_ID, DETAIL_ID) phủ cột hoặc tắt row goal — chưa áp dụng lên DB thật.</p></section>
+</div></div>
+<div class="bar"></div>
+<div class="ctrl"><button data-a="prev" title="Slide trước (←)">←</button><button data-a="next" title="Slide sau (→)">→</button>
+<button data-a="notes" title="Ghi chú người nói (N)">N</button><button data-a="theme" title="Sáng / tối (T)">T</button><button data-a="full" title="Toàn màn hình (F)">⛶</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/sql.min.js"></script>
+<script>
+(function () {
+  "use strict";
+  window.hljs && hljs.highlightAll();
+  var slides = [].slice.call(document.querySelectorAll(".slide")), stage = document.querySelector(".stage"), bar = document.querySelector(".bar");
+  var cur = 0;
+  function fit() { var s = Math.min(innerWidth / 1280, innerHeight / 720); stage.style.transform = "translate(-50%, -50%) scale(" + s + ")"; }
+  function go(i) {
+    cur = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach(function (s, k) { s.classList.toggle("on", k === cur); });
+    bar.style.width = (100 * (cur + 1) / slides.length) + "%";
+    if (location.hash !== "#" + (cur + 1)) history.replaceState(null, "", "#" + (cur + 1));
+  }
+  function theme() {
+    var r = document.documentElement, dark = r.getAttribute("data-theme") ? r.getAttribute("data-theme") === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    var t = dark ? "light" : "dark"; r.setAttribute("data-theme", t); try { localStorage.setItem("sd-theme", t); } catch (e) {}
+  }
+  function act(a) {
+    if (a === "next") go(cur + 1); else if (a === "prev") go(cur - 1);
+    else if (a === "notes") document.body.classList.toggle("show-notes");
+    else if (a === "theme") theme();
+    else if (a === "full") { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
+  }
+  addEventListener("keydown", function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var k = e.key;
+    if (k === "ArrowRight" || k === "PageDown" || k === " ") { e.preventDefault(); act("next"); }
+    else if (k === "ArrowLeft" || k === "PageUp") { e.preventDefault(); act("prev"); }
+    else if (k === "Home") go(0); else if (k === "End") go(slides.length - 1);
+    else if (k === "n" || k === "N") act("notes"); else if (k === "t" || k === "T") act("theme"); else if (k === "f" || k === "F") act("full");
+  });
+  document.querySelector(".ctrl").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) act(b.dataset.a); });
+  addEventListener("resize", fit);
+  addEventListener("hashchange", function () { go((parseInt(location.hash.slice(1), 10) || 1) - 1); });
+  fit(); go((parseInt(location.hash.slice(1), 10) || 1) - 1);
+  window.Deck = { go: go, count: slides.length, get cur() { return cur; } };
+})();
+</script></body></html>

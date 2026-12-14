@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" role="img" aria-labelledby="fig-sniffing-t">
+<title id="fig-sniffing-t">Plan cache giữ plan của lần compile đầu; chạy với giá trị có phân bố khác thì đọc gấp hàng trăm lần</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-sniffing-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-sniffing-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-sniffing-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-sniffing-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="760" height="300" rx="8"/>
+<text class="c-t c-b" x="16" y="24" text-anchor="start">Plan trong cache × giá trị lúc chạy (số đo thật, logical reads · elapsed)</text>
+<text class="c-t c-b" x="365" y="58" text-anchor="middle">COMPARE_ID = 752</text>
+<text class="c-t c-s" x="365" y="74" text-anchor="middle">4 dòng</text>
+<text class="c-t c-b" x="615" y="58" text-anchor="middle">COMPARE_ID = 760</text>
+<text class="c-t c-s" x="615" y="74" text-anchor="middle">500.000 dòng</text>
+<text class="c-t c-b" x="24" y="126" text-anchor="start">Plan compile cho 752</text>
+<text class="c-t c-s" x="24" y="144" text-anchor="start">Index Seek + Key Lookup</text>
+<rect class="c-ok" x="250" y="88" width="230" height="80" rx="6"/>
+<text class="c-t c-b" x="365" y="120" text-anchor="middle">15 reads</text>
+<text class="c-t c-s" x="365" y="140" text-anchor="middle">0 ms · khớp</text>
+<text class="c-t c-m" x="470" y="160" text-anchor="end">13i</text>
+<rect class="c-crash" x="500" y="88" width="230" height="80" rx="6"/>
+<text class="c-t c-b" x="615" y="120" text-anchor="middle">1.501.368 reads</text>
+<text class="c-t c-s" x="615" y="140" text-anchor="middle">689 ms · plan sai phân bố</text>
+<text class="c-t c-m" x="720" y="160" text-anchor="end">13k</text>
+<text class="c-t c-b" x="24" y="218" text-anchor="start">Plan compile cho 760</text>
+<text class="c-t c-s" x="24" y="236" text-anchor="start">Clustered Index Scan</text>
+<rect class="c-box" x="250" y="180" width="230" height="80" rx="6"/>
+<text class="c-t c-b" x="365" y="212" text-anchor="middle">25.770 reads</text>
+<text class="c-t c-s" x="365" y="232" text-anchor="middle">59 ms · thừa, không tệ</text>
+<text class="c-t c-m" x="470" y="252" text-anchor="end">13n</text>
+<rect class="c-ok" x="500" y="180" width="230" height="80" rx="6"/>
+<text class="c-t c-b" x="615" y="212" text-anchor="middle">25.770 reads</text>
+<text class="c-t c-s" x="615" y="232" text-anchor="middle">74 ms · khớp (RECOMPILE)</text>
+<text class="c-t c-m" x="720" y="252" text-anchor="end">13l</text>
+<text class="c-t c-s" x="24" y="288" text-anchor="start">Ô 752 × plan scan lấy từ 13n (biến cục bộ → plan scan, cùng dạng query). PSP không áp dụng cho câu này ở lab.</text>
+</svg>

@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" role="img" aria-labelledby="fig-btree-range-t">
+<title id="fig-btree-range-t">Point seek đọc 3 page; range seek đi xuống một lần rồi đọc dọc leaf level — cả hai đều ghi Clustered Index Seek</title>
+<style>
+.c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
+.c-b{font-weight:600;font-size:13px}
+.c-s{font-size:11px;fill:var(--muted,#57635d)}
+.c-m{font-family:var(--font-mono,"JetBrains Mono",Menlo,monospace);font-size:10.5px}
+.c-box{fill:var(--paper,#f4f6f3);stroke:var(--rule,#d6dcd8);stroke-width:1.5}
+.c-ok{fill:var(--accent-soft,#dcebe5);stroke:var(--accent,#146b55);stroke-width:1.5}
+.c-comp{fill:var(--comp-soft,#f3e3d8);stroke:var(--comp,#a24a1c);stroke-width:1.5}
+.c-crash{fill:var(--crash-soft,#f6dedf);stroke:var(--crash,#be2a31);stroke-width:1.5}
+.c-ln{stroke:var(--faint,#7c8882);stroke-width:1.5;fill:none}
+.c-lok{stroke:var(--accent,#146b55);stroke-width:2.5;fill:none}
+.c-lcomp{stroke:var(--comp,#a24a1c);stroke-width:2;fill:none;stroke-dasharray:6 4}
+.c-lcrash{stroke:var(--crash,#be2a31);stroke-width:2;fill:none}
+.c-fok{fill:var(--accent,#146b55)}
+.c-fcomp{fill:var(--comp,#a24a1c)}
+.c-fcrash{fill:var(--crash,#be2a31)}
+.c-ffaint{fill:var(--faint,#7c8882)}
+.c-tok{fill:var(--accent,#146b55)}
+.c-tcomp{fill:var(--comp,#a24a1c)}
+.c-tcrash{fill:var(--crash,#be2a31)}
+.c-bg{fill:var(--surface,#ffffff)}
+</style>
+<defs>
+<marker id="fig-btree-range-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fok"/></marker>
+<marker id="fig-btree-range-comp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcomp"/></marker>
+<marker id="fig-btree-range-crash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-fcrash"/></marker>
+<marker id="fig-btree-range-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
+</defs>
+<rect class="c-bg" width="760" height="300" rx="8"/>
+<text class="c-t c-b" x="16" y="24" text-anchor="start">Cùng tên “Clustered Index Seek” trong plan, số page đọc khác hẳn</text>
+<rect class="c-box" x="20" y="40" width="345" height="222" rx="6"/>
+<text class="c-t c-m" x="34" y="62" text-anchor="start">DETAIL_ID = 1000</text>
+<rect class="c-ok" x="152" y="76" width="80" height="26" rx="6"/>
+<text class="c-t c-s" x="192" y="94" text-anchor="middle">root</text>
+<rect class="c-box" x="26" y="124" width="68" height="26" rx="6"/>
+<text class="c-t c-s" x="60" y="142" text-anchor="middle">tầng giữa</text>
+<rect class="c-ok" x="158" y="124" width="68" height="26" rx="6"/>
+<text class="c-t c-s" x="192" y="142" text-anchor="middle">tầng giữa</text>
+<rect class="c-box" x="286" y="124" width="68" height="26" rx="6"/>
+<text class="c-t c-s" x="320" y="142" text-anchor="middle">tầng giữa</text>
+<path class="c-lok" d="M192,102 L192,124"/>
+<rect class="c-box" x="36" y="176" width="32" height="26" rx="4"/>
+<text class="c-t c-s" x="52" y="194" text-anchor="middle">lá</text>
+<rect class="c-box" x="76" y="176" width="32" height="26" rx="4"/>
+<text class="c-t c-s" x="92" y="194" text-anchor="middle">lá</text>
+<rect class="c-ok" x="116" y="176" width="32" height="26" rx="4"/>
+<text class="c-t c-s" x="132" y="194" text-anchor="middle">lá</text>
+<rect class="c-box" x="156" y="176" width="32" height="26" rx="4"/>
+<text class="c-t c-s" x="172" y="194" text-anchor="middle">lá</text>
+<rect class="c-box" x="196" y="176" width="32" height="26" rx="4"/>
+<text class="c-t c-s" x="212" y="194" text-anchor="middle">lá</text>
+<rect class="c-box" x="236" y="176" width="32" height="26" rx="4"/>
+<text class="c-t c-s" x="252" y="194" text-anchor="middle">lá</text>
+<rect class="c-box" x="276" y="176" width="32" height="26" rx="4"/>
+<text class="c-t c-s" x="292" y="194" text-anchor="middle">…</text>
+<rect class="c-box" x="316" y="176" width="32" height="26" rx="4"/>
+<text class="c-t c-s" x="332" y="194" text-anchor="middle">lá</text>
+<path class="c-lok" d="M192,150 L132,176"/>
+<text class="c-t c-b" x="34" y="238" text-anchor="start">point seek: 3 page (02a)</text>
+<text class="c-t c-s" x="34" y="254" text-anchor="start">root + tầng giữa + 1 page lá</text>
+<rect class="c-box" x="395" y="40" width="345" height="222" rx="6"/>
+<text class="c-t c-m" x="409" y="62" text-anchor="start">DETAIL_ID BETWEEN 1 AND 100000</text>
+<rect class="c-ok" x="527" y="76" width="80" height="26" rx="6"/>
+<text class="c-t c-s" x="567" y="94" text-anchor="middle">root</text>
+<rect class="c-ok" x="401" y="124" width="68" height="26" rx="6"/>
+<text class="c-t c-s" x="435" y="142" text-anchor="middle">tầng giữa</text>
+<rect class="c-box" x="533" y="124" width="68" height="26" rx="6"/>
+<text class="c-t c-s" x="567" y="142" text-anchor="middle">tầng giữa</text>
+<rect class="c-box" x="661" y="124" width="68" height="26" rx="6"/>
+<text class="c-t c-s" x="695" y="142" text-anchor="middle">tầng giữa</text>
+<path class="c-lok" d="M567,102 L435,124"/>
+<rect class="c-comp" x="411" y="176" width="32" height="26" rx="4"/>
+<text class="c-t c-s" x="427" y="194" text-anchor="middle">lá</text>
+<rect class="c-comp" x="451" y="176" width="32" height="26" rx="4"/>
+<text class="c-t c-s" x="467" y="194" text-anchor="middle">lá</text>
+<rect class="c-comp" x="491" y="176" width="32" height="26" rx="4"/>
+<text class="c-t c-s" x="507" y="194" text-anchor="middle">lá</text>
+<rect class="c-comp" x="531" y="176" width="32" height="26" rx="4"/>
+<text class="c-t c-s" x="547" y="194" text-anchor="middle">lá</text>
+<rect class="c-comp" x="571" y="176" width="32" height="26" rx="4"/>
+<text class="c-t c-s" x="587" y="194" text-anchor="middle">lá</text>
+<rect class="c-comp" x="611" y="176" width="32" height="26" rx="4"/>
+<text class="c-t c-s" x="627" y="194" text-anchor="middle">lá</text>
+<rect class="c-comp" x="651" y="176" width="32" height="26" rx="4"/>
+<text class="c-t c-s" x="667" y="194" text-anchor="middle">…</text>
+<rect class="c-comp" x="691" y="176" width="32" height="26" rx="4"/>
+<text class="c-t c-s" x="707" y="194" text-anchor="middle">lá</text>
+<path class="c-lok" d="M435,150 L427,176"/>
+<path class="c-lcomp" d="M427,212 L707,212" marker-end="url(#fig-btree-range-comp)"/>
+<text class="c-t c-b" x="409" y="238" text-anchor="start">range seek: 4.158 page cho 99.986 dòng (02c)</text>
+<text class="c-t c-s" x="409" y="254" text-anchor="start">root + tầng giữa + đi dọc ~4.156 page lá</text>
+<text class="c-t c-s" x="20" y="288" text-anchor="start">Bảng 620.004 dòng nằm trên 25.713 page lá ≈ 24,1 dòng mỗi page.</text>
+</svg>

@@ -14,6 +14,7 @@ from html import escape
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+NO_WRITE = __name__ != "__main__"
 ROOT = HERE.parent
 RES = {}
 for _p in sorted((HERE / "results").glob("*.json")):
@@ -273,6 +274,8 @@ SOURCE = ('<div class="source">Mọi số đo chạy thật trên <b>bản sao d
 
 
 def page(slug, part, title, lead, content):
+    if NO_WRITE:  # build_slides.py import file này chỉ để lấy số đo / câu SQL
+        return
     links = ''.join(f'<li{" class=\"here\"" if href == slug else ""}><a href="{href}">{label}</a></li>' for href, label in NAV)
     brand = f"· Phần {part}" if part else ""
     kicker = (f'<p class="kicker"><b>Phần {part} / 3</b><span>SQL Server 2022 · T-SQL</span><span>Dữ liệu đối soát thật</span></p>' if part
@@ -942,8 +945,9 @@ toc += table(["Dùng trong bài", "Tiếng Anh / tên trong plan", "Nghĩa ngắ
               ["estimated rows", "cardinality estimate", "optimizer đoán bao nhiêu dòng qua toán tử"], ["row goal", "row goal", "tối ưu để ra N dòng đầu (TOP, EXISTS)"],
               ["SARGable", "search argument", "điều kiện dùng được thứ tự index"], ["statistics", "statistics: histogram + density", "phân bố giá trị cột"],
               ["parameter sniffing", "parameter sniffing", "plan compile theo tham số đầu tiên"]], "gloss")
-toc += '<h2 id="slide" data-extra>Dùng cho slide</h2><p>Mỗi mục có một hình chính tái dùng được (<code>assets/fig-*.svg</code>, plan <code>assets/plan-*.svg</code>); vẽ lại bằng <code>lab/concepts.py</code>, <code>lab/plan2svg.py --all</code>, <code>lab/charts.py</code>.</p>'
+toc += '<h2 id="slide" data-extra>Dùng cho slide</h2><p><a href="slides/deck.html">Deck 32 slide</a> (HTML, phím ← →, N ghi chú, F toàn màn hình) sinh bằng <code>lab/build_slides.py</code>. Mỗi mục có một hình chính tái dùng được (<code>assets/fig-*.svg</code>, plan <code>assets/plan-*.svg</code>); vẽ lại bằng <code>lab/concepts.py</code>, <code>lab/plan2svg.py --all</code>, <code>lab/charts.py</code>.</p>'
 page("lesson-query-tuning.html", None, "Tuning query SQL Server — từ page 8 KB tới execution plan",
      "Bài giảng tuning query SQL Server, mọi demo chạy thật trên bản sao dữ liệu đối soát (reconciliation) — đi từ cấu trúc page lên index, optimizer và statistics.",
      toc)
-print("built 5 pages")
+if not NO_WRITE:
+    print("built 5 pages")
