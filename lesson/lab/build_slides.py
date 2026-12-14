@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Sinh deck HTML 32 slide (slides/deck.html) từ cùng nguồn với bài giảng.
+"""Sinh deck HTML 32 slide cũ (slides/deck-legacy.html, không commit) từ cùng nguồn với bài giảng.
+Từ 2026-12-15 slides/deck.html là deck seminar 57 slide biên soạn tay (SQL-Server-Query-Tuning v1.2): sửa trực tiếp file đó, script này không ghi đè.
 
   python3 build_slides.py
 
@@ -14,7 +15,7 @@ import build_lesson as L
 from concepts import Fig, ASSETS
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "slides" / "deck.html"
+OUT = ROOT / "slides" / "deck-legacy.html"
 vn, N, T, RES, reads = L.vn, L.N, L.T, L.RES, L.reads
 
 
