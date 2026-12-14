@@ -93,3 +93,13 @@ body[data-slug^="sql-tuning"] figure svg.plan-svg { width: auto; max-width: 100%
 .predict { border-left: 4px solid var(--comp); padding: 0.4rem 0 0.4rem 1rem; margin: 0 0 1.6rem; max-width: 75ch; }
 .predict .step { font-family: var(--font-ui); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--comp); margin: 0 0 0.3rem; }
 .predict summary { font-family: var(--font-ui); font-weight: 600; cursor: pointer; color: var(--comp); }
+
+/* ---- Lõi / nâng cao (2026-12-14) ---- */
+h2[data-adv]::after, h3[data-adv]::after { content: "Nâng cao"; margin-left: 0.6rem; vertical-align: middle; font-family: var(--font-ui); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--comp, #a24a1c); border: 1px solid currentColor; border-radius: 999px; padding: 0.1rem 0.5rem; }
+details.adv { border: 1px dashed var(--rule); border-radius: 10px; padding: 0.2rem 1rem; margin: 0 0 1.6rem; }
+details.adv > summary, details.more-var > summary { cursor: pointer; font-family: var(--font-ui); font-weight: 600; color: var(--accent); padding: 0.6rem 0; }
+details.adv[open] > summary { border-bottom: 1px solid var(--rule); margin-bottom: 0.8rem; }
+details.more-var { margin: 0.6rem 0; border-top: 1px dashed var(--rule); }
+.toc a.adv::after { content: " · nâng cao"; color: var(--muted); font-size: 0.85em; }
+.path { border: 1px solid var(--accent); border-radius: 10px; padding: 0.7rem 1.1rem; margin: 0 0 1.6rem; background: var(--accent-soft); }
+.path li { margin: 0.15rem 0; }

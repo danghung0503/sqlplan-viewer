@@ -170,15 +170,17 @@ def plan_w(label):
     return float(m.group(1)) if m else 0
 
 
-def demo(goal, variants, lesson, setup=None, pairs=(), mech=None):
+def demo(goal, variants, lesson, setup=None, pairs=(), mech=None, show=2):
     """Mỗi biến thể là một khối: tiêu đề → đúng câu lệnh → plan ngay dưới → số đo → nhận xét.
-    Cặp trong `pairs` đặt cạnh nhau (2 cột khi đủ rộng) và có bảng so số đo ngay sau."""
+    Cặp trong `pairs` đặt cạnh nhau (2 cột khi đủ rộng) và có bảng so số đo ngay sau.
+    Chỉ `show` khối đầu (một cặp tính là một khối) hiện sẵn; phần còn lại thu vào “Xem thêm biến thể”."""
     v = {x[0]: x for x in variants}
     first = {a: b for a, b in pairs}
     second = {b for a, b in pairs}
     h = f'<div class="demo"><p class="step">Mục tiêu</p><p>{goal}</p>'
     if setup:
         h += f'<p class="step">Khai báo dùng chung cho các câu dưới</p>{code(setup)}'
+    units = []
     for x in variants:
         lab = x[0]
         if lab in second:
@@ -186,10 +188,16 @@ def demo(goal, variants, lesson, setup=None, pairs=(), mech=None):
         if lab in first:
             b = first[lab]
             narrow = all(plan_w(k) <= 560 for k in (lab, b))
-            h += (f'<div class="{"pair" if narrow else "pair pair-stack"}">{variant(*x)}{variant(*v[b])}</div>'
-                  f'<p class="step">So sánh {lab} ↔ {b}</p>{metrics(lab + "," + b)}')
+            units.append(([lab, b], f'<div class="{"pair" if narrow else "pair pair-stack"}">{variant(*x)}{variant(*v[b])}</div>'
+                                    f'<p class="step">So sánh {lab} ↔ {b}</p>{metrics(lab + "," + b)}'))
         else:
-            h += variant(*x)
+            units.append(([lab], variant(*x)))
+    h += "".join(u for _, u in units[:show])
+    rest = units[show:]
+    if rest:
+        labs = ", ".join(l for ls, _ in rest for l in ls)
+        n = sum(len(ls) for ls, _ in rest)
+        h += f'<details class="more-var"><summary>Xem thêm {n} biến thể ({labs})</summary>' + "".join(u for _, u in rest) + '</details>'
     if mech:
         h += f'<p class="step">Nhìn chung</p>{mech}'
     return h + f'<p class="step">Bài học</p><p>{lesson}</p></div>'
@@ -261,17 +269,50 @@ HEAD = '''<!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{title}</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600&family=JetBrains+Mono:wght@400;600&display=swap&subset=vietnamese">
-<link rel="stylesheet" href="assets/lesson.css"><script src="assets/theme.js"></script><link rel="stylesheet" href="assets/sqltuning.css?v=2"></head>
+<link rel="stylesheet" href="assets/lesson.css"><script src="assets/theme.js"></script><link rel="stylesheet" href="assets/sqltuning.css?v=3"></head>
 <body data-slug="sql-tuning-{part}"><header class="bar"><button class="nav-toggle" type="button" aria-expanded="false" aria-controls="course">Mục lục</button><a class="brand" href="lesson-query-tuning.html">Tuning query SQL Server <span>{brand}</span></a><span class="spacer"></span><button class="toc-btn" type="button" aria-expanded="false">Trên trang này</button><a class="back" href="lesson-query-tuning.html">Mục lục khoá →</a></header>
 <div class="shell"><nav class="course" id="course" aria-label="Các phần"><h2>Bài giảng</h2><ul>{links}</ul></nav><article>
 '''
 FOOT = '''</article><aside class="toc" aria-label="Trên trang này"><h2>Trên trang này</h2><ol></ol></aside></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/sql.min.js"></script><script>window.hljs && hljs.highlightAll();</script><script src="assets/sqltuning.js"></script><script src="assets/sims.js"></script></body></html>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/sql.min.js"></script><script>window.hljs && hljs.highlightAll();</script><script src="assets/sqltuning.js?v=3"></script><script src="assets/sims.js"></script></body></html>
 '''
 SOURCE = ('<div class="source">Mọi số đo chạy thật trên <b>bản sao dữ liệu đối soát</b> <code>TUNING_LAB.recon.*</code> '
           '(sao từ DB <code>RECONCILIATION</code>, SQL Server 2022 trên mini PC); bảng số đo sinh từ <code>lab/results/*.json</code>, plan từ <code>lab/plans/*.sqlplan</code>. '
           'Logical reads ổn định giữa các lần chạy; CPU/elapsed dao động theo tải máy dùng chung. Không có giá trị nghiệp vụ từng dòng trong bài: mã giao dịch hiển thị dạng <code>FT26…***</code>.</div>')
 
+
+
+# ---- Lõi / nâng cao (2026-12-14): mục nâng cao thu gọn mặc định, lộ trình đọc nhanh chỉ gồm phần lõi
+ADV_H2 = {"extent-iam", "heap-rid", "aggregate", "correlated-cte", "row-goal-napas", "temp-table-var"}
+ADV_H3 = {"vi-sao-slot-array", "page-that", "chi-phi-ghi", "auto-update"}
+
+
+def _words(h):
+    t = re.sub(r"<svg.*?</svg>|<pre.*?</pre>|<table.*?</table>", " ", h, flags=re.S)
+    return len(re.sub(r"<[^>]+>", " ", t).split())
+
+
+def mark_levels(content):
+    """Bọc phần thân của mục nâng cao (h2 tới h2 kế; h3 tới h2/h3 kế) trong <details>; tiêu đề vẫn hiện để mục lục và link giữ nguyên."""
+    parts = re.split(r'(?=<h2 id=")|(?=<h3 id=")', content)
+    out, i = [], 0
+    while i < len(parts):
+        p = parts[i]
+        m = re.match(r'<(h[23]) id="([^"]+)"([^>]*)>(.*?)</\1>', p, re.S)
+        if m and ((m.group(1) == "h2" and m.group(2) in ADV_H2) or (m.group(1) == "h3" and m.group(2) in ADV_H3)):
+            tag, hid = m.group(1), m.group(2)
+            body = p[m.end():]
+            # h2 nâng cao nuốt luôn các h3 con
+            while tag == "h2" and i + 1 < len(parts) and parts[i + 1].startswith('<h3 id="'):
+                i += 1
+                body += parts[i]
+            mins = max(1, round(_words(body) / 200))
+            head = f'<{tag} id="{hid}"{m.group(3)} data-adv>{m.group(4)}</{tag}>'
+            out.append(head + f'<details class="adv"><summary>Nâng cao — mở để đọc (~{mins} phút)</summary>{body}</details>')
+        else:
+            out.append(p)
+        i += 1
+    return "".join(out)
 
 def page(slug, part, title, lead, content):
     if NO_WRITE:  # build_slides.py import file này chỉ để lấy số đo / câu SQL
@@ -281,7 +322,7 @@ def page(slug, part, title, lead, content):
     kicker = (f'<p class="kicker"><b>Phần {part} / 3</b><span>SQL Server 2022 · T-SQL</span><span>Dữ liệu đối soát thật</span></p>' if part
               else '<p class="kicker"><b>Bài giảng SQL Server 2022</b><span>T-SQL · lab trên dữ liệu đối soát</span></p>')
     html = (HEAD.format(title=title, part=part or "toc", brand=brand, links=links) + kicker + f'<h1>{title}</h1><p class="lead">{lead}</p>'
-            + (SOURCE if part else "") + content + FOOT)
+            + (SOURCE if part else "") + mark_levels(content) + FOOT)
     (ROOT / slug).write_text(html)
 
 
@@ -735,7 +776,7 @@ DECLARE @pre VARCHAR(200)  = LEFT(@ft, 16) + '%';   -- tiền tố 16 ký tự
 DECLARE @suf VARCHAR(200)  = '%' + RIGHT(@ft, 6);   -- hậu tố 6 ký tự
 DECLARE @nft NVARCHAR(200) = @ft;                   -- như JDBC gửi String (NVARCHAR)
 DECLARE @term NVARCHAR(400) = N'"' + @ft + N'*"';   -- full-text: tiền tố""",
-           pairs=[("08h", "08i"), ("08j", "08k")])
+           pairs=[("08h", "08i"), ("08j", "08k")], show=3)
 p2 += callout("warn", "Hiểu lầm thường gặp", "<p>“Plan có chữ Seek là ổn.” — 08g là Index Seek đọc cả index. Luôn xem số dòng/page thực, không chỉ tên toán tử.</p>")
 p2 += quiz([("Vì sao CONVERT_IMPLICIT nằm ở cột chứ không ở tham số?", "Quy tắc ưu tiên kiểu dữ liệu: NVARCHAR cao hơn VARCHAR, nên vế VARCHAR (cột) bị đổi lên — mọi key phải đổi trước khi so."),
             ("LIKE 'FT26%' có seek được không? LIKE '%123' thì sao?", "Tiền tố cố định thì có (range [FT26, FT27)). Hậu tố thì không có điểm bắt đầu — phải đọc hết.")])
@@ -825,7 +866,7 @@ p2 += demo("So cùng một phép tổng hợp viết bằng CTE, derived table, 
            "Nhận định <b>đúng trong hai trường hợp cụ thể</b>: (1) CTE được nhắc tới nhiều lần trong câu — mỗi lần là một lần tính lại (16c gấp đôi 16a); khi phần tính toán nặng, lưu một lần vào #temp (16d); "
            "(2) CTE đệ quy xử lý từng dòng qua worktable (16e) — hợp với cây phân cấp nhỏ, không hợp để sinh dãy số hay thay vòng lặp trên dữ liệu lớn. "
            "Nguyên nhân tải cao thường là thứ bên trong CTE (thiếu index, hàm trên cột, scan lớn) chứ không phải từ khoá <code>WITH</code>.",
-           setup="DECLARE @a INT, @b BIGINT, @c DECIMAL(38,5);", pairs=[("16a", "16b"), ("16c", "16d"), ("16e", "16f")])
+           setup="DECLARE @a INT, @b BIGINT, @c DECIMAL(38,5);", pairs=[("16a", "16b"), ("16c", "16d"), ("16e", "16f")], show=3)
 p2 += '<div class="source"><b>Tài liệu chính thống</b>: <a href="https://learn.microsoft.com/en-us/sql/t-sql/queries/with-common-table-expression-transact-sql" target="_blank" rel="noopener">WITH common_table_expression</a> — CTE là một tập kết quả có tên, chỉ sống trong một câu lệnh; mục Usage guidelines ghi rõ kết quả của CTE <b>không được materialize</b> (đúng với 16a = 16b, 16c đọc gấp đôi). Phần CTE đệ quy: giới hạn <code>MAXRECURSION</code> mặc định 100, 0 là không giới hạn. <a href="https://learn.microsoft.com/en-us/sql/relational-databases/query-processing-architecture-guide#worktables" target="_blank" rel="noopener">Worktables</a> — spool dùng worktable trong tempdb (nguồn của 600.001 reads ở 16e).</div>'
 p2 += quiz([("CTE có được SQL Server lưu kết quả lại để dùng cho lần nhắc tới thứ hai không?", f"Không. Mỗi lần nhắc tới là một lần tính lại: 16c đọc {N('16c')} page, gấp đôi 16a. Muốn tính một lần thì lưu vào #temp."),
             ("Vì sao 16g chỉ đọc 3.713 page dù CTE có SUM(ORG_TRANS_AMOUNT)?", "CTE được inline vào câu ngoài; câu ngoài không dùng cột amt nên optimizer bỏ phép SUM và chọn index hẹp (COMPARE_ID, STATUS, DETAIL_ID).")])
@@ -961,7 +1002,7 @@ CREATE FUNCTION lab.tvf_compare_summary (@compareId BIGINT) RETURNS TABLE AS RET
   SELECT RECONCILIATION_STATUS, COUNT(*) AS n, SUM(ORG_TRANS_AMOUNT) AS amount
   FROM recon.TRANSACTION_COMPARE_DETAIL WHERE COMPARE_ID = @compareId GROUP BY RECONCILIATION_STATUS;
 DECLARE @t DECIMAL(18,5);""",
-           pairs=[("14r", "14s"), ("14a", "14b")])
+           pairs=[("14r", "14s"), ("14a", "14b")], show=3)
 p3 += (f'<p>14a, 14b, 14c, 14f đều <b>{N("14a")} logical reads</b> — đọc cùng một lượng page — nhưng elapsed từ {T("14f")} tới {T("14b")} ms. '
        'Query có thể chậm vì đọc nhiều (I/O), vì tính nhiều (CPU — như UDF không inline), hoặc vì chờ (lock, I/O, memory grant — khi đó elapsed cao mà CPU và reads thấp). '
        'Logical reads không đổi chưa có nghĩa là không còn gì để tối ưu.</p>')
@@ -991,7 +1032,7 @@ p3 += demo("So #t và @t trên cùng dữ liệu: nạp, lọc trạng thái hi�
            'nhưng vẫn không biết phân bố giá trị — 17f đọc gấp ~60 lần 17e vì vậy. Dùng @t cho tập nhỏ (vài trăm dòng) hoặc khi chỉ duyệt hết không lọc; dữ liệu lớn hoặc cần lọc/join thì dùng #t.',
            setup="CREATE TABLE #t (DETAIL_ID BIGINT PRIMARY KEY, COMPARE_ID BIGINT,\n  RECONCILIATION_STATUS VARCHAR(10), ORG_TRANS_AMOUNT DECIMAL(18,5));\n"
                  "DECLARE @t TABLE (DETAIL_ID BIGINT PRIMARY KEY, COMPARE_ID BIGINT,\n  RECONCILIATION_STATUS VARCHAR(10), ORG_TRANS_AMOUNT DECIMAL(18,5));",
-           pairs=[("17a", "17b"), ("17c", "17d"), ("17e", "17f")])
+           pairs=[("17a", "17b"), ("17c", "17d"), ("17e", "17f")], show=3)
 p3 += '<div class="source"><b>Tài liệu chính thống</b>: <a href="https://learn.microsoft.com/en-us/sql/t-sql/data-types/table-transact-sql" target="_blank" rel="noopener">table (Transact-SQL)</a> — table variable không phải cấu trúc chỉ nằm trong bộ nhớ; không giữ statistics; transaction rollback không ảnh hưởng tới nó; tự dọn khi hết batch, procedure hoặc function; không tạo index riêng sau khi khai báo được (chỉ khai báo inline). <a href="https://learn.microsoft.com/en-us/sql/relational-databases/performance/intelligent-query-processing-details#table-variable-deferred-compilation" target="_blank" rel="noopener">Table variable deferred compilation</a> — từ compat 150, optimizer dùng số dòng thật của table variable thay cho mức đoán 1 dòng, nhưng không thêm column statistics (đúng với ước 787 ở 17d/17f). <a href="https://learn.microsoft.com/en-us/sql/relational-databases/databases/tempdb-database" target="_blank" rel="noopener">tempdb database</a> — tempdb chứa temp table, table variable và worktable của spool.</div>'
 p3 += table(["", "#temp table (<code>#t</code>)", "table variable (<code>@t</code>)", "Bằng chứng trong lab"], [
     ["Nơi lưu", "tempdb", "tempdb", f"17a/17b: {_t17('17a', 'tempdb_pages')} / {_t17('17b', 'tempdb_pages')} page; tên <code>{_v17}</code> trong tempdb.sys.tables"],
@@ -1055,7 +1096,7 @@ page("lesson-query-tuning-3-stats.html", 3, "Statistics, đơn vị thực thi v
 # =============================================================== MỤC LỤC
 flow = [("0", "lesson-query-tuning-0-nen.html", [("cau-hoi-mo-dau", "Vấn đề mở đầu: 3 page hay 27.029 page"), ("hanh-trinh", "Kiến trúc xử lý truy vấn"),
          ("buffer-pool", "Bộ nhớ đệm: page, buffer pool, logical/physical reads"), ("khong-cache-ket-qua", "Cơ chế cache: page và plan, không có result cache"), ("chi-so-do", "Các chỉ số đo hiệu năng")]),
-        ("1", "lesson-query-tuning-1-index.html", [("page-8kb", "Cấu trúc data page 8 KB: slot array, ghost, compaction"), ("extent-iam", "Cấp phát không gian: extent và IAM (bổ sung)"),
+        ("1", "lesson-query-tuning-1-index.html", [("page-8kb", "Cấu trúc data page 8 KB: slot array, ghost, compaction"), ("extent-iam", "Cấp phát không gian: extent và IAM"),
          ("b-tree", "Cấu trúc B+ tree của index (3 tầng thật)"), ("clustered-seek-scan", "Clustered index: seek và scan"),
          ("non-clustered-key-lookup", "Non-clustered index, Key Lookup, tipping point"), ("include-covering", "Covering index và INCLUDE"), ("heap-rid", "Heap và RID Lookup"),
          ("do-chon-loc", "Độ chọn lọc và chi phí ghi của index"), ("bay-select-star", "Ảnh hưởng của SELECT *"), ("composite", "Composite index và thứ tự cột khoá")]),
@@ -1069,9 +1110,20 @@ toc = ('<h2 id="cach-doc" data-extra>Cách đọc</h2><p>Bài mở bằng <b>Ph�
        'Mỗi mục chỉ dùng thuật ngữ đã giải thích trước đó. Mỗi demo theo khuôn <b>mục tiêu → câu lệnh → plan → số đo → cơ chế → bài học</b>; '
        'phần kiến thức mở rộng gắn nhãn <b>bổ sung</b>. Mọi kết luận theo số đo thật trên mini PC. Câu SQL trong bài là dạng đọc cho dễ; script trong <code>lab/</code> gán kết quả vào biến (<code>SELECT @a = …</code>) để không tính thời gian trả dòng về client, plan như nhau. Mỗi phần mở đầu bằng một câu hỏi để <b>đoán trước</b> rồi mới xem kết quả; B-tree, tipping point và parameter sniffing có <b>mô phỏng</b> kéo thả dùng số đo thật. Cuối mỗi mục có câu hỏi tự kiểm tra (bấm để xem đáp án).</p>'
        + fig("fig-journey", "Bản đồ của cả bài: mỗi phần học một khối."))
+toc += ('<h2 id="lo-trinh" data-extra>Lộ trình: phần lõi và phần nâng cao</h2>'
+        '<p>Bài có hai tầng. <b>Phần lõi</b> đủ để đọc plan, nhận ra các lỗi index và plan hay gặp, và biết cách đo — khoảng <b>1 giờ đọc</b> '
+        '(chưa tính thời gian xem plan và chạy lại lab). <b>Phần nâng cao</b> (bản đồ byte của page, extent/IAM, heap/RID, thuật toán gom nhóm, '
+        'khử tương quan, row goal, ngưỡng cập nhật statistics, temp table và table variable…) đặt trong khung thu gọn có nhãn <b>Nâng cao</b>; '
+        'trong mỗi demo, các biến thể phụ nằm ở “Xem thêm biến thể”. Đọc lần đầu: bỏ qua mọi khung thu gọn; lần hai mới mở ra.</p>')
+_lv = '<div class="path"><p class="step">Đọc nhanh — chỉ phần lõi</p><ol>'
+for part, href, items in flow:
+    core = [(i, t) for i, t in items if i not in ADV_H2]
+    _lv += f'<li><b>Phần {part}</b>: ' + ' · '.join(f'<a href="{href}#{i}">{t}</a>' for i, t in core) + '</li>'
+toc += _lv + '</ol></div>'
 toc += '<h2 id="mach-bai" data-extra>Mạch bài</h2>'
 for part, href, items in flow:
-    toc += f'<h3>Phần {part}. {dict(NAV)[href].split(". ", 1)[1]}</h3><ol>' + ''.join(f'<li><a href="{href}#{i}">{t}</a></li>' for i, t in items) + '</ol>'
+    toc += (f'<h3>Phần {part}. {dict(NAV)[href].split(". ", 1)[1]}</h3><ol>'
+            + ''.join(f'<li><a href="{href}#{i}">{t}</a>{" <i>· nâng cao</i>" if i in ADV_H2 else ""}</li>' for i, t in items) + '</ol>')
 toc += '<h2 id="du-lieu" data-extra>Dữ liệu dùng trong bài</h2><p>Bản sao (<code>SELECT … INTO</code>, chỉ đọc từ DB gốc) của DB đối soát vào <code>TUNING_LAB.recon</code>, tái tạo đúng index gốc:</p>'
 toc += table(["Bảng", "Dòng", "Vai trò trong bài"],
              [["TRANSACTION_COMPARE_DETAIL", "620.004", "bảng chính: chi tiết đối soát (Phần 1–3)"],

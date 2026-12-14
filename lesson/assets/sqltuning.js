@@ -24,6 +24,7 @@
       a.href = "#" + h.id;
       a.textContent = h.dataset.short || h.textContent;
       a.dataset.for = h.id;
+      if (h.hasAttribute("data-adv")) a.className = "adv";
       li.append(a);
       if (h.tagName === "H2") { toc.append(li); parent = li; }
       else if (parent) {
@@ -61,3 +62,20 @@
     });
   }
 })();
+
+/* Lõi / nâng cao: mở <details> đang chứa đích của link (#id) để anchor tới mục hoặc biến thể bị thu gọn vẫn dùng được. */
+(function () {
+  "use strict";
+  function openFor(id) {
+    var el = id && document.getElementById(id);
+    if (!el) return;
+    var h = el.matches("h2[data-adv], h3[data-adv]") ? el.nextElementSibling : null;
+    if (h && h.tagName === "DETAILS") h.open = true;
+    for (var p = el.parentElement; p; p = p.parentElement) if (p.tagName === "DETAILS") p.open = true;
+    el.scrollIntoView();
+  }
+  function fromHash() { openFor(decodeURIComponent(location.hash.slice(1))); }
+  window.addEventListener("hashchange", fromHash);
+  if (location.hash) window.addEventListener("load", fromHash);
+})();
+
