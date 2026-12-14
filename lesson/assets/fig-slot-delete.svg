@@ -86,7 +86,7 @@
 <path class="c-ln" d="M557,160 L565,160" marker-end="url(#fig-slot-delete-faint)"/>
 <text class="c-t c-s" x="20" y="262" text-anchor="start">m_freeCnt: tổng byte trống (kể cả lỗ); m_freeData: byte đầu tiên còn trống liền tới slot array.</text>
 <text class="c-t c-s" x="20" y="280" text-anchor="start">Ngay sau COMMIT: m_slotCnt 25, m_ghostRecCnt 3 — dọn ghost là việc nền. ROLLBACK (01g2): 3 dòng quay lại đúng slot 5/10/15</text>
-<text class="c-t c-s" x="20" y="298" text-anchor="start">nhưng được ghi ở offset mới cuối page, các dòng khác dồn lại — slot array vẫn giữ đúng thứ tự khoá.</text>
+<text class="c-t c-s" x="20" y="298" text-anchor="start">nhưng được ghi ở offset mới cuối page, các dòng khác dồn lại — slot array vẫn giữ đúng thứ tự key.</text>
 <rect class="c-box" x="20" y="322" width="720" height="86" rx="6"/>
 <text class="c-t c-b" x="32" y="342" text-anchor="start">Heap (bảng không clustered index) — xoá slot 3 trên bản sao heap:</text>
 <text class="c-t c-s" x="32" y="362" text-anchor="start">m_slotCnt vẫn 26, m_ghostRecCnt 0, m_freeCnt 24 → 338: slot 3 thành ô rỗng (offset 0), các slot khác giữ số cũ</text>

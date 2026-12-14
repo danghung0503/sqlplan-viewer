@@ -29,7 +29,7 @@
 <marker id="fig-selectivity-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
 </defs>
 <rect class="c-bg" width="760" height="330" rx="8"/>
-<text class="c-t c-b" x="16" y="24" text-anchor="start">Độ chọn lọc: cùng một index, giá trị khác nhau → plan khác nhau</text>
+<text class="c-t c-b" x="16" y="24" text-anchor="start">Selectivity: cùng một index, giá trị khác nhau → plan khác nhau</text>
 <path class="c-ln" d="M80,208.3 L520,208.3"/>
 <text class="c-t c-m" x="74" y="212.33333333333334" text-anchor="end">10</text>
 <path class="c-ln" d="M80,176.7 L520,176.7"/>

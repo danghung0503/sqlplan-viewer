@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" role="img" aria-labelledby="fig-btree-capacity-t">
-<title id="fig-btree-capacity-t">Một mục trên tầng trung gian chỉ 15 byte nên mỗi page chỉ mục trỏ được ~476 page con; 3 tầng đủ cho hàng triệu dòng</title>
+<title id="fig-btree-capacity-t">Một mục trên intermediate level chỉ 15 byte nên mỗi index page trỏ được ~476 page con; 3 tầng đủ cho hàng triệu dòng</title>
 <style>
 .c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
 .c-b{font-weight:600;font-size:13px}
@@ -29,9 +29,9 @@
 <marker id="fig-btree-capacity-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
 </defs>
 <rect class="c-bg" width="760" height="300" rx="8"/>
-<text class="c-t c-b" x="16" y="24" text-anchor="start">Vì sao cây chỉ sâu 3 tầng: fan-out của page chỉ mục</text>
+<text class="c-t c-b" x="16" y="24" text-anchor="start">Vì sao cây chỉ sâu 3 tầng: fan-out của index page</text>
 <rect class="c-box" x="20" y="44" width="340" height="110" rx="6"/>
-<text class="c-t c-s" x="32" y="64" text-anchor="start">mục tầng trung gian = khoá BIGINT 8 B + page id 6 B</text>
+<text class="c-t c-s" x="32" y="64" text-anchor="start">mục intermediate level = key BIGINT 8 B + page id 6 B</text>
 <text class="c-t c-s" x="32" y="86" text-anchor="start">+ 1 B header = 15 B (đo: avg_record_size 15,0)</text>
 <text class="c-t c-s" x="32" y="108" text-anchor="start">8.096 B dữ liệu / (15 + 2 B slot) ≈ 476 mục / page</text>
 <text class="c-t c-s" x="32" y="130" text-anchor="start">đo được: 25.713 lá / 55 page = 468 mục / page</text>
@@ -48,5 +48,5 @@
 <rect class="c-box" x="510" y="170" width="230" height="70" rx="6"/>
 <text class="c-t c-b" x="625" y="194" text-anchor="middle">4 tầng</text>
 <text class="c-t c-m" x="625" y="216" text-anchor="middle">≈ 2.600.534.380 dòng</text>
-<text class="c-t c-s" x="20" y="270" text-anchor="start">→ 620.004 dòng (và cả 2.963.123 dòng NAPAS) nằm gọn trong 3 tầng: mọi seek theo khoá = 3 logical reads.</text>
+<text class="c-t c-s" x="20" y="270" text-anchor="start">→ 620.004 dòng (và cả 2.963.123 dòng NAPAS) nằm gọn trong 3 tầng: mọi seek theo key = 3 logical reads.</text>
 </svg>

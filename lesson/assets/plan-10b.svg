@@ -57,7 +57,7 @@
 <rect class="pv-bar" x="332" y="50" width="1.5" height="5" rx="2"/>
 <text class="pv-t pv-sm" x="332" y="68">cost 0 %</text>
 <text class="pv-t pv-sm" x="332" y="82">thực 1 / ước 1 dòng</text>
-<text class="pv-t pv-mono" x="332" y="96">khoá: DETAIL_ID</text>
+<text class="pv-t pv-mono" x="332" y="96">key: DETAIL_ID</text>
 </g>
 <g>
 <rect class="pv-box" x="632" y="12" width="196" height="92" rx="6"/>

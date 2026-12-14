@@ -60,5 +60,5 @@
 <path class="c-lcomp" d="M404,165 L726,165" marker-end="url(#fig-seek-scan-comp)"/>
 <text class="c-t c-s" x="565" y="104" text-anchor="middle">đọc mọi page lá theo chuỗi Next</text>
 <text class="c-t c-s" x="565" y="196" text-anchor="middle">lọc ORG_TRANS_DATE (chưa có index) → 25.770 reads</text>
-<text class="c-t c-s" x="565" y="214" text-anchor="middle">(bản song song 02b: 27.029 reads, 16 luồng)</text>
+<text class="c-t c-s" x="565" y="214" text-anchor="middle">(bản parallel 02b: 27.029 reads, 16 thread)</text>
 </svg>

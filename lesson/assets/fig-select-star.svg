@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 250" role="img" aria-labelledby="fig-select-star-t">
-<title id="fig-select-star-t">SELECT * buộc lấy cột ngoài index: từ seek phủ kín thành seek + lookup hoặc scan</title>
+<title id="fig-select-star-t">SELECT * buộc lấy cột ngoài index: từ covering seek thành seek + lookup hoặc scan</title>
 <style>
 .c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
 .c-b{font-weight:600;font-size:13px}
@@ -32,7 +32,7 @@
 <text class="c-t c-b" x="16" y="24" text-anchor="start">Cùng điều kiện, chỉ khác danh sách cột (COMPARE_ID 931, trạng thái &#x27;01&#x27;, 200 dòng)</text>
 <rect class="c-ok" x="20" y="44" width="350" height="130" rx="6"/>
 <text class="c-t c-b" x="36" y="70" text-anchor="start">06a · 4 cột có trong index</text>
-<text class="c-t c-m" x="36" y="104" text-anchor="start">IX_COMPARE_STATUS_PAGE phủ kín</text>
+<text class="c-t c-m" x="36" y="104" text-anchor="start">IX_COMPARE_STATUS_PAGE là covering index</text>
 <text class="c-t c-b" x="36" y="140" text-anchor="start">Index Seek · 5 reads</text>
 <rect class="c-comp" x="390" y="44" width="350" height="130" rx="6"/>
 <text class="c-t c-b" x="406" y="70" text-anchor="start">06b · SELECT *</text>

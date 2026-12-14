@@ -66,7 +66,7 @@
 <rect class="pv-bar" x="640" y="71" width="6.5" height="5" rx="2"/>
 <text class="pv-t pv-sm" x="640" y="89">cost 4 %</text>
 <text class="pv-t pv-sm" x="640" y="103">thực 17 / ước 15.084 dòng</text>
-<text class="pv-t pv-mono" x="640" y="117">khoá: Expr1006, ORG_TRANS_…</text>
+<text class="pv-t pv-mono" x="640" y="117">key: Expr1006, ORG_TRANS_D…</text>
 </g>
 <g>
 <rect class="pv-box" x="940" y="33" width="196" height="92" rx="6"/>

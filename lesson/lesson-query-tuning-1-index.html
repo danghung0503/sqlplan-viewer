@@ -5,9 +5,9 @@
 <link rel="stylesheet" href="assets/lesson.css"><script src="assets/theme.js"></script><link rel="stylesheet" href="assets/sqltuning.css"></head>
 <body data-slug="sql-tuning-1"><header class="bar"><button class="nav-toggle" type="button" aria-expanded="false" aria-controls="course">Mục lục</button><a class="brand" href="lesson-query-tuning.html">Tuning query SQL Server <span>· Phần 1</span></a><span class="spacer"></span><button class="toc-btn" type="button" aria-expanded="false">Trên trang này</button><a class="back" href="lesson-query-tuning.html">Mục lục khoá →</a></header>
 <div class="shell"><nav class="course" id="course" aria-label="Các phần"><h2>Bài giảng</h2><ul><li><a href="lesson-query-tuning.html">Mục lục và cách đọc</a></li><li class="here"><a href="lesson-query-tuning-1-index.html">Phần 1. Index từ bên trong</a></li><li><a href="lesson-query-tuning-2-plan.html">Phần 2. Optimizer và execution plan</a></li><li><a href="lesson-query-tuning-3-stats.html">Phần 3. Statistics, procedure, UDF, checklist</a></li></ul></nav><article>
-<p class="kicker"><b>Phần 1 / 3</b><span>SQL Server 2022 · T-SQL</span><span>Dữ liệu đối soát thật</span></p><h1>Index từ bên trong: page, B-tree, lookup</h1><p class="lead">Đi từ đơn vị nhỏ nhất — một page 8 KB — lên B-tree, clustered và non-clustered index, Key Lookup, INCLUDE, heap, độ chọn lọc và composite index. Mỗi khái niệm chỉ dùng những gì đã giải thích trước nó, và đều được đo trên bảng chi tiết đối soát thật.</p><div class="source">Theo video <a href="https://www.youtube.com/watch?v=8vQU73xVUGw" target="_blank" rel="noopener">SQL Server Indexes &amp; Query Tuning</a>. Mọi số đo chạy thật trên <b>bản sao dữ liệu đối soát</b> <code>TUNING_LAB.recon.*</code> (sao từ DB <code>RECONCILIATION</code>, SQL Server 2022 trên mini PC); bảng số đo sinh từ <code>lab/results/*.json</code>, plan từ <code>lab/plans/*.sqlplan</code>. Logical reads ổn định giữa các lần chạy; CPU/elapsed dao động theo tải máy dùng chung. Không có giá trị nghiệp vụ từng dòng trong bài: mã giao dịch hiển thị dạng <code>FT26…***</code>.</div><div class="tldr"><p class="tldr-t">Tóm tắt phần này</p><ul><li>Mọi dữ liệu nằm trong page 8 KB; slot array 2 byte ở cuối page giữ thứ tự khoá nên chèn/xoá không phải dời dòng.</li><li>Index là B-tree dựng từ page: bảng chi tiết đối soát 620.004 dòng chỉ sâu 3 tầng, nên seek theo khoá luôn 3 logical reads.</li><li>Non-clustered index cần Key Lookup cho cột thiếu; khi số dòng vượt ~6.500–7.000 (≈1 % bảng) optimizer đổi sang scan. INCLUDE, thứ tự cột composite và việc bỏ <code>SELECT *</code> là ba cách giữ query trong index.</li></ul></div><p>Cả bài dùng <b>hai bảng chính</b> của hệ thống đối soát (bản sao trong <code>TUNING_LAB.recon</code>): <code>TRANSACTION_COMPARE_DETAIL</code> — <b>bảng chi tiết đối soát</b>, 620.004 dòng, mỗi dòng là một giao dịch đã so khớp với <code>COMPARE_ID</code> (lần đối soát), <code>RECONCILIATION_STATUS</code> (00 khớp, 01/02 lệch một phía, 03 khớp một phần), <code>ORG_FT</code> (mã giao dịch), <code>ORG_TRANS_DATE</code>, <code>ORG_TRANS_AMOUNT</code>, <code>TAG</code>; và hai phía nguồn <code>TRANSACTION_VPB_DETAIL</code> / <code>TRANSACTION_MERCHANT_DETAIL</code> (616.603 dòng mỗi bảng). Index là đúng bộ index của DB thật (lấy từ <code>sys.indexes</code>); index nào bài lab tự thêm đều mang tiền tố <code>lab_</code>.</p><h2 id="page-8kb">Page 8 KB: bản đồ byte của một trang dữ liệu</h2><p>SQL Server không đọc “một dòng”. Đơn vị nhỏ nhất nó đọc từ đĩa vào bộ nhớ, khoá, ghi log và đếm trong <code>STATISTICS IO</code> là <b>page</b> (trang dữ liệu) 8.192 byte. Muốn hiểu vì sao một query đọc 3 hay 25.770 page, trước hết phải thấy bên trong một page có gì.</p><figure><div class="canvas"><!--svg:assets/fig-page.svg-->
+<p class="kicker"><b>Phần 1 / 3</b><span>SQL Server 2022 · T-SQL</span><span>Dữ liệu đối soát thật</span></p><h1>Index từ bên trong: page, B-tree, lookup</h1><p class="lead">Đi từ đơn vị nhỏ nhất — một page 8 KB — lên B-tree, clustered và non-clustered index, Key Lookup, INCLUDE, heap, selectivity và composite index. Mỗi khái niệm chỉ dùng những gì đã giải thích trước nó, và đều được đo trên bảng chi tiết đối soát thật.</p><div class="source">Theo video <a href="https://www.youtube.com/watch?v=8vQU73xVUGw" target="_blank" rel="noopener">SQL Server Indexes &amp; Query Tuning</a>. Mọi số đo chạy thật trên <b>bản sao dữ liệu đối soát</b> <code>TUNING_LAB.recon.*</code> (sao từ DB <code>RECONCILIATION</code>, SQL Server 2022 trên mini PC); bảng số đo sinh từ <code>lab/results/*.json</code>, plan từ <code>lab/plans/*.sqlplan</code>. Logical reads ổn định giữa các lần chạy; CPU/elapsed dao động theo tải máy dùng chung. Không có giá trị nghiệp vụ từng dòng trong bài: mã giao dịch hiển thị dạng <code>FT26…***</code>.</div><div class="tldr"><p class="tldr-t">Tóm tắt phần này</p><ul><li>Mọi dữ liệu nằm trong page 8 KB; slot array 2 byte ở cuối page giữ thứ tự key nên chèn/xoá không phải dời dòng.</li><li>Index là B-tree dựng từ page: bảng chi tiết đối soát 620.004 dòng chỉ sâu 3 tầng, nên seek theo key luôn 3 logical reads.</li><li>Non-clustered index cần Key Lookup cho cột thiếu; khi số dòng vượt ~6.500–7.000 (≈1 % bảng) optimizer đổi sang scan. INCLUDE, thứ tự cột composite và việc bỏ <code>SELECT *</code> là ba cách giữ query trong index.</li></ul></div><p>Cả bài dùng <b>hai bảng chính</b> của hệ thống đối soát (bản sao trong <code>TUNING_LAB.recon</code>): <code>TRANSACTION_COMPARE_DETAIL</code> — <b>bảng chi tiết đối soát</b>, 620.004 dòng, mỗi dòng là một giao dịch đã so khớp với <code>COMPARE_ID</code> (lần đối soát), <code>RECONCILIATION_STATUS</code> (00 khớp, 01/02 lệch một phía, 03 khớp một phần), <code>ORG_FT</code> (mã giao dịch), <code>ORG_TRANS_DATE</code>, <code>ORG_TRANS_AMOUNT</code>, <code>TAG</code>; và hai phía nguồn <code>TRANSACTION_VPB_DETAIL</code> / <code>TRANSACTION_MERCHANT_DETAIL</code> (616.603 dòng mỗi bảng). Index là đúng bộ index của DB thật (lấy từ <code>sys.indexes</code>); index nào bài lab tự thêm đều mang tiền tố <code>lab_</code>.</p><h2 id="page-8kb">Page 8 KB: bản đồ byte của một data page</h2><p>SQL Server không đọc “một dòng”. Đơn vị nhỏ nhất nó đọc từ đĩa vào bộ nhớ, key, ghi log và đếm trong <code>STATISTICS IO</code> là <b>page</b> (data page) 8.192 byte. Muốn hiểu vì sao một query đọc 3 hay 25.770 page, trước hết phải thấy bên trong một page có gì.</p><figure><div class="canvas"><!--svg:assets/fig-page.svg-->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" role="img" aria-labelledby="fig-page-t">
-<title id="fig-page-t">Bản đồ byte của một page 8 KB: header 96 byte, dòng ghi xuôi theo thứ tự chèn, slot array mọc ngược từ cuối page giữ thứ tự khoá</title>
+<title id="fig-page-t">Bản đồ byte của một page 8 KB: header 96 byte, dòng ghi xuôi theo thứ tự chèn, slot array mọc ngược từ cuối page giữ thứ tự key</title>
 <style>
 .c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
 .c-b{font-weight:600;font-size:13px}
@@ -72,17 +72,17 @@
 <text class="c-t c-m" x="756" y="62" text-anchor="end">8192</text>
 <text class="c-t c-s" x="744" y="48" text-anchor="end">slot array: 2 B/slot, mọc ngược từ byte 8192 ←</text>
 <path class="c-lok" d="M650,134 L650,194 L280,194 L280,136" marker-end="url(#fig-page-ok)"/>
-<text class="c-t c-s" x="530" y="190" text-anchor="middle">Slot[2] → byte 180 → khoá 52</text>
+<text class="c-t c-s" x="530" y="190" text-anchor="middle">Slot[2] → byte 180 → key 52</text>
 <path class="c-lcomp" d="M693,134 L693,172 L380,172 L380,136" marker-end="url(#fig-page-comp)"/>
-<text class="c-t c-s" x="530" y="168" text-anchor="middle">Slot[1] → byte 260 → khoá 45</text>
+<text class="c-t c-s" x="530" y="168" text-anchor="middle">Slot[1] → byte 260 → key 45</text>
 <path class="c-lok" d="M736,134 L736,150 L180,150 L180,136" marker-end="url(#fig-page-ok)"/>
-<text class="c-t c-s" x="530" y="146" text-anchor="middle">Slot[0] → byte 96 → khoá 30</text>
+<text class="c-t c-s" x="530" y="146" text-anchor="middle">Slot[0] → byte 96 → key 30</text>
 <rect class="c-box" x="20" y="236" width="350" height="70" rx="6"/>
 <text class="c-t c-s" x="32" y="256" text-anchor="start">Thứ tự vật lý (theo byte, = thứ tự chèn):</text>
 <text class="c-t c-s" x="32" y="276" text-anchor="start">30 → 52 → 45</text>
 <rect class="c-ok" x="390" y="236" width="350" height="70" rx="6"/>
 <text class="c-t c-s" x="402" y="256" text-anchor="start">Thứ tự logic (đọc theo Slot[0], [1], [2]):</text>
-<text class="c-t c-s" x="402" y="276" text-anchor="start">30 → 45 → 52  = thứ tự khoá</text>
+<text class="c-t c-s" x="402" y="276" text-anchor="start">30 → 45 → 52  = thứ tự key</text>
 <rect class="c-box" x="20" y="324" width="150" height="50" rx="6"/>
 <text class="c-t c-b" x="95" y="354" text-anchor="middle">page 501</text>
 <rect class="c-ok" x="305" y="324" width="150" height="50" rx="6"/>
@@ -94,9 +94,9 @@
 <path class="c-ln" d="M172,358 L303,358" marker-end="url(#fig-page-faint)"/>
 <path class="c-ln" d="M455,342 L588,342" marker-end="url(#fig-page-faint)"/>
 <path class="c-ln" d="M588,358 L457,358" marker-end="url(#fig-page-faint)"/>
-<text class="c-t c-s" x="380" y="392" text-anchor="middle">Prev/Next trong header nối các page cùng tầng thành danh sách liên kết đôi → range scan đi dọc tầng lá</text>
+<text class="c-t c-s" x="380" y="392" text-anchor="middle">Prev/Next trong header nối các page cùng tầng thành danh sách liên kết đôi → range scan đi dọc leaf level</text>
 </svg>
-<!--/svg--></div><figcaption>Bản đồ byte của một page (ví dụ minh hoạ): header 96 byte; dòng ghi xuôi theo thứ tự chèn 30 → 52 → 45; slot array mọc ngược từ byte 8192 giữ thứ tự khoá 30 → 45 → 52.</figcaption></figure><ul><li><b>Byte 0–95: page header</b> — số page (<code>m_pageId</code>), page trước/sau cùng tầng (<code>m_prevPage</code>, <code>m_nextPage</code>), số slot, số byte trống…</li><li><b>Từ byte 96: dòng dữ liệu</b>, ghi <b>xuôi theo thứ tự chèn</b>. Dòng 30 (84 byte) ở byte 96, dòng 52 ở byte 180; chèn 45 sau thì 45 nằm ở byte 260 — sau 52.</li><li><b>Cuối page: slot array</b>, mỗi slot 2 byte chứa offset của một dòng, mọc <b>ngược</b> từ byte 8192. Slot array giữ <b>thứ tự khoá</b>: Slot[0]=96 (30), Slot[1]=260 (45), Slot[2]=180 (52).</li><li><b>Ở giữa: vùng trống</b>; dòng mọc từ trái, slot mọc từ phải. Khi hai đầu gặp nhau mà cần chèn thêm, page phải tách đôi (<b>page split</b>).</li><li><b>Prev/Next</b> nối các page cùng tầng thành danh sách liên kết đôi — đó là thứ cho phép đọc một dải khoá (range scan) đi dọc từ page này sang page kế.</li></ul><h3 id="vi-sao-slot-array" data-extra>Vì sao cần slot array 2 byte</h3><p><b>1. Tìm nhị phân dù dòng dài ngắn khác nhau.</b> Cột <code>VARCHAR</code>/<code>NVARCHAR</code> làm dòng dài không đều (trong bảng chi tiết: 314 hay 318 byte tuỳ độ dài TAG), nên không tính được “dòng thứ k bắt đầu ở byte nào” từ đầu page. Slot thì luôn 2 byte: offset của dòng thứ k nằm ở byte <code>8192 − 2·(k+1)</code>. Đọc 2 byte đó (ví dụ ra 366) rồi nhảy thẳng tới byte 366. Nhờ vậy tìm một khoá trong page là tìm nhị phân trên slot array.</p><figure><div class="canvas"><!--svg:assets/fig-slot-search.svg-->
+<!--/svg--></div><figcaption>Bản đồ byte của một page (ví dụ minh hoạ): header 96 byte; dòng ghi xuôi theo thứ tự chèn 30 → 52 → 45; slot array mọc ngược từ byte 8192 giữ thứ tự key 30 → 45 → 52.</figcaption></figure><ul><li><b>Byte 0–95: page header</b> — số page (<code>m_pageId</code>), page trước/sau cùng tầng (<code>m_prevPage</code>, <code>m_nextPage</code>), số slot, số byte trống…</li><li><b>Từ byte 96: dòng dữ liệu</b>, ghi <b>xuôi theo thứ tự chèn</b>. Dòng 30 (84 byte) ở byte 96, dòng 52 ở byte 180; chèn 45 sau thì 45 nằm ở byte 260 — sau 52.</li><li><b>Cuối page: slot array</b>, mỗi slot 2 byte chứa offset của một dòng, mọc <b>ngược</b> từ byte 8192. Slot array giữ <b>thứ tự key</b>: Slot[0]=96 (30), Slot[1]=260 (45), Slot[2]=180 (52).</li><li><b>Ở giữa: vùng trống</b>; dòng mọc từ trái, slot mọc từ phải. Khi hai đầu gặp nhau mà cần chèn thêm, page phải tách đôi (<b>page split</b>).</li><li><b>Prev/Next</b> nối các page cùng tầng thành danh sách liên kết đôi — đó là thứ cho phép đọc một key range (range scan) đi dọc từ page này sang page kế.</li></ul><h3 id="vi-sao-slot-array" data-extra>Vì sao cần slot array 2 byte</h3><p><b>1. Tìm nhị phân dù dòng dài ngắn khác nhau.</b> Cột <code>VARCHAR</code>/<code>NVARCHAR</code> làm dòng dài không đều (trong bảng chi tiết: 314 hay 318 byte tuỳ độ dài TAG), nên không tính được “dòng thứ k bắt đầu ở byte nào” từ đầu page. Slot thì luôn 2 byte: offset của dòng thứ k nằm ở byte <code>8192 − 2·(k+1)</code>. Đọc 2 byte đó (ví dụ ra 366) rồi nhảy thẳng tới byte 366. Nhờ vậy tìm một key trong page là tìm nhị phân trên slot array.</p><figure><div class="canvas"><!--svg:assets/fig-slot-search.svg-->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" role="img" aria-labelledby="fig-slot-search-t">
 <title id="fig-slot-search-t">Slot cố định 2 byte cho phép nhảy thẳng tới dòng thứ k và tìm nhị phân trong page dù dòng dài ngắn khác nhau</title>
 <style>
@@ -130,48 +130,48 @@
 <rect class="c-bg" width="760" height="300" rx="8"/>
 <text class="c-t c-b" x="16" y="24" text-anchor="start">1 · Dòng dài ngắn khác nhau, nhưng slot thì luôn 2 byte → tìm nhị phân được</text>
 <rect class="c-ok" x="20" y="46" width="92.0" height="40" rx="2"/>
-<text class="c-t c-m" x="24" y="62" text-anchor="start">khoá 30</text>
+<text class="c-t c-m" x="24" y="62" text-anchor="start">key 30</text>
 <text class="c-t c-s" x="24" y="78" text-anchor="start">@96 · 50 B</text>
 <rect class="c-ok" x="115.0" y="46" width="177.0" height="40" rx="2"/>
-<text class="c-t c-m" x="119.0" y="62" text-anchor="start">khoá 45</text>
+<text class="c-t c-m" x="119.0" y="62" text-anchor="start">key 45</text>
 <text class="c-t c-s" x="119.0" y="78" text-anchor="start">@146 · 220 B</text>
 <rect class="c-ok" x="295.0" y="46" width="127.0" height="40" rx="2"/>
-<text class="c-t c-m" x="299.0" y="62" text-anchor="start">khoá 52</text>
+<text class="c-t c-m" x="299.0" y="62" text-anchor="start">key 52</text>
 <text class="c-t c-s" x="299.0" y="78" text-anchor="start">@366 · 120 B</text>
 <rect class="c-ok" x="425.0" y="46" width="107.0" height="40" rx="2"/>
-<text class="c-t c-m" x="429.0" y="62" text-anchor="start">khoá 61</text>
+<text class="c-t c-m" x="429.0" y="62" text-anchor="start">key 61</text>
 <text class="c-t c-s" x="429.0" y="78" text-anchor="start">@486 · 80 B</text>
 <rect class="c-ok" x="535.0" y="46" width="147.0" height="40" rx="2"/>
-<text class="c-t c-m" x="539.0" y="62" text-anchor="start">khoá 77</text>
+<text class="c-t c-m" x="539.0" y="62" text-anchor="start">key 77</text>
 <text class="c-t c-s" x="539.0" y="78" text-anchor="start">@566 · 160 B</text>
 <text class="c-t c-s" x="20" y="104" text-anchor="start">Không thể tính “dòng thứ k bắt đầu ở byte nào” từ đầu page: phải biết độ dài mọi dòng trước nó.</text>
 <text class="c-t c-b" x="20" y="136" text-anchor="start">Slot array ở cuối page: offset dòng thứ k nằm ở byte 8192 − 2·(k+1)</text>
 <rect class="c-box" x="652" y="150" width="84" height="46" rx="3"/>
 <text class="c-t c-s" x="694" y="168" text-anchor="middle">Slot[0] @8190</text>
-<text class="c-t c-s" x="694" y="186" text-anchor="middle">→ 96 · khoá 30</text>
+<text class="c-t c-s" x="694" y="186" text-anchor="middle">→ 96 · key 30</text>
 <rect class="c-box" x="564" y="150" width="84" height="46" rx="3"/>
 <text class="c-t c-s" x="606" y="168" text-anchor="middle">Slot[1] @8188</text>
-<text class="c-t c-s" x="606" y="186" text-anchor="middle">→ 146 · khoá 45</text>
+<text class="c-t c-s" x="606" y="186" text-anchor="middle">→ 146 · key 45</text>
 <rect class="c-comp" x="476" y="150" width="84" height="46" rx="3"/>
 <text class="c-t c-s" x="518" y="168" text-anchor="middle">Slot[2] @8186</text>
-<text class="c-t c-s" x="518" y="186" text-anchor="middle">→ 366 · khoá 52</text>
+<text class="c-t c-s" x="518" y="186" text-anchor="middle">→ 366 · key 52</text>
 <rect class="c-comp" x="388" y="150" width="84" height="46" rx="3"/>
 <text class="c-t c-s" x="430" y="168" text-anchor="middle">Slot[3] @8184</text>
-<text class="c-t c-s" x="430" y="186" text-anchor="middle">→ 486 · khoá 61</text>
+<text class="c-t c-s" x="430" y="186" text-anchor="middle">→ 486 · key 61</text>
 <rect class="c-box" x="300" y="150" width="84" height="46" rx="3"/>
 <text class="c-t c-s" x="342" y="168" text-anchor="middle">Slot[4] @8182</text>
-<text class="c-t c-s" x="342" y="186" text-anchor="middle">→ 566 · khoá 77</text>
+<text class="c-t c-s" x="342" y="186" text-anchor="middle">→ 566 · key 77</text>
 <rect class="c-box" x="20" y="150" width="270" height="46" rx="6"/>
 <text class="c-t c-s" x="30" y="168" text-anchor="start">đọc 2 byte ở 8186 → 366 → nhảy tới byte 366,</text>
 <text class="c-t c-s" x="30" y="184" text-anchor="start">không cần đi qua dòng 0 và 1</text>
 <rect class="c-ok" x="20" y="212" width="720" height="72" rx="6"/>
-<text class="c-t c-s" x="32" y="232" text-anchor="start">Tìm khoá 61 trong 5 slot (đã theo thứ tự khoá): giữa = Slot[2] → 52 &lt; 61 → bỏ nửa trái;</text>
+<text class="c-t c-s" x="32" y="232" text-anchor="start">Tìm key 61 trong 5 slot (đã theo thứ tự key): giữa = Slot[2] → 52 &lt; 61 → bỏ nửa trái;</text>
 <text class="c-t c-s" x="32" y="250" text-anchor="start">giữa phần còn lại = Slot[3] → 61 = 61 → thấy. 2 lần so thay vì đi lần lượt.</text>
 <text class="c-t c-s" x="32" y="268" text-anchor="start">Page lá thật của recon.TRANSACTION_COMPARE_DETAIL có 25 slot: ≤ 5 lần so cho mỗi page.</text>
 </svg>
 <!--/svg--></div><figcaption>Ý 1: slot cố định 2 byte → nhảy thẳng tới dòng thứ k và tìm nhị phân trong page.</figcaption></figure><p><b>2. Đổi thứ tự logic mà không dời dữ liệu.</b> Có 30 (byte 96) và 52 (byte 180), chèn 45: ghi 45 vào chỗ trống kế tiếp (byte 260), rồi chỉ chèn số 260 vào giữa slot của 30 và 52 (dời vài slot phía sau, mỗi slot 2 byte). Đọc theo slot vẫn là 30 → 45 → 52; không byte dữ liệu nào bị copy.</p><figure><div class="canvas"><!--svg:assets/fig-slot-insert.svg-->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 270" role="img" aria-labelledby="fig-slot-insert-t">
-<title id="fig-slot-insert-t">Chèn khoá 45 vào giữa 30 và 52: ghi dòng vào chỗ trống kế tiếp, chỉ chèn một slot 2 byte, không dời byte dữ liệu nào</title>
+<title id="fig-slot-insert-t">Chèn key 45 vào giữa 30 và 52: ghi dòng vào chỗ trống kế tiếp, chỉ chèn một slot 2 byte, không dời byte dữ liệu nào</title>
 <style>
 .c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
 .c-b{font-weight:600;font-size:13px}
@@ -211,11 +211,11 @@
 <text class="c-t c-s" x="32" y="124" text-anchor="start">vùng dữ liệu (ghi xuôi)</text>
 <rect class="c-box" x="32" y="140" width="100" height="36" rx="3"/>
 <text class="c-t c-m" x="82" y="156" text-anchor="middle">Slot[0] = 96</text>
-<text class="c-t c-s" x="82" y="170" text-anchor="middle">khoá 30</text>
+<text class="c-t c-s" x="82" y="170" text-anchor="middle">key 30</text>
 <rect class="c-box" x="142" y="140" width="100" height="36" rx="3"/>
 <text class="c-t c-m" x="192" y="156" text-anchor="middle">Slot[1] = 180</text>
-<text class="c-t c-s" x="192" y="170" text-anchor="middle">khoá 52</text>
-<text class="c-t c-s" x="32" y="194" text-anchor="start">slot array (theo thứ tự khoá)</text>
+<text class="c-t c-s" x="192" y="170" text-anchor="middle">key 52</text>
+<text class="c-t c-s" x="32" y="194" text-anchor="start">slot array (theo thứ tự key)</text>
 <text class="c-t c-b" x="32" y="226" text-anchor="start">đọc theo slot: 30 → 52</text>
 <rect class="c-box" x="390" y="40" width="350" height="210" rx="6"/>
 <text class="c-t c-b" x="402" y="60" text-anchor="start">Sau khi chèn 45</text>
@@ -228,14 +228,14 @@
 <text class="c-t c-s" x="402" y="124" text-anchor="start">vùng dữ liệu (ghi xuôi)</text>
 <rect class="c-box" x="402" y="140" width="100" height="36" rx="3"/>
 <text class="c-t c-m" x="452" y="156" text-anchor="middle">Slot[0] = 96</text>
-<text class="c-t c-s" x="452" y="170" text-anchor="middle">khoá 30</text>
+<text class="c-t c-s" x="452" y="170" text-anchor="middle">key 30</text>
 <rect class="c-comp" x="512" y="140" width="100" height="36" rx="3"/>
 <text class="c-t c-m" x="562" y="156" text-anchor="middle">Slot[1] = 260</text>
-<text class="c-t c-s" x="562" y="170" text-anchor="middle">khoá 45</text>
+<text class="c-t c-s" x="562" y="170" text-anchor="middle">key 45</text>
 <rect class="c-box" x="622" y="140" width="100" height="36" rx="3"/>
 <text class="c-t c-m" x="672" y="156" text-anchor="middle">Slot[2] = 180</text>
-<text class="c-t c-s" x="672" y="170" text-anchor="middle">khoá 52</text>
-<text class="c-t c-s" x="402" y="194" text-anchor="start">slot array (theo thứ tự khoá)</text>
+<text class="c-t c-s" x="672" y="170" text-anchor="middle">key 52</text>
+<text class="c-t c-s" x="402" y="194" text-anchor="start">slot array (theo thứ tự key)</text>
 <text class="c-t c-b" x="402" y="226" text-anchor="start">đọc theo slot: 30 → 45 → 52</text>
 <path class="c-lok" d="M372,145 L388,145" marker-end="url(#fig-slot-insert-ok)"/>
 </svg>
@@ -328,7 +328,7 @@
 <path class="c-ln" d="M557,160 L565,160" marker-end="url(#fig-slot-delete-faint)"/>
 <text class="c-t c-s" x="20" y="262" text-anchor="start">m_freeCnt: tổng byte trống (kể cả lỗ); m_freeData: byte đầu tiên còn trống liền tới slot array.</text>
 <text class="c-t c-s" x="20" y="280" text-anchor="start">Ngay sau COMMIT: m_slotCnt 25, m_ghostRecCnt 3 — dọn ghost là việc nền. ROLLBACK (01g2): 3 dòng quay lại đúng slot 5/10/15</text>
-<text class="c-t c-s" x="20" y="298" text-anchor="start">nhưng được ghi ở offset mới cuối page, các dòng khác dồn lại — slot array vẫn giữ đúng thứ tự khoá.</text>
+<text class="c-t c-s" x="20" y="298" text-anchor="start">nhưng được ghi ở offset mới cuối page, các dòng khác dồn lại — slot array vẫn giữ đúng thứ tự key.</text>
 <rect class="c-box" x="20" y="322" width="720" height="86" rx="6"/>
 <text class="c-t c-b" x="32" y="342" text-anchor="start">Heap (bảng không clustered index) — xoá slot 3 trên bản sao heap:</text>
 <text class="c-t c-s" x="32" y="362" text-anchor="start">m_slotCnt vẫn 26, m_ghostRecCnt 0, m_freeCnt 24 → 338: slot 3 thành ô rỗng (offset 0), các slot khác giữ số cũ</text>
@@ -339,7 +339,7 @@
 BEGIN TRAN;
 DELETE lab.page_demo WHERE DETAIL_ID IN (@k1, @k2, @k3);   -- slot 5, 10, 15 của page
 EXEC lab.page_state @f, @p, &#x27;g1_deleted_open_tran&#x27;, N&#x27;lab.page_demo&#x27;;   -- m_ghostRecCnt = 3
-ROLLBACK;</code></pre><h3 id="page-that" data-extra>Trên dữ liệu thật: một page lá của bảng chi tiết đối soát</h3><p>Page lá chứa <code>DETAIL_ID = 1000</code> của <code>PK_TRANSACTION_COMPARE_DETAIL</code> (tìm bằng <code>sys.fn_PhysLocCracker(%%physloc%%)</code>, đọc bằng <code>DBCC PAGE(…, 1) WITH TABLERESULTS</code>): <code>m_pageId</code> (1:97135), <code>m_prevPage</code> (1:97134), <code>m_nextPage</code> (1:97136), <code>m_slotCnt</code> 25, <code>m_freeCnt</code> 172 byte. 25 dòng (DETAIL_ID 992–1016) xếp liền từ byte 96, Slot[0] = 96, Slot[1] = 410, Slot[2] = 724… Chỉ khoá và kích thước được in; giá trị cột nghiệp vụ không ra khỏi DB.</p><figure><div class="canvas"><!--svg:assets/fig-page-real.svg-->
+ROLLBACK;</code></pre><h3 id="page-that" data-extra>Trên dữ liệu thật: một page lá của bảng chi tiết đối soát</h3><p>Page lá chứa <code>DETAIL_ID = 1000</code> của <code>PK_TRANSACTION_COMPARE_DETAIL</code> (tìm bằng <code>sys.fn_PhysLocCracker(%%physloc%%)</code>, đọc bằng <code>DBCC PAGE(…, 1) WITH TABLERESULTS</code>): <code>m_pageId</code> (1:97135), <code>m_prevPage</code> (1:97134), <code>m_nextPage</code> (1:97136), <code>m_slotCnt</code> 25, <code>m_freeCnt</code> 172 byte. 25 dòng (DETAIL_ID 992–1016) xếp liền từ byte 96, Slot[0] = 96, Slot[1] = 410, Slot[2] = 724… Chỉ key và kích thước được in; giá trị cột nghiệp vụ không ra khỏi DB.</p><figure><div class="canvas"><!--svg:assets/fig-page-real.svg-->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 310" role="img" aria-labelledby="fig-page-real-t">
 <title id="fig-page-real-t">Page lá thật (1:97135) của recon.TRANSACTION_COMPARE_DETAIL: 25 dòng 314–318 byte, 172 byte trống, slot array 50 byte</title>
 <style>
@@ -414,7 +414,7 @@ ROLLBACK;</code></pre><h3 id="page-that" data-extra>Trên dữ liệu thật: m�
 <text class="c-t c-s" x="650" y="145" text-anchor="middle">172 B trống · 50 B slot</text>
 <path class="c-ln" d="M726.48828125,120 L650,130"/>
 <text class="c-t c-m" x="740.0" y="56" text-anchor="end">8192</text>
-<text class="c-t c-s" x="20" y="170" text-anchor="start">số dưới cột: DETAIL_ID của slot 0, 4, 8…; dòng liền nhau từ byte 96 theo thứ tự khoá (page dựng bằng CREATE INDEX)</text>
+<text class="c-t c-s" x="20" y="170" text-anchor="start">số dưới cột: DETAIL_ID của slot 0, 4, 8…; dòng liền nhau từ byte 96 theo thứ tự key (page dựng bằng CREATE INDEX)</text>
 <rect class="c-box" x="20" y="186" width="172" height="36" rx="4"/>
 <text class="c-t c-m" x="30" y="209" text-anchor="start">m_pageId</text>
 <text class="c-t c-b" x="182" y="209" text-anchor="end">(1:97135)</text>
@@ -441,7 +441,7 @@ ROLLBACK;</code></pre><h3 id="page-that" data-extra>Trên dữ liệu thật: m�
 <text class="c-t c-b" x="728" y="253" text-anchor="end">0</text>
 <text class="c-t c-s" x="20" y="292" text-anchor="start">Slot[0] = 96, Slot[1] = 410, Slot[2] = 724 … mỗi dòng 314–318 B (TAG nvarchar ~220 B); 96 + Σ dòng + 172 + 50 = 8.192</text>
 </svg>
-<!--/svg--></div><figcaption>Page lá thật: 25 dòng ~315 byte, 172 byte trống, slot array 50 byte (demo 01p).</figcaption></figure><aside class="callout warn"><span class="tag">Hiểu lầm thường gặp</span><p>“Page đầy là hỏng” — không. Page lá của index vừa dựng đầy ~97 % là tốt cho đọc (ít page). Cái giá đến khi chèn vào giữa một page đầy: page split, tách đôi và để lại hai page nửa rỗng.</p></aside><h3 class="quiz-h">Tự kiểm tra</h3><div class="quiz"><details><summary>Vì sao không lưu dòng theo đúng thứ tự khoá trong vùng dữ liệu luôn cho đơn giản?</summary><p>Vì mỗi lần chèn vào giữa sẽ phải dời mọi byte phía sau. Slot array tách thứ tự logic (khoá) khỏi vị trí vật lý: chèn chỉ tốn 2 byte slot.</p></details><details><summary>Sau DELETE đã commit, m_freeCnt có tăng ngay không?</summary><p>Không ngay. Dòng thành ghost; demo 01g3 ngay sau commit vẫn m_ghostRecCnt 3. Ghost cleanup chạy nền mới trả chỗ (~5 s).</p></details><details><summary>Vì sao heap không “dồn số slot” sau khi xoá?</summary><p>Index non-clustered trên heap trỏ tới dòng bằng RID = (file:page:slot). Đánh lại số slot sẽ làm mọi RID trỏ sai.</p></details></div><h2 id="extent-iam" data-extra>Extent và IAM: page được cấp phát theo nhóm 8</h2><p>Page được cấp theo <b>extent</b> = 8 page liền nhau = 64 KB. Mỗi index có các trang <b>IAM</b> (Index Allocation Map) — một bitmap cho biết extent nào thuộc index đó. Tầng lá của <code>PK_TRANSACTION_COMPARE_DETAIL</code> có 25.713 page ≈ 3.214 extent. Đây là lý do scan có thể đọc trước (read-ahead) từng khối 64 KB, còn seek vẫn đi từng page theo cây. Phần này chỉ cần nhớ ngắn: page là đơn vị đọc, extent là đơn vị cấp phát.</p><figure><div class="canvas"><!--svg:assets/fig-extent.svg-->
+<!--/svg--></div><figcaption>Page lá thật: 25 dòng ~315 byte, 172 byte trống, slot array 50 byte (demo 01p).</figcaption></figure><aside class="callout warn"><span class="tag">Hiểu lầm thường gặp</span><p>“Page đầy là hỏng” — không. Page lá của index vừa dựng đầy ~97 % là tốt cho đọc (ít page). Cái giá đến khi chèn vào giữa một page đầy: page split, tách đôi và để lại hai page nửa rỗng.</p></aside><h3 class="quiz-h">Tự kiểm tra</h3><div class="quiz"><details><summary>Vì sao không lưu dòng theo đúng thứ tự key trong vùng dữ liệu luôn cho đơn giản?</summary><p>Vì mỗi lần chèn vào giữa sẽ phải dời mọi byte phía sau. Slot array tách thứ tự logic (key) khỏi vị trí vật lý: chèn chỉ tốn 2 byte slot.</p></details><details><summary>Sau DELETE đã commit, m_freeCnt có tăng ngay không?</summary><p>Không ngay. Dòng thành ghost; demo 01g3 ngay sau commit vẫn m_ghostRecCnt 3. Ghost cleanup chạy nền mới trả chỗ (~5 s).</p></details><details><summary>Vì sao heap không “dồn số slot” sau khi xoá?</summary><p>Index non-clustered trên heap trỏ tới dòng bằng RID = (file:page:slot). Đánh lại số slot sẽ làm mọi RID trỏ sai.</p></details></div><h2 id="extent-iam" data-extra>Extent và IAM: page được cấp phát theo nhóm 8</h2><p>Page được cấp theo <b>extent</b> = 8 page liền nhau = 64 KB. Mỗi index có các trang <b>IAM</b> (Index Allocation Map) — một bitmap cho biết extent nào thuộc index đó. Leaf level của <code>PK_TRANSACTION_COMPARE_DETAIL</code> có 25.713 page ≈ 3.214 extent. Đây là lý do scan có thể read-ahead từng khối 64 KB, còn seek vẫn đi từng page theo cây. Phần này chỉ cần nhớ ngắn: page là đơn vị đọc, extent là đơn vị cấp phát.</p><figure><div class="canvas"><!--svg:assets/fig-extent.svg-->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 220" role="img" aria-labelledby="fig-extent-t">
 <title id="fig-extent-t">Extent = 8 page liền nhau (64 KB); trang IAM ghi extent nào thuộc index nào</title>
 <style>
@@ -505,10 +505,10 @@ ROLLBACK;</code></pre><h3 id="page-that" data-extra>Trên dữ liệu thật: m�
 <text class="c-t c-m" x="552" y="64" text-anchor="start">IAM page: bitmap extent</text>
 <text class="c-t c-m" x="552" y="82" text-anchor="start">extent 0 ✓  extent 1 ✓  extent 2 ✗</text>
 <text class="c-t c-m" x="552" y="100" text-anchor="start">→ thuộc PK_TRANSACTION_…</text>
-<text class="c-t c-s" x="20" y="166" text-anchor="start">Tầng lá PK_TRANSACTION_COMPARE_DETAIL: 25.713 page ≈ 3.214 extent ≈ 201 MB.</text>
+<text class="c-t c-s" x="20" y="166" text-anchor="start">Leaf level PK_TRANSACTION_COMPARE_DETAIL: 25.713 page ≈ 3.214 extent ≈ 201 MB.</text>
 <text class="c-t c-s" x="20" y="184" text-anchor="start">Scan theo thứ tự cấp phát đọc từng extent 64 KB (read-ahead); seek thì vẫn đi theo B-tree từng page.</text>
 </svg>
-<!--/svg--></div><figcaption>Extent = 8 page; IAM ghi extent nào thuộc index nào.</figcaption></figure><h3 class="quiz-h">Tự kiểm tra</h3><div class="quiz"><details><summary>Một index 25.713 page chiếm khoảng bao nhiêu MB?</summary><p>25.713 × 8 KB ≈ 201 MB (≈ 3.214 extent).</p></details><details><summary>IAM có giúp seek nhanh hơn không?</summary><p>Không. IAM dùng khi cấp phát và khi quét theo thứ tự cấp phát; seek đi theo con trỏ trong page chỉ mục của B-tree.</p></details></div><h2 id="b-tree">B-tree: xếp các page thành cây</h2><p>Index là các page sắp thành <b>B-tree</b> (cây cân bằng; SQL Server dùng biến thể B+ tree). <b>Tầng lá</b> (leaf) là chuỗi page nối Prev/Next theo thứ tự khoá. <b>Tầng trên</b> (trung gian, gốc) là page chỉ mục: mỗi mục = khoá đầu tiên của một page con + số page con. Cây của khoá chính bảng chi tiết đối soát đo bằng <code>sys.dm_db_index_physical_stats</code>: 1 page gốc (root, 55 mục), 55 page trung gian, 25.713 page lá — <code>index_depth</code> = 3.</p><figure><div class="canvas"><!--svg:assets/fig-btree.svg-->
+<!--/svg--></div><figcaption>Extent = 8 page; IAM ghi extent nào thuộc index nào.</figcaption></figure><h3 class="quiz-h">Tự kiểm tra</h3><div class="quiz"><details><summary>Một index 25.713 page chiếm khoảng bao nhiêu MB?</summary><p>25.713 × 8 KB ≈ 201 MB (≈ 3.214 extent).</p></details><details><summary>IAM có giúp seek nhanh hơn không?</summary><p>Không. IAM dùng khi cấp phát và khi scan theo thứ tự cấp phát; seek đi theo pointer trong index page của B-tree.</p></details></div><h2 id="b-tree">B-tree: xếp các page thành cây</h2><p>Index là các page sắp thành <b>B-tree</b> (cây cân bằng; SQL Server dùng biến thể B+ tree). <b>Leaf level</b> (leaf) là chuỗi page nối Prev/Next theo thứ tự key. <b>Tầng trên</b> (trung gian, gốc) là index page: mỗi mục = key đầu tiên của một page con + số page con. Cây của primary key bảng chi tiết đối soát đo bằng <code>sys.dm_db_index_physical_stats</code>: 1 page gốc (root, 55 mục), 55 page trung gian, 25.713 page lá — <code>index_depth</code> = 3.</p><figure><div class="canvas"><!--svg:assets/fig-btree.svg-->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" role="img" aria-labelledby="fig-btree-t">
 <title id="fig-btree-t">B-tree thật của PK_TRANSACTION_COMPARE_DETAIL: 1 root, 55 page trung gian, 25713 page lá; tìm DETAIL_ID 1000 đọc 3 page</title>
 <style>
@@ -540,10 +540,10 @@ ROLLBACK;</code></pre><h3 id="page-that" data-extra>Trên dữ liệu thật: m�
 <marker id="fig-btree-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
 </defs>
 <rect class="c-bg" width="760" height="420" rx="8"/>
-<text class="c-t c-b" x="16" y="24" text-anchor="start">PK_TRANSACTION_COMPARE_DETAIL (clustered, khoá DETAIL_ID): cây 3 tầng thật, tìm DETAIL_ID = 1000</text>
+<text class="c-t c-b" x="16" y="24" text-anchor="start">PK_TRANSACTION_COMPARE_DETAIL (clustered, key DETAIL_ID): cây 3 tầng thật, tìm DETAIL_ID = 1000</text>
 <rect class="c-ok" x="230" y="44" width="300" height="58" rx="6"/>
 <text class="c-t c-b" x="380" y="64" text-anchor="middle">root · page 97098 · tầng 2</text>
-<text class="c-t c-m" x="380" y="82" text-anchor="middle">55 mục (khoá đầu + page con), trống 7.161 B</text>
+<text class="c-t c-m" x="380" y="82" text-anchor="middle">55 mục (key đầu + page con), trống 7.161 B</text>
 <text class="c-t c-s c-tok" x="380" y="97" text-anchor="middle">1000 → mục đầu tiên</text>
 <rect class="c-ok" x="40" y="140" width="150" height="50" rx="6"/>
 <text class="c-t c-b" x="115" y="160" text-anchor="middle">page trung gian #1</text>
@@ -591,14 +591,14 @@ ROLLBACK;</code></pre><h3 id="page-that" data-extra>Trên dữ liệu thật: m�
 <path class="c-ln" d="M372,300 L380,300" marker-end="url(#fig-btree-faint)"/>
 <path class="c-ln" d="M492,300 L500,300" marker-end="url(#fig-btree-faint)"/>
 <path class="c-ln" d="M612,300 L620,300" marker-end="url(#fig-btree-faint)"/>
-<text class="c-t c-s" x="380" y="330" text-anchor="middle">tầng lá: Prev/Next nối các page theo thứ tự khoá — scan và seek dải đi dọc hàng này</text>
+<text class="c-t c-s" x="380" y="330" text-anchor="middle">leaf level: Prev/Next nối các page theo thứ tự key — scan và range seek đi dọc hàng này</text>
 <rect class="c-box" x="20" y="346" width="720" height="60" rx="6"/>
 <text class="c-t c-s" x="32" y="366" text-anchor="start">Seek DETAIL_ID = 1000: root → 1 page trung gian → page lá = 3 logical reads (01e). 620.004 dòng, 25.713 page lá,</text>
 <text class="c-t c-s" x="32" y="384" text-anchor="start">index_depth = 3. Bảng NAPAS 2.963.123 dòng cũng chỉ sâu 3 tầng (193 page trung gian).</text>
 </svg>
 <!--/svg--></div><figcaption>B-tree thật của PK_TRANSACTION_COMPARE_DETAIL (demo 01b–01e): tìm DETAIL_ID 1000 đi root → tầng 1 → page lá = 3 page.</figcaption></figure><figure><div class="canvas"><!--svg:assets/fig-btree-capacity.svg-->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" role="img" aria-labelledby="fig-btree-capacity-t">
-<title id="fig-btree-capacity-t">Một mục trên tầng trung gian chỉ 15 byte nên mỗi page chỉ mục trỏ được ~476 page con; 3 tầng đủ cho hàng triệu dòng</title>
+<title id="fig-btree-capacity-t">Một mục trên intermediate level chỉ 15 byte nên mỗi index page trỏ được ~476 page con; 3 tầng đủ cho hàng triệu dòng</title>
 <style>
 .c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
 .c-b{font-weight:600;font-size:13px}
@@ -628,9 +628,9 @@ ROLLBACK;</code></pre><h3 id="page-that" data-extra>Trên dữ liệu thật: m�
 <marker id="fig-btree-capacity-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
 </defs>
 <rect class="c-bg" width="760" height="300" rx="8"/>
-<text class="c-t c-b" x="16" y="24" text-anchor="start">Vì sao cây chỉ sâu 3 tầng: fan-out của page chỉ mục</text>
+<text class="c-t c-b" x="16" y="24" text-anchor="start">Vì sao cây chỉ sâu 3 tầng: fan-out của index page</text>
 <rect class="c-box" x="20" y="44" width="340" height="110" rx="6"/>
-<text class="c-t c-s" x="32" y="64" text-anchor="start">mục tầng trung gian = khoá BIGINT 8 B + page id 6 B</text>
+<text class="c-t c-s" x="32" y="64" text-anchor="start">mục intermediate level = key BIGINT 8 B + page id 6 B</text>
 <text class="c-t c-s" x="32" y="86" text-anchor="start">+ 1 B header = 15 B (đo: avg_record_size 15,0)</text>
 <text class="c-t c-s" x="32" y="108" text-anchor="start">8.096 B dữ liệu / (15 + 2 B slot) ≈ 476 mục / page</text>
 <text class="c-t c-s" x="32" y="130" text-anchor="start">đo được: 25.713 lá / 55 page = 468 mục / page</text>
@@ -647,9 +647,9 @@ ROLLBACK;</code></pre><h3 id="page-that" data-extra>Trên dữ liệu thật: m�
 <rect class="c-box" x="510" y="170" width="230" height="70" rx="6"/>
 <text class="c-t c-b" x="625" y="194" text-anchor="middle">4 tầng</text>
 <text class="c-t c-m" x="625" y="216" text-anchor="middle">≈ 2.600.534.380 dòng</text>
-<text class="c-t c-s" x="20" y="270" text-anchor="start">→ 620.004 dòng (và cả 2.963.123 dòng NAPAS) nằm gọn trong 3 tầng: mọi seek theo khoá = 3 logical reads.</text>
+<text class="c-t c-s" x="20" y="270" text-anchor="start">→ 620.004 dòng (và cả 2.963.123 dòng NAPAS) nằm gọn trong 3 tầng: mọi seek theo key = 3 logical reads.</text>
 </svg>
-<!--/svg--></div><figcaption>Vì sao cây nông: một mục tầng trên chỉ ~15 byte nên mỗi page chỉ mục trỏ được hàng trăm page con.</figcaption></figure><div class="demo"><p class="step">Mục tiêu</p><p>Thấy số page phải đọc khi tìm một khoá bằng đúng độ sâu của cây.</p><section class="variant" id="v-01e"><h4 class="v-t"><code>01e</code> · seek theo PK DETAIL_ID = 1000: 3 page</h4><pre><code class="language-sql">SELECT DETAIL_ID, COMPARE_ID, RECONCILIATION_STATUS
+<!--/svg--></div><figcaption>Vì sao cây nông: một mục tầng trên chỉ ~15 byte nên mỗi index page trỏ được hàng trăm page con.</figcaption></figure><div class="demo"><p class="step">Mục tiêu</p><p>Thấy số page phải đọc khi tìm một key bằng đúng độ sâu của cây.</p><section class="variant" id="v-01e"><h4 class="v-t"><code>01e</code> · seek theo PK DETAIL_ID = 1000: 3 page</h4><pre><code class="language-sql">SELECT DETAIL_ID, COMPARE_ID, RECONCILIATION_STATUS
 FROM recon.TRANSACTION_COMPARE_DETAIL
 WHERE DETAIL_ID = 1000;</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-01e.svg-->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 228 114" width="228" height="114" role="img" aria-label="Execution plan 01e" class="plan-svg">
@@ -683,7 +683,7 @@ WHERE DETAIL_ID = 1000;</code></pre><figure class="v-plan"><div class="canvas"><
 <text class="pv-t pv-mono" x="24" y="96">seek: DETAIL_ID=@1</text>
 </g>
 </svg>
-<!--/svg--></div><figcaption>Actual plan 01e — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 3 · CPU 0 ms · elapsed 0 ms · cost 0,0033 · Clustered Index Seek: ước 1 / thực 1 dòng</p><p class="v-note">Root có 55 mục → tìm nhị phân → page trung gian → page lá (1:97135) → slot 8. Mỗi tầng một page: 3 logical reads.</p></section><p class="step">Bài học</p><p>Chi phí seek tăng theo độ sâu cây (log của số dòng), không theo số dòng. Bảng NAPAS 2.963.123 dòng cũng chỉ 3 tầng.</p></div><h3 class="quiz-h">Tự kiểm tra</h3><div class="quiz"><details><summary>Thêm 10 triệu dòng vào bảng chi tiết thì seek theo DETAIL_ID đọc bao nhiêu page?</summary><p>Có thể vẫn 3, tối đa 4: 3 tầng phủ được ~5 triệu dòng với fan-out ~476; vượt quá mới thêm tầng.</p></details><details><summary>Tầng trên của cây chứa gì, có chứa ORG_TRANS_AMOUNT không?</summary><p>Chỉ khoá (DETAIL_ID) và số page con. Cột dữ liệu chỉ nằm ở tầng lá của clustered index.</p></details></div><h2 id="clustered-seek-scan">Clustered index: cây chính là bảng — seek và scan</h2><p><code>PRIMARY KEY</code> mặc định tạo <b>clustered index</b>: tầng lá của nó <b>là</b> dòng dữ liệu đầy đủ, sắp theo khoá. Mỗi bảng chỉ có một clustered index vì dữ liệu chỉ xếp được theo một thứ tự. Có hai cách đọc cây: <b>seek</b> (đi từ gốc xuống đúng page lá, rồi có thể đi tiếp dọc tầng lá cho một dải) và <b>scan</b> (đọc lần lượt mọi page lá).</p><figure><div class="canvas"><!--svg:assets/fig-seek-scan.svg-->
+<!--/svg--></div><figcaption>Actual plan 01e — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 3 · CPU 0 ms · elapsed 0 ms · cost 0,0033 · Clustered Index Seek: ước 1 / thực 1 dòng</p><p class="v-note">Root có 55 mục → tìm nhị phân → page trung gian → page lá (1:97135) → slot 8. Mỗi tầng một page: 3 logical reads.</p></section><p class="step">Bài học</p><p>Chi phí seek tăng theo độ sâu cây (log của số dòng), không theo số dòng. Bảng NAPAS 2.963.123 dòng cũng chỉ 3 tầng.</p></div><h3 class="quiz-h">Tự kiểm tra</h3><div class="quiz"><details><summary>Thêm 10 triệu dòng vào bảng chi tiết thì seek theo DETAIL_ID đọc bao nhiêu page?</summary><p>Có thể vẫn 3, tối đa 4: 3 tầng phủ được ~5 triệu dòng với fan-out ~476; vượt quá mới thêm tầng.</p></details><details><summary>Tầng trên của cây chứa gì, có chứa ORG_TRANS_AMOUNT không?</summary><p>Chỉ key (DETAIL_ID) và số page con. Cột dữ liệu chỉ nằm ở leaf level của clustered index.</p></details></div><h2 id="clustered-seek-scan">Clustered index: cây chính là bảng — seek và scan</h2><p><code>PRIMARY KEY</code> mặc định tạo <b>clustered index</b>: leaf level của nó <b>là</b> dòng dữ liệu đầy đủ, sắp theo key. Mỗi bảng chỉ có một clustered index vì dữ liệu chỉ xếp được theo một thứ tự. Có hai cách đọc cây: <b>seek</b> (đi từ gốc xuống đúng page lá, rồi có thể đi tiếp dọc leaf level cho một range) và <b>scan</b> (đọc lần lượt mọi page lá).</p><figure><div class="canvas"><!--svg:assets/fig-seek-scan.svg-->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 250" role="img" aria-labelledby="fig-seek-scan-t">
 <title id="fig-seek-scan-t">Seek đi từ root xuống một page lá; scan đọc lần lượt mọi page lá</title>
 <style>
@@ -746,9 +746,9 @@ WHERE DETAIL_ID = 1000;</code></pre><figure class="v-plan"><div class="canvas"><
 <path class="c-lcomp" d="M404,165 L726,165" marker-end="url(#fig-seek-scan-comp)"/>
 <text class="c-t c-s" x="565" y="104" text-anchor="middle">đọc mọi page lá theo chuỗi Next</text>
 <text class="c-t c-s" x="565" y="196" text-anchor="middle">lọc ORG_TRANS_DATE (chưa có index) → 25.770 reads</text>
-<text class="c-t c-s" x="565" y="214" text-anchor="middle">(bản song song 02b: 27.029 reads, 16 luồng)</text>
+<text class="c-t c-s" x="565" y="214" text-anchor="middle">(bản parallel 02b: 27.029 reads, 16 thread)</text>
 </svg>
-<!--/svg--></div><figcaption>Seek đi theo cây; scan đọc mọi page lá. Số đo trên bảng chi tiết đối soát.</figcaption></figure><div class="demo"><p class="step">Mục tiêu</p><p>So seek một khoá, seek một dải, scan cả bảng và scan dừng sớm.</p><div class="pair pair-stack"><section class="variant" id="v-02a"><h4 class="v-t"><code>02a</code> · WHERE DETAIL_ID = 1000</h4><pre><code class="language-sql">SELECT DETAIL_ID, COMPARE_ID, RECONCILIATION_STATUS, ORG_TRANS_AMOUNT
+<!--/svg--></div><figcaption>Seek đi theo cây; scan đọc mọi page lá. Số đo trên bảng chi tiết đối soát.</figcaption></figure><div class="demo"><p class="step">Mục tiêu</p><p>So seek một key, seek một range, scan cả bảng và scan dừng sớm.</p><div class="pair pair-stack"><section class="variant" id="v-02a"><h4 class="v-t"><code>02a</code> · WHERE DETAIL_ID = 1000</h4><pre><code class="language-sql">SELECT DETAIL_ID, COMPARE_ID, RECONCILIATION_STATUS, ORG_TRANS_AMOUNT
 FROM recon.TRANSACTION_COMPARE_DETAIL
 WHERE DETAIL_ID = 1000;</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-02a.svg-->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 228 114" width="228" height="114" role="img" aria-label="Execution plan 02a" class="plan-svg">
@@ -807,7 +807,7 @@ WHERE ORG_TRANS_DATE &gt;= &#x27;2026-07-13&#x27;
 </style>
 <rect class="pv-bg" x="0" y="0" width="1460" height="150" rx="8"/>
 <text class="pv-t pv-warn" x="16" y="20">gợi ý missing index (impact 97,0 %)</text>
-<text class="pv-t pv-warn" x="16" y="35">song song DOP 16</text>
+<text class="pv-t pv-warn" x="16" y="35">parallel DOP 16</text>
 <path class="pv-ln" stroke-width="1.9" d="M324,78 H232.94618449501357 V78 H219.0"/>
 <path class="pv-arrow" d="M213,78 L221.0,73.0 L221.0,83.0 z"/>
 <text class="pv-t pv-mono" x="237.9" y="73.1">1 dòng</text>
@@ -864,7 +864,7 @@ WHERE ORG_TRANS_DATE &gt;= &#x27;2026-07-13&#x27;
 <text class="pv-t pv-mono" x="1256" y="132">chạy 16 lần</text>
 </g>
 </svg>
-<!--/svg--></div><figcaption>Actual plan 02b — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 27.029 · CPU 115 ms · elapsed 20 ms · cost 19,2314 · Clustered Index Scan: ước 5.013 / thực 10.000 dòng</p><p class="v-note">Không có index trên ORG_TRANS_DATE → đọc mọi page lá, 27.029 reads; cost vượt ngưỡng song song nên chia 16 luồng (Parallelism).</p></section></div><p class="step">So sánh 02a ↔ 02b</p><!--metrics:02a,02b--><div class="table-wrap"><table class="metrics"><thead><tr><th>Demo</th><th>Toán tử chính (từ gốc plan)</th><th>Logical reads</th><th>CPU ms</th><th>Elapsed ms</th><th>Dòng ước / thực</th><th>Cost ước tính</th></tr></thead><tbody><tr><td><code>02a</code></td><td>Clustered Index Seek</td><td class="num">COMPARE_DETAIL 3</td><td class="num">0</td><td class="num">0</td><td class="num">1 / 1</td><td class="num">0,0033</td></tr><tr><td><code>02b</code></td><td>Stream Aggregate · Parallelism · Clustered Index Scan</td><td class="num">COMPARE_DETAIL 27.029</td><td class="num">115</td><td class="num">20</td><td class="num">5.013 / 10.000</td><td class="num">19,2314</td></tr></tbody></table></div><!--/metrics--><section class="variant" id="v-02c"><h4 class="v-t"><code>02c</code> · DETAIL_ID BETWEEN 1 AND 100000</h4><pre><code class="language-sql">SELECT COUNT(*) AS n, SUM(ORG_TRANS_AMOUNT) AS amount
+<!--/svg--></div><figcaption>Actual plan 02b — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 27.029 · CPU 115 ms · elapsed 20 ms · cost 19,2314 · Clustered Index Scan: ước 5.013 / thực 10.000 dòng</p><p class="v-note">Không có index trên ORG_TRANS_DATE → đọc mọi page lá, 27.029 reads; cost vượt cost threshold for parallelism nên chia 16 thread (Parallelism).</p></section></div><p class="step">So sánh 02a ↔ 02b</p><!--metrics:02a,02b--><div class="table-wrap"><table class="metrics"><thead><tr><th>Demo</th><th>Toán tử chính (từ gốc plan)</th><th>Logical reads</th><th>CPU ms</th><th>Elapsed ms</th><th>Dòng ước / thực</th><th>Cost ước tính</th></tr></thead><tbody><tr><td><code>02a</code></td><td>Clustered Index Seek</td><td class="num">COMPARE_DETAIL 3</td><td class="num">0</td><td class="num">0</td><td class="num">1 / 1</td><td class="num">0,0033</td></tr><tr><td><code>02b</code></td><td>Stream Aggregate · Parallelism · Clustered Index Scan</td><td class="num">COMPARE_DETAIL 27.029</td><td class="num">115</td><td class="num">20</td><td class="num">5.013 / 10.000</td><td class="num">19,2314</td></tr></tbody></table></div><!--/metrics--><section class="variant" id="v-02c"><h4 class="v-t"><code>02c</code> · DETAIL_ID BETWEEN 1 AND 100000</h4><pre><code class="language-sql">SELECT COUNT(*) AS n, SUM(ORG_TRANS_AMOUNT) AS amount
 FROM recon.TRANSACTION_COMPARE_DETAIL
 WHERE DETAIL_ID BETWEEN 1 AND 100000;</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-02c.svg-->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 844 114" width="844" height="114" role="img" aria-label="Execution plan 02c" class="plan-svg">
@@ -920,7 +920,7 @@ WHERE DETAIL_ID BETWEEN 1 AND 100000;</code></pre><figure class="v-plan"><div cl
 <text class="pv-t pv-mono" x="640" y="96">seek: DETAIL_ID≥1 AND DETA…</text>
 </g>
 </svg>
-<!--/svg--></div><figcaption>Actual plan 02c — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 4.158 · CPU 19 ms · elapsed 48 ms · cost 3,2444 · Clustered Index Seek: ước 99.986 / thực 99.986 dòng</p><p class="v-note">Dải DETAIL_ID trùng thứ tự cây: seek tới 1 rồi đi dọc tầng lá — vẫn là “Seek” nhưng đọc 4.158 page cho ~100.000 dòng.</p></section><section class="variant" id="v-02d"><h4 class="v-t"><code>02d</code> · TOP 50 không ORDER BY</h4><pre><code class="language-sql">SELECT TOP 50 DETAIL_ID, RECONCILIATION_STATUS
+<!--/svg--></div><figcaption>Actual plan 02c — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 4.158 · CPU 19 ms · elapsed 48 ms · cost 3,2444 · Clustered Index Seek: ước 99.986 / thực 99.986 dòng</p><p class="v-note">Range DETAIL_ID trùng thứ tự cây: seek tới 1 rồi đi dọc leaf level — vẫn là “Seek” nhưng đọc 4.158 page cho ~100.000 dòng.</p></section><section class="variant" id="v-02d"><h4 class="v-t"><code>02d</code> · TOP 50 không ORDER BY</h4><pre><code class="language-sql">SELECT TOP 50 DETAIL_ID, RECONCILIATION_STATUS
 FROM recon.TRANSACTION_COMPARE_DETAIL;</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-02d.svg-->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 536 114" width="536" height="114" role="img" aria-label="Execution plan 02d" class="plan-svg">
 <style>
@@ -963,7 +963,7 @@ FROM recon.TRANSACTION_COMPARE_DETAIL;</code></pre><figure class="v-plan"><div c
 <text class="pv-t pv-sm" x="332" y="82">thực 50 / ước 50 dòng</text>
 </g>
 </svg>
-<!--/svg--></div><figcaption>Actual plan 02d — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 3 · CPU 1 ms · elapsed 1 ms · cost 0,0036 · Index Scan: ước 50 / thực 50 dòng</p><p class="v-note">TOP 50 dừng sớm: scan chỉ 3 page; optimizer chọn index hẹp nhất (IX_COMPARE_STATUS_PAGE) để quét.</p></section><p class="step">Bài học</p><p>“Scan” không đồng nghĩa với chậm, “Seek” không đồng nghĩa với nhanh: nhìn số page thật sự đọc.</p></div><aside class="callout warn"><span class="tag">Hiểu lầm thường gặp</span><p>“Bảng có clustered index thì dữ liệu nằm liên tục trên đĩa theo khoá.” — Thứ tự là thứ tự <b>logic</b> qua Prev/Next; page vật lý có thể rải rác (phân mảnh). Seek/scan vẫn đúng thứ tự khoá.</p></aside><h3 class="quiz-h">Tự kiểm tra</h3><div class="quiz"><details><summary>Một query lọc DETAIL_ID BETWEEN 1 AND 100000 hiện “Clustered Index Seek”. Có nghĩa nó rẻ không?</summary><p>Không nhất thiết: 02c đọc 4.158 page — seek tới đầu dải rồi đọc dọc tầng lá.</p></details><details><summary>Vì sao 02d chọn IX_COMPARE_STATUS_PAGE thay vì clustered?</summary><p>Cần DETAIL_ID và RECONCILIATION_STATUS; index đó chứa cả hai và có dòng 46 byte thay vì ~324 byte — ít page hơn cho cùng 50 dòng.</p></details></div><h2 id="non-clustered-key-lookup">Non-clustered index và Key Lookup</h2><p><b>Non-clustered index</b> là một B-tree riêng: tầng lá chứa cột khoá của index + <b>khoá clustered</b> (ở đây là <code>DETAIL_ID</code>) làm con trỏ về bảng. Index thật <code>IX_CMP_DETAIL_ORG_FT (ORG_FT)</code> phục vụ ô tìm kiếm mã giao dịch. Cần cột không có trong index thì phải quay về clustered index bằng <b>Key Lookup</b> — một lần seek nữa cho <i>từng</i> dòng.</p><figure><div class="canvas"><!--svg:assets/fig-nc-lookup.svg-->
+<!--/svg--></div><figcaption>Actual plan 02d — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 3 · CPU 1 ms · elapsed 1 ms · cost 0,0036 · Index Scan: ước 50 / thực 50 dòng</p><p class="v-note">TOP 50 dừng sớm: scan chỉ 3 page; optimizer chọn index hẹp nhất (IX_COMPARE_STATUS_PAGE) để scan.</p></section><p class="step">Bài học</p><p>“Scan” không đồng nghĩa với chậm, “Seek” không đồng nghĩa với nhanh: nhìn số page thật sự đọc.</p></div><aside class="callout warn"><span class="tag">Hiểu lầm thường gặp</span><p>“Bảng có clustered index thì dữ liệu nằm liên tục trên đĩa theo key.” — Thứ tự là thứ tự <b>logic</b> qua Prev/Next; page vật lý có thể rải rác (fragmentation). Seek/scan vẫn đúng thứ tự key.</p></aside><h3 class="quiz-h">Tự kiểm tra</h3><div class="quiz"><details><summary>Một query lọc DETAIL_ID BETWEEN 1 AND 100000 hiện “Clustered Index Seek”. Có nghĩa nó rẻ không?</summary><p>Không nhất thiết: 02c đọc 4.158 page — seek tới đầu range rồi đọc dọc leaf level.</p></details><details><summary>Vì sao 02d chọn IX_COMPARE_STATUS_PAGE thay vì clustered?</summary><p>Cần DETAIL_ID và RECONCILIATION_STATUS; index đó chứa cả hai và có dòng 46 byte thay vì ~324 byte — ít page hơn cho cùng 50 dòng.</p></details></div><h2 id="non-clustered-key-lookup">Non-clustered index và Key Lookup</h2><p><b>Non-clustered index</b> là một B-tree riêng: leaf level chứa key column của index + <b>clustered key</b> (ở đây là <code>DETAIL_ID</code>) làm pointer về bảng. Index thật <code>IX_CMP_DETAIL_ORG_FT (ORG_FT)</code> phục vụ ô tìm kiếm mã giao dịch. Cần cột không có trong index thì phải quay về clustered index bằng <b>Key Lookup</b> — một lần seek nữa cho <i>từng</i> dòng.</p><figure><div class="canvas"><!--svg:assets/fig-nc-lookup.svg-->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 360" role="img" aria-labelledby="fig-nc-lookup-t">
 <title id="fig-nc-lookup-t">Non-clustered index IX_CMP_DETAIL_ORG_FT chứa ORG_FT và DETAIL_ID; cột khác phải Key Lookup xuống clustered index</title>
 <style>
@@ -997,7 +997,7 @@ FROM recon.TRANSACTION_COMPARE_DETAIL;</code></pre><figure class="v-plan"><div c
 <rect class="c-bg" width="760" height="360" rx="8"/>
 <text class="c-t c-b" x="16" y="24" text-anchor="start">IX_CMP_DETAIL_ORG_FT (ORG_FT): tìm theo mã FT rồi quay về bảng lấy cột còn thiếu</text>
 <rect class="c-box" x="20" y="44" width="330" height="230" rx="6"/>
-<text class="c-t c-b" x="185" y="64" text-anchor="middle">non-clustered: tầng lá sắp theo ORG_FT</text>
+<text class="c-t c-b" x="185" y="64" text-anchor="middle">non-clustered: leaf level sắp theo ORG_FT</text>
 <rect class="c-box" x="36" y="78" width="298" height="28" rx="3"/>
 <text class="c-t c-m" x="46" y="97" text-anchor="start">FT26…***01</text>
 <text class="c-t c-m" x="324" y="97" text-anchor="end">DETAIL_ID …</text>
@@ -1013,7 +1013,7 @@ FROM recon.TRANSACTION_COMPARE_DETAIL;</code></pre><figure class="v-plan"><div c
 <rect class="c-box" x="36" y="214" width="298" height="28" rx="3"/>
 <text class="c-t c-m" x="46" y="233" text-anchor="start">FT26…***19</text>
 <text class="c-t c-m" x="324" y="233" text-anchor="end">DETAIL_ID …</text>
-<text class="c-t c-s" x="185" y="262" text-anchor="middle">khoá + DETAIL_ID (khoá clustered = con trỏ)</text>
+<text class="c-t c-s" x="185" y="262" text-anchor="middle">key + DETAIL_ID (clustered key = pointer)</text>
 <rect class="c-box" x="410" y="44" width="330" height="230" rx="6"/>
 <text class="c-t c-b" x="575" y="64" text-anchor="middle">clustered PK_TRANSACTION_COMPARE_DETAIL</text>
 <rect class="c-box" x="500" y="80" width="150" height="26" rx="3"/>
@@ -1122,7 +1122,7 @@ WHERE ORG_FT = @ft;</code></pre><figure class="v-plan"><div class="canvas"><!--s
 <text class="pv-t pv-mono" x="24" y="96">seek: ORG_FT=@ft</text>
 </g>
 </svg>
-<!--/svg--></div><figcaption>Actual plan 03c — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 3 · CPU 0 ms · elapsed 0 ms · cost 0,0033 · Index Seek: ước 1 / thực 1 dòng</p><p class="v-note">Chỉ cần DETAIL_ID — tầng lá non-clustered luôn chứa khoá clustered — nên dừng ở index: 3 reads.</p></section></div><p class="step">So sánh 03a ↔ 03c</p><!--metrics:03a,03c--><div class="table-wrap"><table class="metrics"><thead><tr><th>Demo</th><th>Toán tử chính (từ gốc plan)</th><th>Logical reads</th><th>CPU ms</th><th>Elapsed ms</th><th>Dòng ước / thực</th><th>Cost ước tính</th></tr></thead><tbody><tr><td><code>03a</code></td><td>Nested Loops · Index Seek · Key Lookup</td><td class="num">COMPARE_DETAIL 6</td><td class="num">1</td><td class="num">5</td><td class="num">1 / 1</td><td class="num">0,0066</td></tr><tr><td><code>03c</code></td><td>Index Seek</td><td class="num">COMPARE_DETAIL 3</td><td class="num">0</td><td class="num">0</td><td class="num">1 / 1</td><td class="num">0,0033</td></tr></tbody></table></div><!--/metrics--><section class="variant" id="v-03b"><h4 class="v-t"><code>03b</code> · COUNT(*) … ORG_FT = @ft</h4><pre><code class="language-sql">SELECT COUNT(*)
+<!--/svg--></div><figcaption>Actual plan 03c — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 3 · CPU 0 ms · elapsed 0 ms · cost 0,0033 · Index Seek: ước 1 / thực 1 dòng</p><p class="v-note">Chỉ cần DETAIL_ID — leaf level non-clustered luôn chứa clustered key — nên dừng ở index: 3 reads.</p></section></div><p class="step">So sánh 03a ↔ 03c</p><!--metrics:03a,03c--><div class="table-wrap"><table class="metrics"><thead><tr><th>Demo</th><th>Toán tử chính (từ gốc plan)</th><th>Logical reads</th><th>CPU ms</th><th>Elapsed ms</th><th>Dòng ước / thực</th><th>Cost ước tính</th></tr></thead><tbody><tr><td><code>03a</code></td><td>Nested Loops · Index Seek · Key Lookup</td><td class="num">COMPARE_DETAIL 6</td><td class="num">1</td><td class="num">5</td><td class="num">1 / 1</td><td class="num">0,0066</td></tr><tr><td><code>03c</code></td><td>Index Seek</td><td class="num">COMPARE_DETAIL 3</td><td class="num">0</td><td class="num">0</td><td class="num">1 / 1</td><td class="num">0,0033</td></tr></tbody></table></div><!--/metrics--><section class="variant" id="v-03b"><h4 class="v-t"><code>03b</code> · COUNT(*) … ORG_FT = @ft</h4><pre><code class="language-sql">SELECT COUNT(*)
 FROM recon.TRANSACTION_COMPARE_DETAIL
 WHERE ORG_FT = @ft;</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-03b.svg-->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 844 114" width="844" height="114" role="img" aria-label="Execution plan 03b" class="plan-svg">
@@ -1178,7 +1178,7 @@ WHERE ORG_FT = @ft;</code></pre><figure class="v-plan"><div class="canvas"><!--s
 <text class="pv-t pv-mono" x="640" y="96">seek: ORG_FT=@ft</text>
 </g>
 </svg>
-<!--/svg--></div><figcaption>Actual plan 03b — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 3 · CPU 0 ms · elapsed 0 ms · cost 0,0033 · Index Seek: ước 1 / thực 1 dòng</p><p class="v-note">COUNT(*) không cần cột nào ngoài khoá: Index Seek, 3 reads.</p></section><section class="variant" id="v-03d"><h4 class="v-t"><code>03d</code> · DETAIL_ID, ORG_TRANS_AMOUNT … ORG_FT = @ft</h4><pre><code class="language-sql">SELECT @a = DETAIL_ID, @b = ORG_TRANS_AMOUNT
+<!--/svg--></div><figcaption>Actual plan 03b — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 3 · CPU 0 ms · elapsed 0 ms · cost 0,0033 · Index Seek: ước 1 / thực 1 dòng</p><p class="v-note">COUNT(*) không cần cột nào ngoài key: Index Seek, 3 reads.</p></section><section class="variant" id="v-03d"><h4 class="v-t"><code>03d</code> · DETAIL_ID, ORG_TRANS_AMOUNT … ORG_FT = @ft</h4><pre><code class="language-sql">SELECT @a = DETAIL_ID, @b = ORG_TRANS_AMOUNT
 FROM recon.TRANSACTION_COMPARE_DETAIL
 WHERE ORG_FT = @ft;</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-03d.svg-->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 536 228" width="536" height="228" role="img" aria-label="Execution plan 03d" class="plan-svg">
@@ -1235,7 +1235,7 @@ WHERE ORG_FT = @ft;</code></pre><figure class="v-plan"><div class="canvas"><!--s
 <text class="pv-t pv-sm" x="332" y="196">thực 1 / ước 1 dòng</text>
 </g>
 </svg>
-<!--/svg--></div><figcaption>Actual plan 03d — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 6 · CPU 0 ms · elapsed 0 ms · cost 0,0066 · Index Seek: ước 1 / thực 1 dòng</p><p class="v-note">Chỉ thêm một cột ngoài index là đủ kéo Key Lookup vào: 6 reads.</p></section><p class="step">Bài học</p><p>Mỗi dòng cần cột ngoài index = 1 lần seek clustered. Với 1 dòng không đáng kể; với hàng nghìn dòng thì chính lookup là chi phí.</p></div><h3 id="tipping-point" data-extra>Tipping point: khi nào optimizer bỏ index</h3><p>Lấy dải <code>ORG_FT BETWEEN @lo AND @hi</code> sao cho trả về N dòng, cần <code>ORG_TRANS_AMOUNT</code> (phải lookup). Mỗi N đo ba cách: optimizer tự chọn, ép seek + lookup, ép clustered scan. Seek + lookup tốn ~3 page/dòng (100 dòng → 304 reads), scan luôn 25.770 reads. Optimizer giữ seek tới 6.500 dòng và đổi sang scan từ 7.000 dòng (≈1,1 % của 620.004) — khớp với điểm cắt của hai đường đo (8.000 dòng: seek 24.549 vs scan 25.770).</p><figure><div class="canvas"><!--svg:assets/chart-tipping.svg-->
+<!--/svg--></div><figcaption>Actual plan 03d — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 6 · CPU 0 ms · elapsed 0 ms · cost 0,0066 · Index Seek: ước 1 / thực 1 dòng</p><p class="v-note">Chỉ thêm một cột ngoài index là đủ kéo Key Lookup vào: 6 reads.</p></section><p class="step">Bài học</p><p>Mỗi dòng cần cột ngoài index = 1 lần seek clustered. Với 1 dòng không đáng kể; với hàng nghìn dòng thì chính lookup là chi phí.</p></div><h3 id="tipping-point" data-extra>Tipping point: khi nào optimizer bỏ index</h3><p>Lấy range <code>ORG_FT BETWEEN @lo AND @hi</code> sao cho trả về N dòng, cần <code>ORG_TRANS_AMOUNT</code> (phải lookup). Mỗi N đo ba cách: optimizer tự chọn, ép seek + lookup, ép clustered scan. Seek + lookup tốn ~3 page/dòng (100 dòng → 304 reads), scan luôn 25.770 reads. Optimizer giữ seek tới 6.500 dòng và đổi sang scan từ 7.000 dòng (≈1,1 % của 620.004) — khớp với điểm cắt của hai đường đo (8.000 dòng: seek 24.549 vs scan 25.770).</p><figure><div class="canvas"><!--svg:assets/chart-tipping.svg-->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 380" role="img" aria-labelledby="chtipt">
 <title id="chtipt">Logical reads của Index Seek + Key Lookup tăng theo số dòng, Clustered Index Scan giữ nguyên 25.770; optimizer đổi sang scan giữa 6.500 và 7.000 dòng</title>
 <style>
@@ -1436,9 +1436,9 @@ WHERE ORG_FT = @ft;</code></pre><figure class="v-plan"><div class="canvas"><!--s
 <text class="pv-t pv-mono" x="332" y="117">lọc: ORG_FT&gt;=&#x27;FT20***&#x27; AND…</text>
 </g>
 </svg>
-<!--/svg--></div><figcaption>Actual plan, từ <code>lab/plans/03t_8000_auto.sqlplan</code></figcaption></figure><aside class="callout warn"><span class="tag">Hiểu lầm thường gặp</span><p>“Có index là optimizer sẽ dùng.” — Chỉ khi ước tính số dòng nhỏ hơn tipping point. Tipping point không phải hằng số: dòng càng rộng (ít dòng/page) thì scan càng đắt và tipping point càng xa.</p></aside><h3 class="quiz-h">Tự kiểm tra</h3><div class="quiz"><details><summary>Vì sao 03c không cần lookup dù chỉ có index trên ORG_FT?</summary><p>Tầng lá non-clustered luôn chứa khoá clustered (DETAIL_ID) làm con trỏ, nên DETAIL_ID có sẵn.</p></details><details><summary>12.000 dòng thì seek + lookup đọc bao nhiêu page so với scan?</summary><p>36.817 so với 25.770 — optimizer chọn scan là đúng.</p></details><details><summary>Nếu bảng có dòng 40 byte thay vì 324 byte, tipping point sẽ gần hay xa hơn?</summary><p>Gần hơn (ít dòng hơn): scan rẻ đi vì ít page, còn mỗi lookup vẫn ~3 page.</p></details></div><h2 id="include-covering">INCLUDE và covering index: index của màn hình đối soát</h2><p>Màn hình chi tiết đối soát hiện 50 dòng mỗi trang cho một lần đối soát + một trạng thái. Service đã có index đúng cho việc này: <code>IX_COMPARE_STATUS_PAGE (COMPARE_ID, RECONCILIATION_STATUS, DETAIL_ID) INCLUDE (TRANS_STATUS, REVERT_STATUS, VPB_DETAIL_ID, MERCHANT_DETAIL_ID)</code>. Cột khoá để <b>tìm và sắp</b>; cột <b>INCLUDE</b> chỉ nằm ở tầng lá để query khỏi quay về bảng — index như vậy gọi là <b>covering</b> (phủ kín) cho query.</p><figure><div class="canvas"><!--svg:assets/fig-include.svg-->
+<!--/svg--></div><figcaption>Actual plan, từ <code>lab/plans/03t_8000_auto.sqlplan</code></figcaption></figure><aside class="callout warn"><span class="tag">Hiểu lầm thường gặp</span><p>“Có index là optimizer sẽ dùng.” — Chỉ khi ước tính số dòng nhỏ hơn tipping point. Tipping point không phải hằng số: dòng càng rộng (ít dòng/page) thì scan càng đắt và tipping point càng xa.</p></aside><h3 class="quiz-h">Tự kiểm tra</h3><div class="quiz"><details><summary>Vì sao 03c không cần lookup dù chỉ có index trên ORG_FT?</summary><p>Leaf level non-clustered luôn chứa clustered key (DETAIL_ID) làm pointer, nên DETAIL_ID có sẵn.</p></details><details><summary>12.000 dòng thì seek + lookup đọc bao nhiêu page so với scan?</summary><p>36.817 so với 25.770 — optimizer chọn scan là đúng.</p></details><details><summary>Nếu bảng có dòng 40 byte thay vì 324 byte, tipping point sẽ gần hay xa hơn?</summary><p>Gần hơn (ít dòng hơn): scan rẻ đi vì ít page, còn mỗi lookup vẫn ~3 page.</p></details></div><h2 id="include-covering">INCLUDE và covering index: index của màn hình đối soát</h2><p>Màn hình chi tiết đối soát hiện 50 dòng mỗi trang cho một lần đối soát + một trạng thái. Service đã có index đúng cho việc này: <code>IX_COMPARE_STATUS_PAGE (COMPARE_ID, RECONCILIATION_STATUS, DETAIL_ID) INCLUDE (TRANS_STATUS, REVERT_STATUS, VPB_DETAIL_ID, MERCHANT_DETAIL_ID)</code>. Key column để <b>tìm và sắp</b>; cột <b>INCLUDE</b> chỉ nằm ở leaf level để query khỏi quay về bảng — index như vậy gọi là <b>covering</b> cho query.</p><figure><div class="canvas"><!--svg:assets/fig-include.svg-->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 280" role="img" aria-labelledby="fig-include-t">
-<title id="fig-include-t">INCLUDE thêm cột vào tầng lá của index; IX_COMPARE_STATUS_PAGE to hơn IX_CMP_DETAIL_COMPARE nhưng phục vụ trọn query phân trang</title>
+<title id="fig-include-t">INCLUDE thêm cột vào leaf level của index; IX_COMPARE_STATUS_PAGE to hơn IX_CMP_DETAIL_COMPARE nhưng phục vụ trọn query phân trang</title>
 <style>
 .c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
 .c-b{font-weight:600;font-size:13px}
@@ -1468,10 +1468,10 @@ WHERE ORG_FT = @ft;</code></pre><figure class="v-plan"><div class="canvas"><!--s
 <marker id="fig-include-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
 </defs>
 <rect class="c-bg" width="760" height="280" rx="8"/>
-<text class="c-t c-b" x="16" y="24" text-anchor="start">Index thật của màn hình đối soát: khoá để tìm + INCLUDE để khỏi quay về bảng</text>
+<text class="c-t c-b" x="16" y="24" text-anchor="start">Index thật của màn hình đối soát: key để tìm + INCLUDE để khỏi quay về bảng</text>
 <rect class="c-comp" x="20" y="44" width="340" height="200" rx="6"/>
 <text class="c-t c-b" x="190" y="64" text-anchor="middle">IX_CMP_DETAIL_COMPARE — 1.685 page lá</text>
-<text class="c-t c-m" x="32" y="90" text-anchor="start">khoá: COMPARE_ID (+ DETAIL_ID ẩn)</text>
+<text class="c-t c-m" x="32" y="90" text-anchor="start">key: COMPARE_ID (+ DETAIL_ID ẩn)</text>
 <text class="c-t c-m" x="32" y="110" text-anchor="start">dòng lá ~20,0 B</text>
 <text class="c-t c-m" x="32" y="130" text-anchor="start">trang 1, trạng thái 03, cần TRANS_STATUS…</text>
 <text class="c-t c-m" x="32" y="150" text-anchor="start">→ đọc lần lượt các dòng của COMPARE 760,</text>
@@ -1479,15 +1479,15 @@ WHERE ORG_FT = @ft;</code></pre><figure class="v-plan"><div class="canvas"><!--s
 <text class="c-t c-m" x="32" y="190" text-anchor="start">04b: 3.157 reads (1.024 lookup)</text>
 <rect class="c-ok" x="400" y="44" width="340" height="200" rx="6"/>
 <text class="c-t c-b" x="570" y="64" text-anchor="middle">IX_COMPARE_STATUS_PAGE — 3.695 page lá</text>
-<text class="c-t c-m" x="412" y="90" text-anchor="start">khoá: COMPARE_ID, RECONCILIATION_STATUS, DETAIL_ID</text>
+<text class="c-t c-m" x="412" y="90" text-anchor="start">key: COMPARE_ID, RECONCILIATION_STATUS, DETAIL_ID</text>
 <text class="c-t c-m" x="412" y="110" text-anchor="start">INCLUDE: TRANS_STATUS, REVERT_STATUS,</text>
 <text class="c-t c-m" x="412" y="130" text-anchor="start">         VPB_DETAIL_ID, MERCHANT_DETAIL_ID</text>
-<text class="c-t c-m" x="412" y="150" text-anchor="start">dòng lá ~46,0 B (INCLUDE chỉ ở tầng lá)</text>
+<text class="c-t c-m" x="412" y="150" text-anchor="start">dòng lá ~46,0 B (INCLUDE chỉ ở leaf level)</text>
 <text class="c-t c-m" x="412" y="170" text-anchor="start">seek tới (760, &#x27;03&#x27;), đọc 50 dòng đã theo DETAIL_ID</text>
 <text class="c-t c-m" x="412" y="190" text-anchor="start">04a: 3 reads, không lookup, không sort</text>
 <text class="c-t c-s" x="20" y="266" text-anchor="start">Clustered (cả dòng ~324 B): 25.713 page lá. Thêm 1 cột ngoài INCLUDE (ORG_TRANS_AMOUNT) → lookup quay lại (04d: 165 reads).</text>
 </svg>
-<!--/svg--></div><figcaption>IX_CMP_DETAIL_COMPARE (chỉ COMPARE_ID) vs IX_COMPARE_STATUS_PAGE (khoá 3 cột + INCLUDE).</figcaption></figure><div class="demo"><p class="step">Mục tiêu</p><p>Trang 1 (50 dòng) của lần đối soát 760, trạng thái 03 — với index phủ kín, với index chỉ có COMPARE_ID, và khi thêm một cột ngoài index.</p><p class="step">Khai báo dùng chung cho các câu dưới</p><pre><code class="language-sql">DECLARE @a BIGINT, @b VARCHAR(50), @c VARCHAR(50), @v BIGINT, @m BIGINT, @amt DECIMAL(18,5);</code></pre><div class="pair pair-stack"><section class="variant" id="v-04a"><h4 class="v-t"><code>04a</code> · trang 1 màn hình đối soát: index phủ kín</h4><pre><code class="language-sql">SELECT TOP 50 @a = DETAIL_ID, @b = TRANS_STATUS, @c = REVERT_STATUS,
+<!--/svg--></div><figcaption>IX_CMP_DETAIL_COMPARE (chỉ COMPARE_ID) vs IX_COMPARE_STATUS_PAGE (key 3 cột + INCLUDE).</figcaption></figure><div class="demo"><p class="step">Mục tiêu</p><p>Trang 1 (50 dòng) của lần đối soát 760, trạng thái 03 — với covering index, với index chỉ có COMPARE_ID, và khi thêm một cột ngoài index.</p><p class="step">Khai báo dùng chung cho các câu dưới</p><pre><code class="language-sql">DECLARE @a BIGINT, @b VARCHAR(50), @c VARCHAR(50), @v BIGINT, @m BIGINT, @amt DECIMAL(18,5);</code></pre><div class="pair pair-stack"><section class="variant" id="v-04a"><h4 class="v-t"><code>04a</code> · trang 1 màn hình đối soát: covering index</h4><pre><code class="language-sql">SELECT TOP 50 @a = DETAIL_ID, @b = TRANS_STATUS, @c = REVERT_STATUS,
        @v = VPB_DETAIL_ID, @m = MERCHANT_DETAIL_ID
 FROM recon.TRANSACTION_COMPARE_DETAIL
 WHERE COMPARE_ID = 760 AND RECONCILIATION_STATUS = &#x27;03&#x27;
@@ -1534,7 +1534,7 @@ ORDER BY DETAIL_ID;</code></pre><figure class="v-plan"><div class="canvas"><!--s
 <text class="pv-t pv-mono" x="332" y="96">seek: RECONCILIATION_STATU…</text>
 </g>
 </svg>
-<!--/svg--></div><figcaption>Actual plan 04a — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 3 · CPU 1 ms · elapsed 0 ms · cost 0,0036 · Index Seek: ước 50 / thực 50 dòng</p><p class="v-note">Seek tới (760, '03') rồi đọc 50 khoá liên tiếp, đã theo DETAIL_ID nên không Sort; mọi cột có ở tầng lá: 3 reads.</p></section><section class="variant" id="v-04b"><h4 class="v-t"><code>04b</code> · ép index chỉ có COMPARE_ID</h4><pre><code class="language-sql">SELECT TOP 50 @a = DETAIL_ID, @b = TRANS_STATUS, @c = REVERT_STATUS,
+<!--/svg--></div><figcaption>Actual plan 04a — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 3 · CPU 1 ms · elapsed 0 ms · cost 0,0036 · Index Seek: ước 50 / thực 50 dòng</p><p class="v-note">Seek tới (760, '03') rồi đọc 50 key liên tiếp, đã theo DETAIL_ID nên không Sort; mọi cột có ở leaf level: 3 reads.</p></section><section class="variant" id="v-04b"><h4 class="v-t"><code>04b</code> · ép index chỉ có COMPARE_ID</h4><pre><code class="language-sql">SELECT TOP 50 @a = DETAIL_ID, @b = TRANS_STATUS, @c = REVERT_STATUS,
        @v = VPB_DETAIL_ID, @m = MERCHANT_DETAIL_ID
 FROM recon.TRANSACTION_COMPARE_DETAIL WITH (INDEX(IX_CMP_DETAIL_COMPARE))
 WHERE COMPARE_ID = 760 AND RECONCILIATION_STATUS = &#x27;03&#x27;
@@ -1653,7 +1653,7 @@ ORDER BY DETAIL_ID;</code></pre><figure class="v-plan"><div class="canvas"><!--s
 <text class="pv-t pv-mono" x="332" y="96">lọc: COMPARE_ID=760 AND RE…</text>
 </g>
 </svg>
-<!--/svg--></div><figcaption>Actual plan 04c — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 4.205 · CPU 28 ms · elapsed 33 ms · cost 0,0283 · Clustered Index Scan: ước 50 / thực 50 dòng</p><p class="v-note">Chỉ thêm ORG_TRANS_AMOUNT (ngoài INCLUDE) — index hết phủ kín, optimizer <b>tự chọn</b> quét clustered theo DETAIL_ID tới khi đủ 50 dòng khớp: 4.205 reads. Lý do là <b>row goal</b> (Phần 2): với TOP 50 nó giả định dòng khớp rải đều nên quét một đoạn ngắn là đủ; nhưng lần 760 nằm ở cuối bảng.</p></section><section class="variant" id="v-04d"><h4 class="v-t"><code>04d</code> · thêm ORG_TRANS_AMOUNT, ép IX_COMPARE_STATUS_PAGE</h4><pre><code class="language-sql">SELECT TOP 50 @a = DETAIL_ID, @b = TRANS_STATUS, @c = REVERT_STATUS,
+<!--/svg--></div><figcaption>Actual plan 04c — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 4.205 · CPU 28 ms · elapsed 33 ms · cost 0,0283 · Clustered Index Scan: ước 50 / thực 50 dòng</p><p class="v-note">Chỉ thêm ORG_TRANS_AMOUNT (ngoài INCLUDE) — index không còn covering, optimizer <b>tự chọn</b> scan clustered theo DETAIL_ID tới khi đủ 50 dòng khớp: 4.205 reads. Lý do là <b>row goal</b> (Phần 2): với TOP 50 nó giả định dòng khớp rải đều nên scan một đoạn ngắn là đủ; nhưng lần 760 nằm ở cuối bảng.</p></section><section class="variant" id="v-04d"><h4 class="v-t"><code>04d</code> · thêm ORG_TRANS_AMOUNT, ép IX_COMPARE_STATUS_PAGE</h4><pre><code class="language-sql">SELECT TOP 50 @a = DETAIL_ID, @b = TRANS_STATUS, @c = REVERT_STATUS,
        @v = VPB_DETAIL_ID, @m = MERCHANT_DETAIL_ID, @amt = ORG_TRANS_AMOUNT
 FROM recon.TRANSACTION_COMPARE_DETAIL WITH (INDEX(IX_COMPARE_STATUS_PAGE))
 WHERE COMPARE_ID = 760 AND RECONCILIATION_STATUS = &#x27;03&#x27;
@@ -1724,7 +1724,7 @@ ORDER BY DETAIL_ID;</code></pre><figure class="v-plan"><div class="canvas"><!--s
 <text class="pv-t pv-mono" x="640" y="210">chạy 50 lần</text>
 </g>
 </svg>
-<!--/svg--></div><figcaption>Actual plan 04d — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 165 · CPU 0 ms · elapsed 0 ms · cost 0,1679 · Index Seek: ước 50 / thực 50 dòng</p><p class="v-note">Cùng câu 04c, ép IX_COMPARE_STATUS_PAGE: seek + 50 Key Lookup (mỗi lookup ~3 page): 165 reads — rẻ hơn nhiều so với lựa chọn của optimizer.</p></section></div><p class="step">So sánh 04c ↔ 04d</p><!--metrics:04c,04d--><div class="table-wrap"><table class="metrics"><thead><tr><th>Demo</th><th>Toán tử chính (từ gốc plan)</th><th>Logical reads</th><th>CPU ms</th><th>Elapsed ms</th><th>Dòng ước / thực</th><th>Cost ước tính</th></tr></thead><tbody><tr><td><code>04c</code></td><td>Top · Clustered Index Scan</td><td class="num">COMPARE_DETAIL 4.205</td><td class="num">28</td><td class="num">33</td><td class="num">50 / 50</td><td class="num">0,0283</td></tr><tr><td><code>04d</code></td><td>Top · Nested Loops · Index Seek · Key Lookup</td><td class="num">COMPARE_DETAIL 165</td><td class="num">0</td><td class="num">0</td><td class="num">50 / 50</td><td class="num">0,1679</td></tr></tbody></table></div><!--/metrics--><p class="step">Bài học</p><p>Cột lọc bằng = trước, cột sắp sau, cột chỉ để trả về thì INCLUDE. Thêm một cột vào SELECT có thể làm hỏng covering, và khi đó optimizer có thể chọn cách còn tệ hơn Key Lookup (04c vs 04d) — vì sao nó chọn sai thì xem <a href='lesson-query-tuning-2-plan.html#optimizer-cardinality'>Phần 2 › row goal</a>.</p></div><h3 class="quiz-h">Tự kiểm tra</h3><div class="quiz"><details><summary>Cột INCLUDE có giúp seek không?</summary><p>Không. INCLUDE chỉ nằm ở tầng lá, không có trong tầng trên và không theo thứ tự; lọc theo nó phải đọc các dòng lá.</p></details><details><summary>Vì sao không INCLUDE luôn mọi cột cho chắc?</summary><p>Index sẽ to gần bằng bảng (clustered 25.713 page) và mọi INSERT/UPDATE phải ghi thêm — xem chi phí ghi ở mục độ chọn lọc.</p></details></div><h2 id="heap-rid">Heap và RID Lookup</h2><p>Bảng không có clustered index là <b>heap</b>: dòng nằm theo thứ tự chèn, page không nối Prev/Next (bản sao heap ở demo 01h có <code>m_prevPage</code> = (0:0)). Non-clustered index trên heap trỏ về dòng bằng <b>RID</b> (Row ID) = (file:page:slot), ví dụ <code>(1:…:6)</code>, và việc quay về bảng gọi là <b>RID Lookup</b>.</p><figure><div class="canvas"><!--svg:assets/fig-heap-rid.svg-->
+<!--/svg--></div><figcaption>Actual plan 04d — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 165 · CPU 0 ms · elapsed 0 ms · cost 0,1679 · Index Seek: ước 50 / thực 50 dòng</p><p class="v-note">Cùng câu 04c, ép IX_COMPARE_STATUS_PAGE: seek + 50 Key Lookup (mỗi lookup ~3 page): 165 reads — rẻ hơn nhiều so với lựa chọn của optimizer.</p></section></div><p class="step">So sánh 04c ↔ 04d</p><!--metrics:04c,04d--><div class="table-wrap"><table class="metrics"><thead><tr><th>Demo</th><th>Toán tử chính (từ gốc plan)</th><th>Logical reads</th><th>CPU ms</th><th>Elapsed ms</th><th>Dòng ước / thực</th><th>Cost ước tính</th></tr></thead><tbody><tr><td><code>04c</code></td><td>Top · Clustered Index Scan</td><td class="num">COMPARE_DETAIL 4.205</td><td class="num">28</td><td class="num">33</td><td class="num">50 / 50</td><td class="num">0,0283</td></tr><tr><td><code>04d</code></td><td>Top · Nested Loops · Index Seek · Key Lookup</td><td class="num">COMPARE_DETAIL 165</td><td class="num">0</td><td class="num">0</td><td class="num">50 / 50</td><td class="num">0,1679</td></tr></tbody></table></div><!--/metrics--><p class="step">Bài học</p><p>Cột lọc bằng = trước, cột sắp sau, cột chỉ để trả về thì INCLUDE. Thêm một cột vào SELECT có thể làm hỏng covering, và khi đó optimizer có thể chọn cách còn tệ hơn Key Lookup (04c vs 04d) — vì sao nó chọn sai thì xem <a href='lesson-query-tuning-2-plan.html#optimizer-cardinality'>Phần 2 › row goal</a>.</p></div><h3 class="quiz-h">Tự kiểm tra</h3><div class="quiz"><details><summary>Cột INCLUDE có giúp seek không?</summary><p>Không. INCLUDE chỉ nằm ở leaf level, không có trong tầng trên và không theo thứ tự; lọc theo nó phải đọc các dòng lá.</p></details><details><summary>Vì sao không INCLUDE luôn mọi cột cho chắc?</summary><p>Index sẽ to gần bằng bảng (clustered 25.713 page) và mọi INSERT/UPDATE phải ghi thêm — xem chi phí ghi ở mục selectivity.</p></details></div><h2 id="heap-rid">Heap và RID Lookup</h2><p>Bảng không có clustered index là <b>heap</b>: dòng nằm theo thứ tự chèn, page không nối Prev/Next (bản sao heap ở demo 01h có <code>m_prevPage</code> = (0:0)). Non-clustered index trên heap trỏ về dòng bằng <b>RID</b> (Row ID) = (file:page:slot), ví dụ <code>(1:…:6)</code>, và việc quay về bảng gọi là <b>RID Lookup</b>.</p><figure><div class="canvas"><!--svg:assets/fig-heap-rid.svg-->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 320" role="img" aria-labelledby="fig-heap-rid-t">
 <title id="fig-heap-rid-t">Heap: dòng không theo thứ tự, page không nối Prev/Next; non-clustered index trỏ bằng RID file:page:slot nên RID Lookup đọc thẳng 1 page</title>
 <style>
@@ -1765,9 +1765,9 @@ ORDER BY DETAIL_ID;</code></pre><figure class="v-plan"><div class="canvas"><!--s
 <text class="c-t c-m" x="46" y="134" text-anchor="start">922 | RID (1:24083:7)</text>
 <rect class="c-box" x="36" y="150" width="298" height="30" rx="3"/>
 <text class="c-t c-m" x="46" y="170" text-anchor="start">922 | RID (1:24083:8)</text>
-<text class="c-t c-s" x="185" y="200" text-anchor="middle">con trỏ = RID 8 byte (file:page:slot)</text>
+<text class="c-t c-s" x="185" y="200" text-anchor="middle">pointer = RID 8 byte (file:page:slot)</text>
 <rect class="c-box" x="410" y="44" width="330" height="170" rx="6"/>
-<text class="c-t c-b" x="575" y="64" text-anchor="middle">heap: page rời, không thứ tự khoá</text>
+<text class="c-t c-b" x="575" y="64" text-anchor="middle">heap: page rời, không thứ tự key</text>
 <rect class="c-box" x="426" y="90" width="46" height="60" rx="3"/>
 <text class="c-t c-m" x="449" y="124" text-anchor="middle">…</text>
 <rect class="c-box" x="478" y="90" width="46" height="60" rx="3"/>
@@ -1785,9 +1785,9 @@ ORDER BY DETAIL_ID;</code></pre><figure class="v-plan"><div class="canvas"><!--s
 <rect class="c-box" x="20" y="228" width="720" height="80" rx="6"/>
 <text class="c-t c-s" x="32" y="248" text-anchor="start">1.000 dòng của COMPARE_ID 922: Key Lookup trên bảng clustered 3.078 reads (≈3 page/dòng: phải đi lại B-tree);</text>
 <text class="c-t c-s" x="32" y="266" text-anchor="start">RID Lookup trên heap 1.007 reads (≈1 page/dòng). Video nói RID chậm hơn — đo được thì RID ít reads hơn.</text>
-<text class="c-t c-s" x="32" y="284" text-anchor="start">Cái giá của heap ở chỗ khác: không có thứ tự nên mọi dải/ORDER BY phải sort; UPDATE làm dòng to ra để lại forwarding pointer.</text>
+<text class="c-t c-s" x="32" y="284" text-anchor="start">Cái giá của heap ở chỗ khác: không có thứ tự nên mọi range/ORDER BY phải sort; UPDATE làm dòng to ra để lại forwarding pointer.</text>
 </svg>
-<!--/svg--></div><figcaption>Heap + RID: con trỏ là địa chỉ vật lý nên RID Lookup đọc thẳng 1 page.</figcaption></figure><div class="demo"><p class="step">Mục tiêu</p><p>1.000 dòng của lần đối soát 922, cần ORG_TRANS_AMOUNT: bảng có clustered (Key Lookup) vs bản sao heap <code>lab.cmp_heap</code> (RID Lookup), cùng index trên COMPARE_ID.</p><p class="step">Khai báo dùng chung cho các câu dưới</p><pre><code class="language-sql">DECLARE @amt DECIMAL(18,5);</code></pre><div class="pair pair-stack"><section class="variant" id="v-04e"><h4 class="v-t"><code>04e</code> · bảng clustered: 1.000 Key Lookup</h4><pre><code class="language-sql">SELECT @amt = MAX(ORG_TRANS_AMOUNT)
+<!--/svg--></div><figcaption>Heap + RID: pointer là địa chỉ vật lý nên RID Lookup đọc thẳng 1 page.</figcaption></figure><div class="demo"><p class="step">Mục tiêu</p><p>1.000 dòng của lần đối soát 922, cần ORG_TRANS_AMOUNT: bảng có clustered (Key Lookup) vs bản sao heap <code>lab.cmp_heap</code> (RID Lookup), cùng index trên COMPARE_ID.</p><p class="step">Khai báo dùng chung cho các câu dưới</p><pre><code class="language-sql">DECLARE @amt DECIMAL(18,5);</code></pre><div class="pair pair-stack"><section class="variant" id="v-04e"><h4 class="v-t"><code>04e</code> · bảng clustered: 1.000 Key Lookup</h4><pre><code class="language-sql">SELECT @amt = MAX(ORG_TRANS_AMOUNT)
 FROM recon.TRANSACTION_COMPARE_DETAIL WITH (INDEX(IX_CMP_DETAIL_COMPARE))
 WHERE COMPARE_ID = 922;</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-04e.svg-->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 844 249" width="844" height="249" role="img" aria-label="Execution plan 04e" class="plan-svg">
@@ -1938,7 +1938,7 @@ WHERE COMPARE_ID = 922;</code></pre><figure class="v-plan"><div class="canvas"><
 <text class="pv-t pv-mono" x="640" y="231">chạy 1.000 lần</text>
 </g>
 </svg>
-<!--/svg--></div><figcaption>Actual plan 04f — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> cmp_heap 1.007 · CPU 1 ms · elapsed 1 ms · cost 3,2306 · Index Seek: ước 1.000 / thực 1.000 dòng</p><p class="v-note">RID = (file:page:slot) chỉ thẳng page: ~1 page/dòng, 1.007 reads. <span class="diff">Video: RID Lookup chậm hơn; đo được: ít reads hơn ~3 lần.</span></p></section></div><p class="step">So sánh 04e ↔ 04f</p><!--metrics:04e,04f--><div class="table-wrap"><table class="metrics"><thead><tr><th>Demo</th><th>Toán tử chính (từ gốc plan)</th><th>Logical reads</th><th>CPU ms</th><th>Elapsed ms</th><th>Dòng ước / thực</th><th>Cost ước tính</th></tr></thead><tbody><tr><td><code>04e</code></td><td>Stream Aggregate · Nested Loops · Index Seek · Key Lookup</td><td class="num">COMPARE_DETAIL 3.078</td><td class="num">1</td><td class="num">2</td><td class="num">1.000 / 1.000</td><td class="num">3,2306</td></tr><tr><td><code>04f</code></td><td>Stream Aggregate · Nested Loops · Index Seek · RID Lookup</td><td class="num">cmp_heap 1.007</td><td class="num">1</td><td class="num">1</td><td class="num">1.000 / 1.000</td><td class="num">3,2306</td></tr></tbody></table></div><!--/metrics--><p class="step">Bài học</p><p>Đừng bỏ clustered index để “lookup nhanh hơn”: cái giá của heap nằm ở scan, sort (không có thứ tự) và forwarding pointer khi UPDATE làm dòng dài ra.</p></div><h3 class="quiz-h">Tự kiểm tra</h3><div class="quiz"><details><summary>Vì sao RID Lookup ít reads hơn Key Lookup?</summary><p>RID là địa chỉ page:slot nên đọc thẳng 1 page; Key Lookup chỉ có giá trị khoá nên phải seek từ gốc cây clustered (3 tầng).</p></details><details><summary>Heap có Prev/Next không, ảnh hưởng gì?</summary><p>Không. Không đọc dải theo thứ tự được; scan heap đi theo IAM (thứ tự cấp phát).</p></details></div><h2 id="do-chon-loc">Độ chọn lọc: cột trạng thái vs mã giao dịch, và chi phí ghi</h2><p><b>Độ chọn lọc</b> (selectivity) = tỉ lệ dòng một điều kiện giữ lại. <code>RECONCILIATION_STATUS</code> chỉ có 4 giá trị, lệch mạnh: '00' 93,6 %, '01' và '02' mỗi giá trị 0,55 %, '03' 5,3 %. <code>ORG_FT</code> có 616.603 giá trị khác nhau trên 620.004 dòng — gần duy nhất. Thêm một index lab trên trạng thái (<code>lab_ix_status</code>) để xem optimizer xử lý từng giá trị.</p><figure><div class="canvas"><!--svg:assets/fig-selectivity.svg-->
+<!--/svg--></div><figcaption>Actual plan 04f — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> cmp_heap 1.007 · CPU 1 ms · elapsed 1 ms · cost 3,2306 · Index Seek: ước 1.000 / thực 1.000 dòng</p><p class="v-note">RID = (file:page:slot) chỉ thẳng page: ~1 page/dòng, 1.007 reads. <span class="diff">Video: RID Lookup chậm hơn; đo được: ít reads hơn ~3 lần.</span></p></section></div><p class="step">So sánh 04e ↔ 04f</p><!--metrics:04e,04f--><div class="table-wrap"><table class="metrics"><thead><tr><th>Demo</th><th>Toán tử chính (từ gốc plan)</th><th>Logical reads</th><th>CPU ms</th><th>Elapsed ms</th><th>Dòng ước / thực</th><th>Cost ước tính</th></tr></thead><tbody><tr><td><code>04e</code></td><td>Stream Aggregate · Nested Loops · Index Seek · Key Lookup</td><td class="num">COMPARE_DETAIL 3.078</td><td class="num">1</td><td class="num">2</td><td class="num">1.000 / 1.000</td><td class="num">3,2306</td></tr><tr><td><code>04f</code></td><td>Stream Aggregate · Nested Loops · Index Seek · RID Lookup</td><td class="num">cmp_heap 1.007</td><td class="num">1</td><td class="num">1</td><td class="num">1.000 / 1.000</td><td class="num">3,2306</td></tr></tbody></table></div><!--/metrics--><p class="step">Bài học</p><p>Đừng bỏ clustered index để “lookup nhanh hơn”: cái giá của heap nằm ở scan, sort (không có thứ tự) và forwarding pointer khi UPDATE làm dòng dài ra.</p></div><h3 class="quiz-h">Tự kiểm tra</h3><div class="quiz"><details><summary>Vì sao RID Lookup ít reads hơn Key Lookup?</summary><p>RID là địa chỉ page:slot nên đọc thẳng 1 page; Key Lookup chỉ có giá trị key nên phải seek từ gốc cây clustered (3 tầng).</p></details><details><summary>Heap có Prev/Next không, ảnh hưởng gì?</summary><p>Không. Không đọc range theo thứ tự được; scan heap đi theo IAM (thứ tự cấp phát).</p></details></div><h2 id="do-chon-loc">Selectivity: cột trạng thái vs mã giao dịch, và chi phí ghi</h2><p><b>Selectivity</b> = tỉ lệ dòng một điều kiện giữ lại. <code>RECONCILIATION_STATUS</code> chỉ có 4 giá trị, lệch mạnh: '00' 93,6 %, '01' và '02' mỗi giá trị 0,55 %, '03' 5,3 %. <code>ORG_FT</code> có 616.603 giá trị khác nhau trên 620.004 dòng — gần duy nhất. Thêm một index lab trên trạng thái (<code>lab_ix_status</code>) để xem optimizer xử lý từng giá trị.</p><figure><div class="canvas"><!--svg:assets/fig-selectivity.svg-->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" role="img" aria-labelledby="fig-selectivity-t">
 <title id="fig-selectivity-t">Phân bố RECONCILIATION_STATUS: &#x27;00&#x27; chiếm 93,6 %, &#x27;01&#x27; chỉ 0,55 %; điểm tipping của bảng này ~7.000 dòng</title>
 <style>
@@ -1970,7 +1970,7 @@ WHERE COMPARE_ID = 922;</code></pre><figure class="v-plan"><div class="canvas"><
 <marker id="fig-selectivity-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
 </defs>
 <rect class="c-bg" width="760" height="330" rx="8"/>
-<text class="c-t c-b" x="16" y="24" text-anchor="start">Độ chọn lọc: cùng một index, giá trị khác nhau → plan khác nhau</text>
+<text class="c-t c-b" x="16" y="24" text-anchor="start">Selectivity: cùng một index, giá trị khác nhau → plan khác nhau</text>
 <path class="c-ln" d="M80,208.3 L520,208.3"/>
 <text class="c-t c-m" x="74" y="212.33333333333334" text-anchor="end">10</text>
 <path class="c-ln" d="M80,176.7 L520,176.7"/>
@@ -2426,7 +2426,7 @@ WHERE ORG_FT = @ft;</code></pre><figure class="v-plan"><div class="canvas"><!--s
 </svg>
 <!--/svg--></div><figcaption>Actual plan 05c — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 6 · CPU 0 ms · elapsed 0 ms · cost 0,0066 · Index Seek: ước 1 / thực 1 dòng</p><p class="v-note">Mã giao dịch gần duy nhất: 6 reads.</p></section><p class="step">Bài học</p><p>Index trên cột ít giá trị chỉ có ích khi query hỏi giá trị hiếm (lọc trạng thái lệch 01/02 — đúng việc màn hình đối soát làm).</p></div><h3 id="chi-phi-ghi">Chi phí ghi của index</h3><p>Mỗi index là một B-tree phải cập nhật khi INSERT/UPDATE/DELETE. Chèn 100.000 dòng (DETAIL_ID 200001–300000) vào bảng chỉ có PK: CPU 226 ms, elapsed 327 ms, 4.190 page. Vào bảng có đủ 5 index như bản gốc: CPU 877 ms, elapsed 1.597 ms, 5.909 page (demo 05w). Index thêm cho đọc là tiền trả bằng ghi và dung lượng.</p><h3 class="quiz-h">Tự kiểm tra</h3><div class="quiz"><details><summary>Vì sao lọc &#x27;00&#x27; bằng index lại đắt hơn scan dù index “đúng cột”?</summary><p>580.201 lần Key Lookup × ~3 page = 1.778.318 reads, so với đọc tuần tự 25.770 page.</p></details><details><summary>Index trên RECONCILIATION_STATUS có đáng tạo cho màn hình đối soát không?</summary><p>Đứng một mình thì không nhiều giá trị: tốt hơn là composite (COMPARE_ID, RECONCILIATION_STATUS, …) như IX_COMPARE_STATUS_PAGE — xem mục composite.</p></details></div><h2 id="bay-select-star">Bẫy SELECT *</h2><p><code>SELECT *</code> lấy cả 12 cột, kể cả <code>TAG NVARCHAR(MAX)</code>. Không index non-clustered nào chứa hết, nên mọi plan dùng index đều kéo theo lookup — hoặc optimizer bỏ index.</p><figure><div class="canvas"><!--svg:assets/fig-select-star.svg-->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 250" role="img" aria-labelledby="fig-select-star-t">
-<title id="fig-select-star-t">SELECT * buộc lấy cột ngoài index: từ seek phủ kín thành seek + lookup hoặc scan</title>
+<title id="fig-select-star-t">SELECT * buộc lấy cột ngoài index: từ covering seek thành seek + lookup hoặc scan</title>
 <style>
 .c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
 .c-b{font-weight:600;font-size:13px}
@@ -2459,7 +2459,7 @@ WHERE ORG_FT = @ft;</code></pre><figure class="v-plan"><div class="canvas"><!--s
 <text class="c-t c-b" x="16" y="24" text-anchor="start">Cùng điều kiện, chỉ khác danh sách cột (COMPARE_ID 931, trạng thái &#x27;01&#x27;, 200 dòng)</text>
 <rect class="c-ok" x="20" y="44" width="350" height="130" rx="6"/>
 <text class="c-t c-b" x="36" y="70" text-anchor="start">06a · 4 cột có trong index</text>
-<text class="c-t c-m" x="36" y="104" text-anchor="start">IX_COMPARE_STATUS_PAGE phủ kín</text>
+<text class="c-t c-m" x="36" y="104" text-anchor="start">IX_COMPARE_STATUS_PAGE là covering index</text>
 <text class="c-t c-b" x="36" y="140" text-anchor="start">Index Seek · 5 reads</text>
 <rect class="c-comp" x="390" y="44" width="350" height="130" rx="6"/>
 <text class="c-t c-b" x="406" y="70" text-anchor="start">06b · SELECT *</text>
@@ -2527,7 +2527,7 @@ FROM (SELECT DETAIL_ID, TRANS_STATUS, VPB_DETAIL_ID, MERCHANT_DETAIL_ID
 <text class="pv-t pv-mono" x="640" y="96">seek: RECONCILIATION_STATU…</text>
 </g>
 </svg>
-<!--/svg--></div><figcaption>Actual plan 06a — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 5 · CPU 1 ms · elapsed 0 ms · cost 0,0148 · Index Seek: ước 2.000 / thực 200 dòng</p><p class="v-note">4 cột đều có trong IX_COMPARE_STATUS_PAGE: seek phủ kín, 5 reads.</p></section><section class="variant" id="v-06b"><h4 class="v-t"><code>06b</code> · SELECT * cùng điều kiện</h4><pre><code class="language-sql">SELECT * INTO #sink
+<!--/svg--></div><figcaption>Actual plan 06a — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 5 · CPU 1 ms · elapsed 0 ms · cost 0,0148 · Index Seek: ước 2.000 / thực 200 dòng</p><p class="v-note">4 cột đều có trong IX_COMPARE_STATUS_PAGE: covering seek, 5 reads.</p></section><section class="variant" id="v-06b"><h4 class="v-t"><code>06b</code> · SELECT * cùng điều kiện</h4><pre><code class="language-sql">SELECT * INTO #sink
 FROM recon.TRANSACTION_COMPARE_DETAIL
 WHERE COMPARE_ID = 931 AND RECONCILIATION_STATUS = &#x27;01&#x27;;</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-06b.svg-->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1460 249" width="1460" height="249" role="img" aria-label="Execution plan 06b" class="plan-svg">
@@ -2550,7 +2550,7 @@ WHERE COMPARE_ID = 931 AND RECONCILIATION_STATUS = &#x27;01&#x27;;</code></pre><
 .pv-warn{fill:var(--crash,#be2a31);font-size:11px;font-weight:600}
 </style>
 <rect class="pv-bg" x="0" y="0" width="1460" height="249" rx="8"/>
-<text class="pv-t pv-warn" x="16" y="20">song song DOP 16</text>
+<text class="pv-t pv-warn" x="16" y="20">parallel DOP 16</text>
 <path class="pv-ln" stroke-width="6.5" d="M324,63 H235.24867546603357 V63 H224.4"/>
 <path class="pv-arrow" d="M213,63 L227.2,54.2 L227.2,71.8 z"/>
 <text class="pv-t pv-mono" x="242.5" y="55.8">200 dòng</text>
@@ -2738,7 +2738,7 @@ OPTION (MAXDOP 1);</code></pre><figure class="v-plan"><div class="canvas"><!--sv
 <text class="pv-t pv-mono" x="640" y="96">seek: RECONCILIATION_STATU…</text>
 </g>
 </svg>
-<!--/svg--></div><figcaption>Actual plan 06d — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 571 · CPU 27 ms · elapsed 30 ms · cost 5,1184 · Index Seek: ước 91.129 / thực 95.000 dòng</p><p class="v-note">Chỉ các cột cần: seek 571 reads.</p></section></div><p class="step">So sánh 06c ↔ 06d</p><!--metrics:06c,06d--><div class="table-wrap"><table class="metrics"><thead><tr><th>Demo</th><th>Toán tử chính (từ gốc plan)</th><th>Logical reads</th><th>CPU ms</th><th>Elapsed ms</th><th>Dòng ước / thực</th><th>Cost ước tính</th></tr></thead><tbody><tr><td><code>06c</code></td><td>Table Insert · Clustered Index Scan</td><td class="num">COMPARE_DETAIL 25.770</td><td class="num">143</td><td class="num">166</td><td class="num">91.129 / 95.000</td><td class="num">347,1690</td></tr><tr><td><code>06d</code></td><td>Table Insert · Index Seek</td><td class="num">COMPARE_DETAIL 571</td><td class="num">27</td><td class="num">30</td><td class="num">91.129 / 95.000</td><td class="num">5,1184</td></tr></tbody></table></div><!--/metrics--><p class="step">Bài học</p><p>Liệt kê đúng cột cần. Ngoài I/O, SELECT * còn làm plan đổi khi bảng thêm một cột rộng.</p></div><h3 class="quiz-h">Tự kiểm tra</h3><div class="quiz"><details><summary>06b chỉ trả 200 dòng sao lại 2.000 Key Lookup?</summary><p>Điều kiện trạng thái không nằm trong IX_CMP_DETAIL_COMPARE nên phải lookup mọi dòng của COMPARE_ID 931 rồi mới lọc.</p></details><details><summary>Có cách nào cho SELECT * dùng covering index?</summary><p>Chỉ khi index INCLUDE mọi cột — tức gần như nhân đôi bảng. Thường nên sửa query.</p></details></div><h2 id="composite">Composite index: thứ tự cột quyết định</h2><p>Index nhiều cột sắp như danh bạ: theo cột 1, trong cùng cột 1 theo cột 2, … <code>IX_COMPARE_STATUS_PAGE</code> sắp theo <code>COMPARE_ID</code>, rồi <code>RECONCILIATION_STATUS</code>, rồi <code>DETAIL_ID</code>. Điều kiện trên cột đầu (hoặc cột đầu + cột sau) cho một dải liền → seek; điều kiện chỉ trên cột sau thì các khoá khớp nằm rải rác → phải quét.</p><figure><div class="canvas"><!--svg:assets/fig-composite.svg-->
+<!--/svg--></div><figcaption>Actual plan 06d — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 571 · CPU 27 ms · elapsed 30 ms · cost 5,1184 · Index Seek: ước 91.129 / thực 95.000 dòng</p><p class="v-note">Chỉ các cột cần: seek 571 reads.</p></section></div><p class="step">So sánh 06c ↔ 06d</p><!--metrics:06c,06d--><div class="table-wrap"><table class="metrics"><thead><tr><th>Demo</th><th>Toán tử chính (từ gốc plan)</th><th>Logical reads</th><th>CPU ms</th><th>Elapsed ms</th><th>Dòng ước / thực</th><th>Cost ước tính</th></tr></thead><tbody><tr><td><code>06c</code></td><td>Table Insert · Clustered Index Scan</td><td class="num">COMPARE_DETAIL 25.770</td><td class="num">143</td><td class="num">166</td><td class="num">91.129 / 95.000</td><td class="num">347,1690</td></tr><tr><td><code>06d</code></td><td>Table Insert · Index Seek</td><td class="num">COMPARE_DETAIL 571</td><td class="num">27</td><td class="num">30</td><td class="num">91.129 / 95.000</td><td class="num">5,1184</td></tr></tbody></table></div><!--/metrics--><p class="step">Bài học</p><p>Liệt kê đúng cột cần. Ngoài I/O, SELECT * còn làm plan đổi khi bảng thêm một cột rộng.</p></div><h3 class="quiz-h">Tự kiểm tra</h3><div class="quiz"><details><summary>06b chỉ trả 200 dòng sao lại 2.000 Key Lookup?</summary><p>Điều kiện trạng thái không nằm trong IX_CMP_DETAIL_COMPARE nên phải lookup mọi dòng của COMPARE_ID 931 rồi mới lọc.</p></details><details><summary>Có cách nào cho SELECT * dùng covering index?</summary><p>Chỉ khi index INCLUDE mọi cột — tức gần như nhân đôi bảng. Thường nên sửa query.</p></details></div><h2 id="composite">Composite index: thứ tự cột quyết định</h2><p>Index nhiều cột sắp như danh bạ: theo cột 1, trong cùng cột 1 theo cột 2, … <code>IX_COMPARE_STATUS_PAGE</code> sắp theo <code>COMPARE_ID</code>, rồi <code>RECONCILIATION_STATUS</code>, rồi <code>DETAIL_ID</code>. Điều kiện trên cột đầu (hoặc cột đầu + cột sau) cho một range liền → seek; điều kiện chỉ trên cột sau thì các key khớp nằm rải rác → phải scan.</p><figure><div class="canvas"><!--svg:assets/fig-composite.svg-->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" role="img" aria-labelledby="fig-composite-t">
 <title id="fig-composite-t">Composite index (COMPARE_ID, RECONCILIATION_STATUS, DETAIL_ID): sắp theo COMPARE_ID trước; lọc chỉ trạng thái không seek được</title>
 <style>
@@ -2801,10 +2801,10 @@ OPTION (MAXDOP 1);</code></pre><figure class="v-plan"><div class="canvas"><!--sv
 <rect class="c-comp" x="668" y="50" width="66" height="44" rx="3"/>
 <text class="c-t c-m" x="701" y="68" text-anchor="middle">932</text>
 <text class="c-t c-m" x="701" y="86" text-anchor="middle">&#x27;01&#x27;</text>
-<text class="c-t c-s" x="20" y="112" text-anchor="start">khoá lá: (COMPARE_ID, STATUS, DETAIL_ID) — xanh: một dải liền; gỉ: các &#x27;01&#x27; nằm rải ở mỗi COMPARE_ID</text>
+<text class="c-t c-s" x="20" y="112" text-anchor="start">key ở leaf level: (COMPARE_ID, STATUS, DETAIL_ID) — xanh: một range liền; gỉ: các &#x27;01&#x27; nằm rải ở mỗi COMPARE_ID</text>
 <rect class="c-ok" x="20" y="130" width="720" height="38" rx="6"/>
 <text class="c-t c-m" x="32" y="154" text-anchor="start">07a · COMPARE_ID = 931 AND STATUS = &#x27;01&#x27;</text>
-<text class="c-t c-s" x="728" y="154" text-anchor="end">seek thẳng vào một dải liền · 5 reads</text>
+<text class="c-t c-s" x="728" y="154" text-anchor="end">seek thẳng vào một range liền · 5 reads</text>
 <rect class="c-ok" x="20" y="174" width="720" height="38" rx="6"/>
 <text class="c-t c-m" x="32" y="198" text-anchor="start">07c · COMPARE_ID = 931</text>
 <text class="c-t c-s" x="728" y="198" text-anchor="end">seek cột đầu · 17 reads</text>
@@ -2814,7 +2814,7 @@ OPTION (MAXDOP 1);</code></pre><figure class="v-plan"><div class="canvas"><!--sv
 <rect class="c-ok" x="20" y="262" width="720" height="38" rx="6"/>
 <text class="c-t c-m" x="32" y="286" text-anchor="start">07d · STATUS = &#x27;01&#x27; trên index (STATUS, COMPARE_ID)</text>
 <text class="c-t c-s" x="728" y="286" text-anchor="end">đảo thứ tự cột → seek · 16 reads</text>
-<text class="c-t c-s" x="20" y="318" text-anchor="start">Quy tắc: cột dùng với = đứng trước, cột dải / ORDER BY đứng sau; không có “skip scan” trong SQL Server.</text>
+<text class="c-t c-s" x="20" y="318" text-anchor="start">Quy tắc: cột dùng với = đứng trước, cột range / ORDER BY đứng sau; không có “skip scan” trong SQL Server.</text>
 </svg>
 <!--/svg--></div><figcaption>Thứ tự (COMPARE_ID, STATUS, DETAIL_ID): seek được khi có cột đầu.</figcaption></figure><div class="demo"><p class="step">Mục tiêu</p><p>Đếm dòng theo các tổ hợp điều kiện trên index 3 cột (COMPARE_ID, STATUS, DETAIL_ID), rồi với index đảo thứ tự <code>lab_ix_status_compare (RECONCILIATION_STATUS, COMPARE_ID)</code>.</p><section class="variant" id="v-07a"><h4 class="v-t"><code>07a</code> · COMPARE_ID + STATUS: seek 2 cột</h4><pre><code class="language-sql">SELECT COUNT(*)
 FROM recon.TRANSACTION_COMPARE_DETAIL
@@ -2872,7 +2872,7 @@ WHERE COMPARE_ID = 931 AND RECONCILIATION_STATUS = &#x27;01&#x27;;</code></pre><
 <text class="pv-t pv-mono" x="640" y="96">seek: RECONCILIATION_STATU…</text>
 </g>
 </svg>
-<!--/svg--></div><figcaption>Actual plan 07a — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 5 · CPU 1 ms · elapsed 0 ms · cost 0,0148 · Index Seek: ước 2.000 / thực 200 dòng</p><p class="v-note">Có hai cột đầu → một dải 200 khoá liền: 5 reads.</p></section><div class="pair pair-stack"><section class="variant" id="v-07b"><h4 class="v-t"><code>07b</code> · chỉ STATUS: scan cả index</h4><pre><code class="language-sql">SELECT COUNT(*)
+<!--/svg--></div><figcaption>Actual plan 07a — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 5 · CPU 1 ms · elapsed 0 ms · cost 0,0148 · Index Seek: ước 2.000 / thực 200 dòng</p><p class="v-note">Có hai cột đầu → một range 200 key liền: 5 reads.</p></section><div class="pair pair-stack"><section class="variant" id="v-07b"><h4 class="v-t"><code>07b</code> · chỉ STATUS: scan cả index</h4><pre><code class="language-sql">SELECT COUNT(*)
 FROM recon.TRANSACTION_COMPARE_DETAIL
 WHERE RECONCILIATION_STATUS = &#x27;01&#x27;
 OPTION (MAXDOP 1);</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-07b.svg-->
@@ -2930,7 +2930,7 @@ OPTION (MAXDOP 1);</code></pre><figure class="v-plan"><div class="canvas"><!--sv
 <text class="pv-t pv-mono" x="640" y="117">lọc: RECONCILIATION_STATUS…</text>
 </g>
 </svg>
-<!--/svg--></div><figcaption>Actual plan 07b — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 3.713 · CPU 31 ms · elapsed 37 ms · cost 3,7207 · Index Scan: ước 2.500 / thực 3.401 dòng</p><p class="v-note">Thiếu cột đầu → không biết bắt đầu ở đâu, quét cả index: 3.713 reads (SQL Server không có “skip scan”).</p></section><section class="variant" id="v-07d"><h4 class="v-t"><code>07d</code> · index (STATUS, COMPARE_ID): seek</h4><pre><code class="language-sql">SELECT COUNT(*)
+<!--/svg--></div><figcaption>Actual plan 07b — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 3.713 · CPU 31 ms · elapsed 37 ms · cost 3,7207 · Index Scan: ước 2.500 / thực 3.401 dòng</p><p class="v-note">Thiếu cột đầu → không biết bắt đầu ở đâu, scan cả index: 3.713 reads (SQL Server không có “skip scan”).</p></section><section class="variant" id="v-07d"><h4 class="v-t"><code>07d</code> · index (STATUS, COMPARE_ID): seek</h4><pre><code class="language-sql">SELECT COUNT(*)
 FROM recon.TRANSACTION_COMPARE_DETAIL
 WHERE RECONCILIATION_STATUS = &#x27;01&#x27;;</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-07d.svg-->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 844 114" width="844" height="114" role="img" aria-label="Execution plan 07d" class="plan-svg">
@@ -3042,7 +3042,7 @@ WHERE COMPARE_ID = 931;</code></pre><figure class="v-plan"><div class="canvas"><
 <text class="pv-t pv-mono" x="640" y="96">seek: COMPARE_ID=931</text>
 </g>
 </svg>
-<!--/svg--></div><figcaption>Actual plan 07c — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 17 · CPU 0 ms · elapsed 0 ms · cost 0,0148 · Index Seek: ước 2.000 / thực 2.000 dòng</p><p class="v-note">Chỉ cột đầu vẫn seek: 17 reads.</p></section><div class="pair pair-stack"><section class="variant" id="v-07e"><h4 class="v-t"><code>07e</code> · COMPARE_ID dải + STATUS trên (COMPARE_ID, STATUS)</h4><pre><code class="language-sql">SELECT COUNT(*)
+<!--/svg--></div><figcaption>Actual plan 07c — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 17 · CPU 0 ms · elapsed 0 ms · cost 0,0148 · Index Seek: ước 2.000 / thực 2.000 dòng</p><p class="v-note">Chỉ cột đầu vẫn seek: 17 reads.</p></section><div class="pair pair-stack"><section class="variant" id="v-07e"><h4 class="v-t"><code>07e</code> · COMPARE_ID range + STATUS trên (COMPARE_ID, STATUS)</h4><pre><code class="language-sql">SELECT COUNT(*)
 FROM recon.TRANSACTION_COMPARE_DETAIL WITH (INDEX(IX_COMPARE_STATUS_PAGE))
 WHERE COMPARE_ID BETWEEN 922 AND 927
   AND RECONCILIATION_STATUS = &#x27;01&#x27;;</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-07e.svg-->
@@ -3099,7 +3099,7 @@ WHERE COMPARE_ID BETWEEN 922 AND 927
 <text class="pv-t pv-mono" x="640" y="96">seek: RECONCILIATION_STATU…</text>
 </g>
 </svg>
-<!--/svg--></div><figcaption>Actual plan 07e — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 37 · CPU 0 ms · elapsed 0 ms · cost 0,0371 · Index Seek: ước 335 / thực 1.500 dòng</p><p class="v-note">COMPARE_ID là dải (BETWEEN) đứng trước STATUS: dải rộng, 37 reads.</p></section><section class="variant" id="v-07f"><h4 class="v-t"><code>07f</code> · cùng điều kiện trên (STATUS, COMPARE_ID)</h4><pre><code class="language-sql">SELECT COUNT(*)
+<!--/svg--></div><figcaption>Actual plan 07e — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 37 · CPU 0 ms · elapsed 0 ms · cost 0,0371 · Index Seek: ước 335 / thực 1.500 dòng</p><p class="v-note">COMPARE_ID là range (BETWEEN) đứng trước STATUS: range rộng, 37 reads.</p></section><section class="variant" id="v-07f"><h4 class="v-t"><code>07f</code> · cùng điều kiện trên (STATUS, COMPARE_ID)</h4><pre><code class="language-sql">SELECT COUNT(*)
 FROM recon.TRANSACTION_COMPARE_DETAIL WITH (INDEX(lab_ix_status_compare))
 WHERE COMPARE_ID BETWEEN 922 AND 927
   AND RECONCILIATION_STATUS = &#x27;01&#x27;;</code></pre><figure class="v-plan"><div class="canvas"><!--svg:assets/plan-07f.svg-->
@@ -3156,5 +3156,5 @@ WHERE COMPARE_ID BETWEEN 922 AND 927
 <text class="pv-t pv-mono" x="640" y="96">seek: RECONCILIATION_STATU…</text>
 </g>
 </svg>
-<!--/svg--></div><figcaption>Actual plan 07f — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 10 · CPU 0 ms · elapsed 0 ms · cost 0,0046 · Index Seek: ước 335 / thực 1.500 dòng</p><p class="v-note">STATUS (=) đứng trước dải COMPARE_ID: dải hẹp nhất, 10 reads.</p></section></div><p class="step">So sánh 07e ↔ 07f</p><!--metrics:07e,07f--><div class="table-wrap"><table class="metrics"><thead><tr><th>Demo</th><th>Toán tử chính (từ gốc plan)</th><th>Logical reads</th><th>CPU ms</th><th>Elapsed ms</th><th>Dòng ước / thực</th><th>Cost ước tính</th></tr></thead><tbody><tr><td><code>07e</code></td><td>Stream Aggregate · Index Seek</td><td class="num">COMPARE_DETAIL 37</td><td class="num">0</td><td class="num">0</td><td class="num">335 / 1.500</td><td class="num">0,0371</td></tr><tr><td><code>07f</code></td><td>Stream Aggregate · Index Seek</td><td class="num">COMPARE_DETAIL 10</td><td class="num">0</td><td class="num">0</td><td class="num">335 / 1.500</td><td class="num">0,0046</td></tr></tbody></table></div><!--/metrics--><p class="step">Bài học</p><p>Đặt cột so sánh bằng trước, cột dải/ORDER BY sau. Index (A, B) thay được index (A), không thay được (B).</p></div><h3 class="quiz-h">Tự kiểm tra</h3><div class="quiz"><details><summary>Query lọc RECONCILIATION_STATUS = &#x27;02&#x27; không có COMPARE_ID: IX_COMPARE_STATUS_PAGE giúp được gì?</summary><p>Chỉ là index hẹp hơn bảng để quét (3.713 page thay vì 25.770), không seek được.</p></details><details><summary>Index (A, B) có thay được index (B) không?</summary><p>Không — B không đứng đầu. Ngược lại (A, B) thay được (A).</p></details><details><summary>Vì sao IX_COMPARE_STATUS_PAGE để DETAIL_ID là cột khoá thứ ba thay vì INCLUDE?</summary><p>Để dòng trong mỗi (COMPARE_ID, STATUS) đã sắp theo DETAIL_ID: ORDER BY DETAIL_ID + TOP 50 không cần Sort.</p></details></div><p class="next">Tiếp theo: <a href="lesson-query-tuning-2-plan.html">Phần 2. Optimizer và execution plan →</a></p></article><aside class="toc" aria-label="Trên trang này"><h2>Trên trang này</h2><ol></ol></aside></div>
+<!--/svg--></div><figcaption>Actual plan 07f — đọc từ phải sang trái, như SSMS</figcaption></figure><p class="v-m"><b>logical reads</b> COMPARE_DETAIL 10 · CPU 0 ms · elapsed 0 ms · cost 0,0046 · Index Seek: ước 335 / thực 1.500 dòng</p><p class="v-note">STATUS (=) đứng trước range COMPARE_ID: range hẹp nhất, 10 reads.</p></section></div><p class="step">So sánh 07e ↔ 07f</p><!--metrics:07e,07f--><div class="table-wrap"><table class="metrics"><thead><tr><th>Demo</th><th>Toán tử chính (từ gốc plan)</th><th>Logical reads</th><th>CPU ms</th><th>Elapsed ms</th><th>Dòng ước / thực</th><th>Cost ước tính</th></tr></thead><tbody><tr><td><code>07e</code></td><td>Stream Aggregate · Index Seek</td><td class="num">COMPARE_DETAIL 37</td><td class="num">0</td><td class="num">0</td><td class="num">335 / 1.500</td><td class="num">0,0371</td></tr><tr><td><code>07f</code></td><td>Stream Aggregate · Index Seek</td><td class="num">COMPARE_DETAIL 10</td><td class="num">0</td><td class="num">0</td><td class="num">335 / 1.500</td><td class="num">0,0046</td></tr></tbody></table></div><!--/metrics--><p class="step">Bài học</p><p>Đặt cột so sánh bằng trước, cột range/ORDER BY sau. Index (A, B) thay được index (A), không thay được (B).</p></div><h3 class="quiz-h">Tự kiểm tra</h3><div class="quiz"><details><summary>Query lọc RECONCILIATION_STATUS = &#x27;02&#x27; không có COMPARE_ID: IX_COMPARE_STATUS_PAGE giúp được gì?</summary><p>Chỉ là index hẹp hơn bảng để scan (3.713 page thay vì 25.770), không seek được.</p></details><details><summary>Index (A, B) có thay được index (B) không?</summary><p>Không — B không đứng đầu. Ngược lại (A, B) thay được (A).</p></details><details><summary>Vì sao IX_COMPARE_STATUS_PAGE để DETAIL_ID là key column thứ ba thay vì INCLUDE?</summary><p>Để dòng trong mỗi (COMPARE_ID, STATUS) đã sắp theo DETAIL_ID: ORDER BY DETAIL_ID + TOP 50 không cần Sort.</p></details></div><p class="next">Tiếp theo: <a href="lesson-query-tuning-2-plan.html">Phần 2. Optimizer và execution plan →</a></p></article><aside class="toc" aria-label="Trên trang này"><h2>Trên trang này</h2><ol></ol></aside></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/sql.min.js"></script><script>window.hljs && hljs.highlightAll();</script><script src="assets/sqltuning.js"></script></body></html>

@@ -54,6 +54,6 @@
 <path class="c-ln" d="M576,150 L728,150"/>
 <text class="c-t c-m" x="576" y="176" text-anchor="start">64 ms · CPU 54</text>
 <text class="c-t c-m" x="576" y="200" text-anchor="start">13.179 reads</text>
-<text class="c-t c-s" x="20" y="266" text-anchor="start">Cả bốn cùng scan 13.179 page: khác nhau ở CPU mỗi dòng. UDF không inline còn chặn song song và ẩn chi phí khỏi plan ngoài.</text>
-<text class="c-t c-s" x="20" y="284" text-anchor="start">Procedure (14q→14r): plan biên dịch cho COMPARE_ID 752 dùng lại cho 760 → 1.501.368 reads; WITH RECOMPILE (14s) → 27.029.</text>
+<text class="c-t c-s" x="20" y="266" text-anchor="start">Cả bốn cùng scan 13.179 page: khác nhau ở CPU mỗi dòng. UDF không inline còn chặn parallelism và ẩn chi phí khỏi plan ngoài.</text>
+<text class="c-t c-s" x="20" y="284" text-anchor="start">Procedure (14q→14r): plan compile cho COMPARE_ID 752 dùng lại cho 760 → 1.501.368 reads; WITH RECOMPILE (14s) → 27.029.</text>
 </svg>

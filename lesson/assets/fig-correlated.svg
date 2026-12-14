@@ -34,7 +34,7 @@
 <text class="c-t c-b" x="195" y="64" text-anchor="middle">Subquery tương quan, compat 150 (12a)</text>
 <text class="c-t c-m" x="36" y="90" text-anchor="start">cho mỗi dòng s (sắp theo ORG_TRANS_DATE):</text>
 <text class="c-t c-m" x="36" y="107" text-anchor="start">  thời điểm mới? → chạy lại bên trong:</text>
-<text class="c-t c-m" x="36" y="124" text-anchor="start">    quét cả lab.cmp_days</text>
+<text class="c-t c-m" x="36" y="124" text-anchor="start">    scan cả lab.cmp_days</text>
 <text class="c-t c-m" x="36" y="141" text-anchor="start">    lọc CAST(sp.ngày) = CAST(s.ngày)</text>
 <text class="c-t c-m" x="36" y="158" text-anchor="start">    MAX(ORG_TRANS_DATE)</text>
 <text class="c-t c-m" x="36" y="175" text-anchor="start">  trùng thời điểm? → Row Count Spool</text>
@@ -43,10 +43,10 @@
 <text class="c-t c-s c-tcrash" x="36" y="250" text-anchor="start">CPU 2.340 ms · elapsed 2.745 ms</text>
 <rect class="c-ok" x="390" y="44" width="350" height="270" rx="6"/>
 <text class="c-t c-b" x="565" y="64" text-anchor="middle">CTE tính trước rồi JOIN (12c)</text>
-<text class="c-t c-m" x="406" y="90" text-anchor="start">1. quét lab.cmp_days một lần:</text>
+<text class="c-t c-m" x="406" y="90" text-anchor="start">1. scan lab.cmp_days một lần:</text>
 <text class="c-t c-m" x="406" y="107" text-anchor="start">   GROUP BY ngày → 6 dòng (ngày, MAX)</text>
-<text class="c-t c-m" x="406" y="124" text-anchor="start">2. quét lần hai, Hash Join theo thời điểm</text>
-<text class="c-t c-s c-tok" x="406" y="214" text-anchor="start">2 lượt quét, 76 logical reads</text>
+<text class="c-t c-m" x="406" y="124" text-anchor="start">2. scan lần hai, Hash Join theo thời điểm</text>
+<text class="c-t c-s c-tok" x="406" y="214" text-anchor="start">2 lượt scan, 76 logical reads</text>
 <text class="c-t c-s c-tok" x="406" y="232" text-anchor="start">CPU 2 ms · elapsed 2 ms</text>
 <text class="c-t c-s c-tok" x="406" y="250" text-anchor="start">Optimizer 2022 (compat 160) tự viết lại 12a thành đúng plan này (12b: 3 ms)</text>
 </svg>

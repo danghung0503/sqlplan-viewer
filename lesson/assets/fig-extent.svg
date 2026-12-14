@@ -61,6 +61,6 @@
 <text class="c-t c-m" x="552" y="64" text-anchor="start">IAM page: bitmap extent</text>
 <text class="c-t c-m" x="552" y="82" text-anchor="start">extent 0 ✓  extent 1 ✓  extent 2 ✗</text>
 <text class="c-t c-m" x="552" y="100" text-anchor="start">→ thuộc PK_TRANSACTION_…</text>
-<text class="c-t c-s" x="20" y="166" text-anchor="start">Tầng lá PK_TRANSACTION_COMPARE_DETAIL: 25.713 page ≈ 3.214 extent ≈ 201 MB.</text>
+<text class="c-t c-s" x="20" y="166" text-anchor="start">Leaf level PK_TRANSACTION_COMPARE_DETAIL: 25.713 page ≈ 3.214 extent ≈ 201 MB.</text>
 <text class="c-t c-s" x="20" y="184" text-anchor="start">Scan theo thứ tự cấp phát đọc từng extent 64 KB (read-ahead); seek thì vẫn đi theo B-tree từng page.</text>
 </svg>

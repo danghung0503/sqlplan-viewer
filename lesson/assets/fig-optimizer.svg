@@ -62,6 +62,6 @@
 <rect class="c-box" x="20" y="158" width="720" height="88" rx="6"/>
 <text class="c-t c-s" x="32" y="178" text-anchor="start">Ước sai → plan sai: COMPARE_ID lấy từ header ước 5.794 dòng, thật 500.000 → 1.532.631 reads (13m).</text>
 <text class="c-t c-s" x="32" y="196" text-anchor="start">Cost là đơn vị trừu tượng (không phải giây); mỗi Key Lookup bị tính như một I/O ngẫu nhiên.</text>
-<text class="c-t c-s" x="32" y="214" text-anchor="start">Plan được cache theo câu đã tham số hoá: 760 dùng lại plan của 752 → 1.501.368 reads (13k).</text>
+<text class="c-t c-s" x="32" y="214" text-anchor="start">Plan được cache theo câu đã parameterize: 760 dùng lại plan của 752 → 1.501.368 reads (13k).</text>
 <text class="c-t c-s" x="32" y="232" text-anchor="start">Việc của người tuning: index đúng, statistics đúng, rồi kiểm bằng số đo thật.</text>
 </svg>

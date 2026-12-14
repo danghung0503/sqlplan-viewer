@@ -18,7 +18,7 @@
 .pv-warn{fill:var(--crash,#be2a31);font-size:11px;font-weight:600}
 </style>
 <rect class="pv-bg" x="0" y="0" width="1460" height="249" rx="8"/>
-<text class="pv-t pv-warn" x="16" y="20">song song DOP 16</text>
+<text class="pv-t pv-warn" x="16" y="20">parallel DOP 16</text>
 <path class="pv-ln" stroke-width="6.5" d="M324,63 H235.24867546603357 V63 H224.4"/>
 <path class="pv-arrow" d="M213,63 L227.2,54.2 L227.2,71.8 z"/>
 <text class="pv-t pv-mono" x="242.5" y="55.8">200 dòng</text>

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" role="img" aria-labelledby="fig-sarg-t">
-<title id="fig-sarg-t">Điều kiện trên cột trần dùng được thứ tự của index; bọc cột trong hàm hoặc đổi kiểu cột thì phải tính cho mọi khoá</title>
+<title id="fig-sarg-t">Điều kiện trên cột trần dùng được thứ tự của index; bọc cột trong hàm hoặc đổi kiểu cột thì phải tính cho mọi key</title>
 <style>
 .c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
 .c-b{font-weight:600;font-size:13px}
@@ -29,7 +29,7 @@
 <marker id="fig-sarg-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
 </defs>
 <rect class="c-bg" width="760" height="300" rx="8"/>
-<text class="c-t c-b" x="16" y="24" text-anchor="start">lab_ix_trans_date: khoá sắp theo ORG_TRANS_DATE. Điều kiện nào giữ được thứ tự đó?</text>
+<text class="c-t c-b" x="16" y="24" text-anchor="start">lab_ix_trans_date: key sắp theo ORG_TRANS_DATE. Điều kiện nào giữ được thứ tự đó?</text>
 <rect class="c-box" x="20" y="44" width="190" height="22" rx="3"/>
 <text class="c-t c-m" x="30" y="59" text-anchor="start">2026-02-13 09:10</text>
 <rect class="c-box" x="20" y="70" width="190" height="22" rx="3"/>
@@ -48,11 +48,11 @@
 <text class="c-t c-m" x="30" y="241" text-anchor="start">2026-10-02 17:59</text>
 <rect class="c-ok" x="240" y="44" width="500" height="70" rx="6"/>
 <text class="c-t c-s" x="252" y="64" text-anchor="start">ORG_TRANS_DATE &gt;= &#x27;2026-07-13&#x27; AND &lt; &#x27;2026-07-14&#x27; (nửa mở)</text>
-<text class="c-t c-s" x="252" y="82" text-anchor="start">So trực tiếp với khoá → tìm nhị phân tới đầu dải rồi đọc liền: 31 reads (08a).</text>
+<text class="c-t c-s" x="252" y="82" text-anchor="start">So trực tiếp với key → tìm nhị phân tới đầu range rồi đọc liền: 31 reads (08a).</text>
 <text class="c-t c-s" x="252" y="100" text-anchor="start">CAST(cột AS DATE) là ngoại lệ được tối ưu riêng: vẫn seek, 31 reads (08c).</text>
 <rect class="c-crash" x="240" y="124" width="500" height="70" rx="6"/>
 <text class="c-t c-s" x="252" y="144" text-anchor="start">CONVERT(VARCHAR(8), cột, 112) = &#x27;20260713&#x27;  /  YEAR(cột)=2026 AND MONTH(cột)=7</text>
-<text class="c-t c-s" x="252" y="162" text-anchor="start">Index sắp theo cột, không theo kết quả hàm → tính hàm cho cả 620.004 khoá: 1.693 reads;</text>
+<text class="c-t c-s" x="252" y="162" text-anchor="start">Index sắp theo cột, không theo kết quả hàm → tính hàm cho cả 620.004 key: 1.693 reads;</text>
 <text class="c-t c-s" x="252" y="180" text-anchor="start">ước tính còn sai: 62.000 (10 %) và 51.667 dòng so với 10.000 thật.</text>
 <rect class="c-comp" x="240" y="204" width="500" height="84" rx="6"/>
 <text class="c-t c-s" x="252" y="224" text-anchor="start">ORG_FT = N&#x27;…&#x27; (JDBC gửi NVARCHAR): CONVERT_IMPLICIT lên cột VARCHAR → scan 2.776 reads (08h);</text>

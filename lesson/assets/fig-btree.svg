@@ -29,10 +29,10 @@
 <marker id="fig-btree-faint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="c-ffaint"/></marker>
 </defs>
 <rect class="c-bg" width="760" height="420" rx="8"/>
-<text class="c-t c-b" x="16" y="24" text-anchor="start">PK_TRANSACTION_COMPARE_DETAIL (clustered, khoá DETAIL_ID): cây 3 tầng thật, tìm DETAIL_ID = 1000</text>
+<text class="c-t c-b" x="16" y="24" text-anchor="start">PK_TRANSACTION_COMPARE_DETAIL (clustered, key DETAIL_ID): cây 3 tầng thật, tìm DETAIL_ID = 1000</text>
 <rect class="c-ok" x="230" y="44" width="300" height="58" rx="6"/>
 <text class="c-t c-b" x="380" y="64" text-anchor="middle">root · page 97098 · tầng 2</text>
-<text class="c-t c-m" x="380" y="82" text-anchor="middle">55 mục (khoá đầu + page con), trống 7.161 B</text>
+<text class="c-t c-m" x="380" y="82" text-anchor="middle">55 mục (key đầu + page con), trống 7.161 B</text>
 <text class="c-t c-s c-tok" x="380" y="97" text-anchor="middle">1000 → mục đầu tiên</text>
 <rect class="c-ok" x="40" y="140" width="150" height="50" rx="6"/>
 <text class="c-t c-b" x="115" y="160" text-anchor="middle">page trung gian #1</text>
@@ -80,7 +80,7 @@
 <path class="c-ln" d="M372,300 L380,300" marker-end="url(#fig-btree-faint)"/>
 <path class="c-ln" d="M492,300 L500,300" marker-end="url(#fig-btree-faint)"/>
 <path class="c-ln" d="M612,300 L620,300" marker-end="url(#fig-btree-faint)"/>
-<text class="c-t c-s" x="380" y="330" text-anchor="middle">tầng lá: Prev/Next nối các page theo thứ tự khoá — scan và seek dải đi dọc hàng này</text>
+<text class="c-t c-s" x="380" y="330" text-anchor="middle">leaf level: Prev/Next nối các page theo thứ tự key — scan và range seek đi dọc hàng này</text>
 <rect class="c-box" x="20" y="346" width="720" height="60" rx="6"/>
 <text class="c-t c-s" x="32" y="366" text-anchor="start">Seek DETAIL_ID = 1000: root → 1 page trung gian → page lá = 3 logical reads (01e). 620.004 dòng, 25.713 page lá,</text>
 <text class="c-t c-s" x="32" y="384" text-anchor="start">index_depth = 3. Bảng NAPAS 2.963.123 dòng cũng chỉ sâu 3 tầng (193 page trung gian).</text>

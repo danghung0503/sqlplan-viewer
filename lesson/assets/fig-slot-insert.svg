@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 270" role="img" aria-labelledby="fig-slot-insert-t">
-<title id="fig-slot-insert-t">Chèn khoá 45 vào giữa 30 và 52: ghi dòng vào chỗ trống kế tiếp, chỉ chèn một slot 2 byte, không dời byte dữ liệu nào</title>
+<title id="fig-slot-insert-t">Chèn key 45 vào giữa 30 và 52: ghi dòng vào chỗ trống kế tiếp, chỉ chèn một slot 2 byte, không dời byte dữ liệu nào</title>
 <style>
 .c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
 .c-b{font-weight:600;font-size:13px}
@@ -39,11 +39,11 @@
 <text class="c-t c-s" x="32" y="124" text-anchor="start">vùng dữ liệu (ghi xuôi)</text>
 <rect class="c-box" x="32" y="140" width="100" height="36" rx="3"/>
 <text class="c-t c-m" x="82" y="156" text-anchor="middle">Slot[0] = 96</text>
-<text class="c-t c-s" x="82" y="170" text-anchor="middle">khoá 30</text>
+<text class="c-t c-s" x="82" y="170" text-anchor="middle">key 30</text>
 <rect class="c-box" x="142" y="140" width="100" height="36" rx="3"/>
 <text class="c-t c-m" x="192" y="156" text-anchor="middle">Slot[1] = 180</text>
-<text class="c-t c-s" x="192" y="170" text-anchor="middle">khoá 52</text>
-<text class="c-t c-s" x="32" y="194" text-anchor="start">slot array (theo thứ tự khoá)</text>
+<text class="c-t c-s" x="192" y="170" text-anchor="middle">key 52</text>
+<text class="c-t c-s" x="32" y="194" text-anchor="start">slot array (theo thứ tự key)</text>
 <text class="c-t c-b" x="32" y="226" text-anchor="start">đọc theo slot: 30 → 52</text>
 <rect class="c-box" x="390" y="40" width="350" height="210" rx="6"/>
 <text class="c-t c-b" x="402" y="60" text-anchor="start">Sau khi chèn 45</text>
@@ -56,14 +56,14 @@
 <text class="c-t c-s" x="402" y="124" text-anchor="start">vùng dữ liệu (ghi xuôi)</text>
 <rect class="c-box" x="402" y="140" width="100" height="36" rx="3"/>
 <text class="c-t c-m" x="452" y="156" text-anchor="middle">Slot[0] = 96</text>
-<text class="c-t c-s" x="452" y="170" text-anchor="middle">khoá 30</text>
+<text class="c-t c-s" x="452" y="170" text-anchor="middle">key 30</text>
 <rect class="c-comp" x="512" y="140" width="100" height="36" rx="3"/>
 <text class="c-t c-m" x="562" y="156" text-anchor="middle">Slot[1] = 260</text>
-<text class="c-t c-s" x="562" y="170" text-anchor="middle">khoá 45</text>
+<text class="c-t c-s" x="562" y="170" text-anchor="middle">key 45</text>
 <rect class="c-box" x="622" y="140" width="100" height="36" rx="3"/>
 <text class="c-t c-m" x="672" y="156" text-anchor="middle">Slot[2] = 180</text>
-<text class="c-t c-s" x="672" y="170" text-anchor="middle">khoá 52</text>
-<text class="c-t c-s" x="402" y="194" text-anchor="start">slot array (theo thứ tự khoá)</text>
+<text class="c-t c-s" x="672" y="170" text-anchor="middle">key 52</text>
+<text class="c-t c-s" x="402" y="194" text-anchor="start">slot array (theo thứ tự key)</text>
 <text class="c-t c-b" x="402" y="226" text-anchor="start">đọc theo slot: 30 → 45 → 52</text>
 <path class="c-lok" d="M372,145 L388,145" marker-end="url(#fig-slot-insert-ok)"/>
 </svg>

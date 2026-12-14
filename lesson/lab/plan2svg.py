@@ -10,7 +10,7 @@ Quy ước hình (giống cửa sổ plan của SSMS, đọc PHẢI → TRÁI):
   - Màu: xanh = Seek (đi theo B-tree); gỉ sắt = Lookup / Spool (cái giá phải trả thêm);
     xám = các toán tử khác (Scan, Join, Sort…). Thanh chi phí đỏ khi toán tử chiếm ≥ 50 %.
   - Mũi tên đi từ con sang cha (dữ liệu chảy sang trái), dày theo log10(số dòng thực).
-  - Dòng đầu hình: logical reads, CPU, elapsed (từ results/*.json), cost ước tính của câu lệnh.
+  - Dòng đầu hình: logical reads, CPU, elapsed (từ results/*.json), cost estimated của câu lệnh.
 SVG tự chứa <style> dùng biến màu của lesson.css (có giá trị dự phòng) nên vừa nhúng được vào
 bài giảng (theo giao diện sáng/tối) vừa mở riêng được / dùng lại trên slide.
 """
@@ -143,7 +143,7 @@ class Node:
                     hk = el.find(f".//{NS}InnerSideJoinColumns")
                 if hk is not None:
                     cols = [c.get("Column") for c in hk.iter(NS + "ColumnReference")]
-                    self.cond = "khoá: " + short_expr(", ".join(cols), 34)
+                    self.cond = "key: " + short_expr(", ".join(cols), 34)
         self.warn = []
         w = el.find(NS + "Warnings")
         if w is not None:
@@ -226,7 +226,7 @@ def render(plan_path, out_path, title=None, idx=0):
         break
     dop = qp.get("DegreeOfParallelism")
     if dop and dop not in ("0", "1"):
-        warns.append(f"song song DOP {dop}")
+        warns.append(f"parallel DOP {dop}")
     top0 = 12 + 15 * len(warns) + (6 if warns else 0)
     width = max(MX * 2 + (maxd + 1) * (W + GAP) - GAP, 300 if warns else 0)
     height = top0 + nrows * (H + GX) - GX + 10
@@ -291,7 +291,7 @@ def render(plan_path, out_path, title=None, idx=0):
             line = "⚠ " + ", ".join(n.warn)
         if line:
             cls2 = "pv-t pv-warn" if n.warn else "pv-t pv-mono"
-            o.append(f'<text class="{cls2}" x="{x + 8}" y="{y + 84}">{escape(short_expr(line, 27) if line.startswith(("seek", "lọc", "khoá")) else line[:32])}</text>')
+            o.append(f'<text class="{cls2}" x="{x + 8}" y="{y + 84}">{escape(short_expr(line, 27) if line.startswith(("seek", "lọc", "key")) else line[:32])}</text>')
         o.append("</g>")
     o.append("</svg>")
     Path(out_path).write_text("\n".join(o) + "\n")
@@ -311,7 +311,7 @@ FIGS = {
     "03d": "DETAIL_ID, ORG_TRANS_AMOUNT … ORG_FT = @ft",
     "03t_6000_auto": "6.000 dòng: optimizer còn chọn seek + lookup",
     "03t_8000_auto": "8.000 dòng: optimizer đổi sang scan",
-    "04a": "trang 1 màn hình đối soát: index phủ kín",
+    "04a": "trang 1 màn hình đối soát: covering index",
     "04b": "ép index chỉ có COMPARE_ID",
     "04c": "thêm ORG_TRANS_AMOUNT: optimizer chọn scan có thứ tự",
     "04d": "thêm ORG_TRANS_AMOUNT, ép IX_COMPARE_STATUS_PAGE",
@@ -330,19 +330,19 @@ FIGS = {
     "07b": "chỉ STATUS: scan cả index",
     "07c": "chỉ COMPARE_ID: seek cột đầu",
     "07d": "index (STATUS, COMPARE_ID): seek",
-    "07e": "COMPARE_ID dải + STATUS trên (COMPARE_ID, STATUS)",
+    "07e": "COMPARE_ID range + STATUS trên (COMPARE_ID, STATUS)",
     "07f": "cùng điều kiện trên (STATUS, COMPARE_ID)",
     "07n1": "NAPAS: TOP 50 ORDER BY DETAIL_ID",
     "07n2": "NAPAS: ORDER BY COMPARE_ID, DETAIL_ID",
     "07n3": "NAPAS: tắt row goal",
     "07n4": "NAPAS: ép IX_NAPAS_CMP_HDR",
-    "08a": "dải ngày: seek",
+    "08a": "range ngày: seek",
     "08b": "CONVERT(VARCHAR(8), cột, 112): scan",
     "08c": "CAST(cột AS DATE): vẫn seek",
     "08d": "YEAR() / MONTH(): scan",
-    "08e": "dải tháng: seek",
+    "08e": "range tháng: seek",
     "08f": "LIKE 'tiền tố%': seek",
-    "08g": "LIKE '%hậu tố': seek trên toàn dải",
+    "08g": "LIKE '%hậu tố': seek trên toàn range",
     "08h": "so với NVARCHAR: CONVERT_IMPLICIT",
     "08i": "CAST tham số về VARCHAR: seek",
     "08j": "TAG LIKE '%kw%': scan 620.004 dòng",

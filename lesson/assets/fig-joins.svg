@@ -57,7 +57,7 @@
 <text class="c-t c-m" x="325" y="98" text-anchor="middle">chi tiết 760</text>
 <text class="c-t c-s" x="325" y="112" text-anchor="middle">500.000 dòng</text>
 <rect class="c-comp" x="385" y="150" width="96" height="96" rx="6"/>
-<text class="c-t c-m" x="433" y="170" text-anchor="middle">bảng băm</text>
+<text class="c-t c-m" x="433" y="170" text-anchor="middle">hash table</text>
 <rect class="c-box" x="395" y="178" width="76" height="11" rx="2"/>
 <rect class="c-box" x="395" y="193" width="76" height="11" rx="2"/>
 <rect class="c-box" x="395" y="208" width="76" height="11" rx="2"/>

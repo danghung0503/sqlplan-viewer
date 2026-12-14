@@ -156,7 +156,7 @@ def facts():
 # ---------------------------------------------------------------- Phần 1: page
 def fig_page():
     """Bản đồ byte của một page (ví dụ minh hoạ theo yêu cầu: 30, 52 rồi chèn 45)."""
-    f = Fig("fig-page", 400, "Bản đồ byte của một page 8 KB: header 96 byte, dòng ghi xuôi theo thứ tự chèn, slot array mọc ngược từ cuối page giữ thứ tự khoá")
+    f = Fig("fig-page", 400, "Bản đồ byte của một page 8 KB: header 96 byte, dòng ghi xuôi theo thứ tự chèn, slot array mọc ngược từ cuối page giữ thứ tự key")
     f.text(16, 24, "Một page 8 KB (8.192 byte) nhìn theo byte — hình minh hoạ, không theo tỉ lệ", "c-b")
     y, h = 70, 64
     segs = [(0, 96, 20, 110, "c-comp", ["PAGE HEADER", "96 byte"]),
@@ -185,12 +185,12 @@ def fig_page():
         tx = targets[off]
         dy = 150 + k * 22
         f.arrow(f"M{x + 20},{y + h} L{x + 20},{dy} L{tx},{dy} L{tx},{y + h + 2}", "ok" if k != 1 else "comp")
-        f.text(530, dy - 4, f"Slot[{k}] → byte {off} → khoá {[30, 45, 52][k]}", "c-s", "middle")
+        f.text(530, dy - 4, f"Slot[{k}] → byte {off} → key {[30, 45, 52][k]}", "c-s", "middle")
     # thứ tự
     f.box(20, 236, 350, 70, "c-box")
     f.lines(32, 256, ["Thứ tự vật lý (theo byte, = thứ tự chèn):", "30 → 52 → 45"], "c-s", 20)
     f.box(390, 236, 350, 70, "c-ok")
-    f.lines(402, 256, ["Thứ tự logic (đọc theo Slot[0], [1], [2]):", "30 → 45 → 52  = thứ tự khoá"], "c-s", 20)
+    f.lines(402, 256, ["Thứ tự logic (đọc theo Slot[0], [1], [2]):", "30 → 45 → 52  = thứ tự key"], "c-s", 20)
     # prev / next
     f.box(20, 324, 150, 50, "c-box")
     f.text(95, 354, "page 501", "c-b", "middle")
@@ -203,7 +203,7 @@ def fig_page():
     f.arrow("M172,358 L303,358", "faint")
     f.arrow("M455,342 L588,342", "faint")
     f.arrow("M588,358 L457,358", "faint")
-    f.text(380, 392, "Prev/Next trong header nối các page cùng tầng thành danh sách liên kết đôi → range scan đi dọc tầng lá", "c-s", "middle")
+    f.text(380, 392, "Prev/Next trong header nối các page cùng tầng thành danh sách liên kết đôi → range scan đi dọc leaf level", "c-s", "middle")
     f.save()
 
 
@@ -215,7 +215,7 @@ def fig_slot_search():
     for off, ln, key in rows:
         w = 70 + ln * 0.5
         f.box(x, 46, w - 3, 40, "c-ok", 2)
-        f.text(x + 4, 62, f"khoá {key}", "c-m")
+        f.text(x + 4, 62, f"key {key}", "c-m")
         f.text(x + 4, 78, f"@{off} · {ln} B", "c-s")
         x += w
     f.text(20, 104, "Không thể tính “dòng thứ k bắt đầu ở byte nào” từ đầu page: phải biết độ dài mọi dòng trước nó.", "c-s")
@@ -226,18 +226,18 @@ def fig_slot_search():
         cls = "c-comp" if k in (2, 3) else "c-box"
         f.box(x, 150, 84, 46, cls, 3)
         f.text(x + 42, 168, f"Slot[{k}] @{8192 - 2 * (k + 1)}", "c-s", "middle")
-        f.text(x + 42, 186, f"→ {rows[k][0]} · khoá {rows[k][2]}", "c-s", "middle")
+        f.text(x + 42, 186, f"→ {rows[k][0]} · key {rows[k][2]}", "c-s", "middle")
     f.box(20, 150, 270, 46, "c-box")
     f.lines(30, 168, ["đọc 2 byte ở 8186 → 366 → nhảy tới byte 366,", "không cần đi qua dòng 0 và 1"], "c-s", 16)
     f.box(20, 212, 720, 72, "c-ok")
-    f.lines(32, 232, ["Tìm khoá 61 trong 5 slot (đã theo thứ tự khoá): giữa = Slot[2] → 52 < 61 → bỏ nửa trái;",
+    f.lines(32, 232, ["Tìm key 61 trong 5 slot (đã theo thứ tự key): giữa = Slot[2] → 52 < 61 → bỏ nửa trái;",
                       "giữa phần còn lại = Slot[3] → 61 = 61 → thấy. 2 lần so thay vì đi lần lượt.",
                       "Page lá thật của recon.TRANSACTION_COMPARE_DETAIL có 25 slot: ≤ 5 lần so cho mỗi page."], "c-s", 18)
     f.save()
 
 
 def fig_slot_insert():
-    f = Fig("fig-slot-insert", 270, "Chèn khoá 45 vào giữa 30 và 52: ghi dòng vào chỗ trống kế tiếp, chỉ chèn một slot 2 byte, không dời byte dữ liệu nào")
+    f = Fig("fig-slot-insert", 270, "Chèn key 45 vào giữa 30 và 52: ghi dòng vào chỗ trống kế tiếp, chỉ chèn một slot 2 byte, không dời byte dữ liệu nào")
     f.text(16, 24, "2 · Đổi thứ tự logic mà không dời dữ liệu: chèn 45 vào giữa 30 và 52", "c-b")
     for col, x, title, slots, new in [(0, 20, "Trước", [("Slot[0]", 96, 30), ("Slot[1]", 180, 52)], False),
                                       (1, 390, "Sau khi chèn 45", [("Slot[0]", 96, 30), ("Slot[1]", 260, 45), ("Slot[2]", 180, 52)], True)]:
@@ -255,8 +255,8 @@ def fig_slot_insert():
             cls = "c-comp" if new and key == 45 else "c-box"
             f.box(x + 12 + i * 110, 140, 100, 36, cls, 3)
             f.text(x + 62 + i * 110, 156, f"{nm} = {off}", "c-m", "middle")
-            f.text(x + 62 + i * 110, 170, f"khoá {key}", "c-s", "middle")
-        f.text(x + 12, 194, "slot array (theo thứ tự khoá)", "c-s")
+            f.text(x + 62 + i * 110, 170, f"key {key}", "c-s", "middle")
+        f.text(x + 12, 194, "slot array (theo thứ tự key)", "c-s")
         f.text(x + 12, 226, "đọc theo slot: " + " → ".join(str(k) for _, _, k in slots), "c-b")
     f.arrow("M372,145 L388,145", "ok")
     f.save()
@@ -283,7 +283,7 @@ def fig_slot_delete(F):
             f.arrow(f"M{x - 9},160 L{x - 1},160", "faint")
     f.lines(20, 262, ["m_freeCnt: tổng byte trống (kể cả lỗ); m_freeData: byte đầu tiên còn trống liền tới slot array.",
                       f"Ngay sau COMMIT: m_slotCnt {g3['slotCnt']}, m_ghostRecCnt {g3['ghost']} — dọn ghost là việc nền. ROLLBACK (01g2): 3 dòng quay lại đúng slot 5/10/15",
-                      "nhưng được ghi ở offset mới cuối page, các dòng khác dồn lại — slot array vẫn giữ đúng thứ tự khoá."], "c-s", 18)
+                      "nhưng được ghi ở offset mới cuối page, các dòng khác dồn lại — slot array vẫn giữ đúng thứ tự key."], "c-s", 18)
     f.box(20, 322, 720, 86, "c-box")
     f.text(32, 342, "Heap (bảng không clustered index) — xoá slot 3 trên bản sao heap:", "c-b")
     f.lines(32, 362, [f"m_slotCnt vẫn {h1['slotCnt']}, m_ghostRecCnt {h1['ghost']}, m_freeCnt {F['h0'][0]['freeCnt']} → {h1['freeCnt']}: slot 3 thành ô rỗng (offset 0), các slot khác giữ số cũ",
@@ -316,7 +316,7 @@ def fig_page_real(F):
     f.text(650, 145, f"{head['freeCnt']} B trống · {2 * int(head['slotCnt'])} B slot", "c-s", "middle")
     f.line(f"M{X(free0) + 6},{y + h} L650,130")
     f.text(X(8192), y - 8, "8192", "c-m", "end")
-    f.text(20, y + h + 50, "số dưới cột: DETAIL_ID của slot 0, 4, 8…; dòng liền nhau từ byte 96 theo thứ tự khoá (page dựng bằng CREATE INDEX)", "c-s")
+    f.text(20, y + h + 50, "số dưới cột: DETAIL_ID của slot 0, 4, 8…; dòng liền nhau từ byte 96 theo thứ tự key (page dựng bằng CREATE INDEX)", "c-s")
     kv = [("m_pageId", head["page"]), ("m_prevPage", head["prev"]), ("m_nextPage", head["next"]), ("m_level", head["level"] + " (lá)"),
           ("m_slotCnt", head["slotCnt"]), ("m_freeCnt", head["freeCnt"] + " byte"), ("m_freeData", head["freeData"]), ("m_ghostRecCnt", head["ghost"])]
     for i, (k, v) in enumerate(kv):
@@ -341,7 +341,7 @@ def fig_extent(F):
         f.text(x + 76, 136, f"extent {e}: 8 page = 64 KB", "c-s", "middle")
     f.box(540, 44, 200, 76, "c-comp")
     f.lines(552, 64, ["IAM page: bitmap extent", "extent 0 ✓  extent 1 ✓  extent 2 ✗", "→ thuộc PK_TRANSACTION_…"], "c-m", 18)
-    f.lines(20, 166, [f"Tầng lá PK_TRANSACTION_COMPARE_DETAIL: {vn(leaf)} page ≈ {vn(leaf / 8)} extent ≈ {vn(leaf * 8 / 1024)} MB.",
+    f.lines(20, 166, [f"Leaf level PK_TRANSACTION_COMPARE_DETAIL: {vn(leaf)} page ≈ {vn(leaf / 8)} extent ≈ {vn(leaf * 8 / 1024)} MB.",
                       "Scan theo thứ tự cấp phát đọc từng extent 64 KB (read-ahead); seek thì vẫn đi theo B-tree từng page."], "c-s", 18)
     f.save()
 
@@ -352,10 +352,10 @@ def fig_btree(F):
     n1, n0, rows = L[k + (1,)][0], L[k + (0,)][0], L[k + (0,)][1]
     head = F["real"][0]
     f = Fig("fig-btree", 420, f"B-tree thật của PK_TRANSACTION_COMPARE_DETAIL: 1 root, {n1} page trung gian, {n0} page lá; tìm DETAIL_ID 1000 đọc 3 page")
-    f.text(16, 24, "PK_TRANSACTION_COMPARE_DETAIL (clustered, khoá DETAIL_ID): cây 3 tầng thật, tìm DETAIL_ID = 1000", "c-b")
+    f.text(16, 24, "PK_TRANSACTION_COMPARE_DETAIL (clustered, key DETAIL_ID): cây 3 tầng thật, tìm DETAIL_ID = 1000", "c-b")
     f.box(230, 44, 300, 58, "c-ok")
     f.text(380, 64, f"root · page {F['root']} · tầng 2", "c-b", "middle")
-    f.text(380, 82, f"{F['root_entries']} mục (khoá đầu + page con), trống {vn(F['root_free'])} B", "c-m", "middle")
+    f.text(380, 82, f"{F['root_entries']} mục (key đầu + page con), trống {vn(F['root_free'])} B", "c-m", "middle")
     f.text(380, 97, "1000 → mục đầu tiên", "c-s c-tok", "middle")
     xs = [40, 220, 400, 580]
     labs = [("page trung gian #1", "~467 mục", "c-ok"), ("page trung gian #2", "~467 mục", "c-box"), ("…", f"{n1} page tầng 1", "c-box"), ("page trung gian #55", "mục cuối", "c-box")]
@@ -376,7 +376,7 @@ def fig_btree(F):
     f.arrow("M115,190 L436,238", "ok")
     for x in lx[:-1]:
         f.arrow(f"M{x + 112},300 L{x + 120},300", "faint")
-    f.text(380, 330, "tầng lá: Prev/Next nối các page theo thứ tự khoá — scan và seek dải đi dọc hàng này", "c-s", "middle")
+    f.text(380, 330, "leaf level: Prev/Next nối các page theo thứ tự key — scan và range seek đi dọc hàng này", "c-s", "middle")
     f.box(20, 346, 720, 60, "c-box")
     f.lines(32, 366, [f"Seek DETAIL_ID = 1000: root → 1 page trung gian → page lá = 3 logical reads (01e). {vn(rows)} dòng, {vn(n0)} page lá,",
                       f"index_depth = 3. Bảng NAPAS 2.963.123 dòng cũng chỉ sâu 3 tầng (193 page trung gian)."], "c-s", 18)
@@ -389,10 +389,10 @@ def fig_btree_capacity(F):
     n1, n0, rows = L[k + (1,)][0], L[k + (0,)][0], L[k + (0,)][1]
     per_leaf = rows / n0
     fan = 8096 // (15 + 2)
-    f = Fig("fig-btree-capacity", 300, "Một mục trên tầng trung gian chỉ 15 byte nên mỗi page chỉ mục trỏ được ~476 page con; 3 tầng đủ cho hàng triệu dòng")
-    f.text(16, 24, "Vì sao cây chỉ sâu 3 tầng: fan-out của page chỉ mục", "c-b")
+    f = Fig("fig-btree-capacity", 300, "Một mục trên intermediate level chỉ 15 byte nên mỗi index page trỏ được ~476 page con; 3 tầng đủ cho hàng triệu dòng")
+    f.text(16, 24, "Vì sao cây chỉ sâu 3 tầng: fan-out của index page", "c-b")
     f.box(20, 44, 340, 110, "c-box")
-    f.lines(32, 64, ["mục tầng trung gian = khoá BIGINT 8 B + page id 6 B",
+    f.lines(32, 64, ["mục intermediate level = key BIGINT 8 B + page id 6 B",
                      "+ 1 B header = 15 B (đo: avg_record_size 15,0)",
                      f"8.096 B dữ liệu / (15 + 2 B slot) ≈ {fan} mục / page",
                      f"đo được: {vn(n0)} lá / {n1} page = {round(n0 / n1)} mục / page"], "c-s", 22)
@@ -406,7 +406,7 @@ def fig_btree_capacity(F):
         f.box(x, 170, 230, 70, "c-ok" if d == 3 else "c-box")
         f.text(x + 115, 194, f"{d} tầng", "c-b", "middle")
         f.text(x + 115, 216, f"≈ {vn(c)} dòng", "c-m", "middle")
-    f.text(20, 270, f"→ 620.004 dòng (và cả 2.963.123 dòng NAPAS) nằm gọn trong 3 tầng: mọi seek theo khoá = 3 logical reads.", "c-s")
+    f.text(20, 270, f"→ 620.004 dòng (và cả 2.963.123 dòng NAPAS) nằm gọn trong 3 tầng: mọi seek theo key = 3 logical reads.", "c-s")
     f.save()
 
 
@@ -428,7 +428,7 @@ def fig_seek_scan():
     f.arrow("M404,165 L726,165", "comp")
     f.text(565, 104, "đọc mọi page lá theo chuỗi Next", "c-s", "middle")
     f.text(565, 196, f"lọc ORG_TRANS_DATE (chưa có index) → {vn(reads('03t_10_scan'))} reads", "c-s", "middle")
-    f.text(565, 214, f"(bản song song 02b: {vn(reads('02b'))} reads, 16 luồng)", "c-s", "middle")
+    f.text(565, 214, f"(bản parallel 02b: {vn(reads('02b'))} reads, 16 thread)", "c-s", "middle")
     f.save()
 
 
@@ -436,13 +436,13 @@ def fig_nc_lookup():
     f = Fig("fig-nc-lookup", 360, "Non-clustered index IX_CMP_DETAIL_ORG_FT chứa ORG_FT và DETAIL_ID; cột khác phải Key Lookup xuống clustered index")
     f.text(16, 24, "IX_CMP_DETAIL_ORG_FT (ORG_FT): tìm theo mã FT rồi quay về bảng lấy cột còn thiếu", "c-b")
     f.box(20, 44, 330, 230, "c-box")
-    f.text(185, 64, "non-clustered: tầng lá sắp theo ORG_FT", "c-b", "middle")
+    f.text(185, 64, "non-clustered: leaf level sắp theo ORG_FT", "c-b", "middle")
     for i in range(5):
         cls = "c-ok" if i == 2 else "c-box"
         f.box(36, 78 + i * 34, 298, 28, cls, 3)
         f.text(46, 97 + i * 34, f"FT26…{['***01', '***07', '*** (= @ft)', '***12', '***19'][i]}", "c-m")
         f.text(324, 97 + i * 34, f"DETAIL_ID {[51, 8820, 1000, 40211, 777][i]}" if i == 2 else "DETAIL_ID …", "c-m", "end")
-    f.text(185, 262, "khoá + DETAIL_ID (khoá clustered = con trỏ)", "c-s", "middle")
+    f.text(185, 262, "key + DETAIL_ID (clustered key = pointer)", "c-s", "middle")
     f.box(410, 44, 330, 230, "c-box")
     f.text(575, 64, "clustered PK_TRANSACTION_COMPARE_DETAIL", "c-b", "middle")
     f.box(500, 80, 150, 26, "c-box", 3)
@@ -461,18 +461,18 @@ def fig_nc_lookup():
 
 def fig_include(F):
     sz = F["sizes"]
-    f = Fig("fig-include", 280, "INCLUDE thêm cột vào tầng lá của index; IX_COMPARE_STATUS_PAGE to hơn IX_CMP_DETAIL_COMPARE nhưng phục vụ trọn query phân trang")
-    f.text(16, 24, "Index thật của màn hình đối soát: khoá để tìm + INCLUDE để khỏi quay về bảng", "c-b")
+    f = Fig("fig-include", 280, "INCLUDE thêm cột vào leaf level của index; IX_COMPARE_STATUS_PAGE to hơn IX_CMP_DETAIL_COMPARE nhưng phục vụ trọn query phân trang")
+    f.text(16, 24, "Index thật của màn hình đối soát: key để tìm + INCLUDE để khỏi quay về bảng", "c-b")
     f.box(20, 44, 340, 200, "c-comp")
     f.text(190, 64, f"IX_CMP_DETAIL_COMPARE — {vn(sz['IX_CMP_DETAIL_COMPARE'][0])} page lá", "c-b", "middle")
-    f.lines(32, 90, ["khoá: COMPARE_ID (+ DETAIL_ID ẩn)", f"dòng lá ~{str(sz['IX_CMP_DETAIL_COMPARE'][1]).replace('.', ',')} B",
+    f.lines(32, 90, ["key: COMPARE_ID (+ DETAIL_ID ẩn)", f"dòng lá ~{str(sz['IX_CMP_DETAIL_COMPARE'][1]).replace('.', ',')} B",
                      "trang 1, trạng thái 03, cần TRANS_STATUS…", "→ đọc lần lượt các dòng của COMPARE 760,",
                      "   mỗi dòng 1 Key Lookup để xem trạng thái",
                      f"04b: {vn(reads('04b'))} reads (1.024 lookup)"], "c-m", 20)
     f.box(400, 44, 340, 200, "c-ok")
     f.text(570, 64, f"IX_COMPARE_STATUS_PAGE — {vn(sz['IX_COMPARE_STATUS_PAGE'][0])} page lá", "c-b", "middle")
-    f.lines(412, 90, ["khoá: COMPARE_ID, RECONCILIATION_STATUS, DETAIL_ID", "INCLUDE: TRANS_STATUS, REVERT_STATUS,",
-                      "         VPB_DETAIL_ID, MERCHANT_DETAIL_ID", f"dòng lá ~{str(sz['IX_COMPARE_STATUS_PAGE'][1]).replace('.', ',')} B (INCLUDE chỉ ở tầng lá)",
+    f.lines(412, 90, ["key: COMPARE_ID, RECONCILIATION_STATUS, DETAIL_ID", "INCLUDE: TRANS_STATUS, REVERT_STATUS,",
+                      "         VPB_DETAIL_ID, MERCHANT_DETAIL_ID", f"dòng lá ~{str(sz['IX_COMPARE_STATUS_PAGE'][1]).replace('.', ',')} B (INCLUDE chỉ ở leaf level)",
                       "seek tới (760, '03'), đọc 50 dòng đã theo DETAIL_ID", f"04a: {reads('04a')} reads, không lookup, không sort"], "c-m", 20)
     f.text(20, 266, f"Clustered (cả dòng ~324 B): {vn(sz['PK_TRANSACTION_COMPARE_DETAIL'][0])} page lá. Thêm 1 cột ngoài INCLUDE (ORG_TRANS_AMOUNT) → lookup quay lại (04d: {reads('04d')} reads).", "c-s")
     f.save()
@@ -487,9 +487,9 @@ def fig_heap_rid(F):
     for i, (d, r) in enumerate(F["rids"][:3]):
         f.box(36, 78 + i * 36, 298, 30, "c-ok" if i == 0 else "c-box", 3)
         f.text(46, 98 + i * 36, f"922 | RID ({r})", "c-m")
-    f.text(185, 200, "con trỏ = RID 8 byte (file:page:slot)", "c-s", "middle")
+    f.text(185, 200, "pointer = RID 8 byte (file:page:slot)", "c-s", "middle")
     f.box(410, 44, 330, 170, "c-box")
-    f.text(575, 64, "heap: page rời, không thứ tự khoá", "c-b", "middle")
+    f.text(575, 64, "heap: page rời, không thứ tự key", "c-b", "middle")
     for j in range(6):
         cls = "c-comp" if j == 2 else "c-box"
         f.box(426 + j * 52, 90, 46, 60, cls, 3)
@@ -499,14 +499,14 @@ def fig_heap_rid(F):
     f.box(20, 228, 720, 80, "c-box")
     f.lines(32, 248, [f"1.000 dòng của COMPARE_ID 922: Key Lookup trên bảng clustered {vn(reads('04e'))} reads (≈3 page/dòng: phải đi lại B-tree);",
                       f"RID Lookup trên heap {vn(reads('04f'))} reads (≈1 page/dòng). Video nói RID chậm hơn — đo được thì RID ít reads hơn.",
-                      "Cái giá của heap ở chỗ khác: không có thứ tự nên mọi dải/ORDER BY phải sort; UPDATE làm dòng to ra để lại forwarding pointer."], "c-s", 18)
+                      "Cái giá của heap ở chỗ khác: không có thứ tự nên mọi range/ORDER BY phải sort; UPDATE làm dòng to ra để lại forwarding pointer."], "c-s", 18)
     f.save()
 
 
 def fig_selectivity():
     counts = [("00", 580201), ("01", 3401), ("02", 3401), ("03", 33001)]
     f = Fig("fig-selectivity", 330, "Phân bố RECONCILIATION_STATUS: '00' chiếm 93,6 %, '01' chỉ 0,55 %; điểm tipping của bảng này ~7.000 dòng")
-    f.text(16, 24, "Độ chọn lọc: cùng một index, giá trị khác nhau → plan khác nhau", "c-b")
+    f.text(16, 24, "Selectivity: cùng một index, giá trị khác nhau → plan khác nhau", "c-b")
     import math
     L, B, T = 80, 240, 50
     Y = lambda v: B - math.log10(v) / 6 * (B - T)
@@ -532,10 +532,10 @@ def fig_selectivity():
 
 
 def fig_select_star():
-    f = Fig("fig-select-star", 250, "SELECT * buộc lấy cột ngoài index: từ seek phủ kín thành seek + lookup hoặc scan")
+    f = Fig("fig-select-star", 250, "SELECT * buộc lấy cột ngoài index: từ covering seek thành seek + lookup hoặc scan")
     f.text(16, 24, "Cùng điều kiện, chỉ khác danh sách cột (COMPARE_ID 931, trạng thái '01', 200 dòng)", "c-b")
     for x, title, l1, l2, cls in [
-            (20, "06a · 4 cột có trong index", "IX_COMPARE_STATUS_PAGE phủ kín", f"Index Seek · {reads('06a')} reads", "c-ok"),
+            (20, "06a · 4 cột có trong index", "IX_COMPARE_STATUS_PAGE là covering index", f"Index Seek · {reads('06a')} reads", "c-ok"),
             (390, "06b · SELECT *", "12 cột, có TAG nvarchar(max)", f"seek + 2.000 Key Lookup · {vn(reads('06b'))} reads", "c-comp")]:
         f.box(x, 44, 350, 130, cls)
         f.text(x + 16, 70, title, "c-b")
@@ -557,8 +557,8 @@ def fig_composite():
         f.box(x, 50, 66, 44, cls, 3)
         f.text(x + 33, 68, c, "c-m", "middle")
         f.text(x + 33, 86, s and f"'{s}'", "c-m", "middle")
-    f.text(20, 112, "khoá lá: (COMPARE_ID, STATUS, DETAIL_ID) — xanh: một dải liền; gỉ: các '01' nằm rải ở mỗi COMPARE_ID", "c-s")
-    rows = [("07a", "COMPARE_ID = 931 AND STATUS = '01'", "seek thẳng vào một dải liền", "c-ok"),
+    f.text(20, 112, "key ở leaf level: (COMPARE_ID, STATUS, DETAIL_ID) — xanh: một range liền; gỉ: các '01' nằm rải ở mỗi COMPARE_ID", "c-s")
+    rows = [("07a", "COMPARE_ID = 931 AND STATUS = '01'", "seek thẳng vào một range liền", "c-ok"),
             ("07c", "COMPARE_ID = 931", "seek cột đầu", "c-ok"),
             ("07b", "STATUS = '01' (thiếu cột đầu)", "không biết bắt đầu ở đâu → scan cả index", "c-crash"),
             ("07d", "STATUS = '01' trên index (STATUS, COMPARE_ID)", "đảo thứ tự cột → seek", "c-ok")]
@@ -567,7 +567,7 @@ def fig_composite():
         f.box(20, y, 720, 38, cls)
         f.text(32, y + 24, f"{lab} · {cond}", "c-m")
         f.text(728, y + 24, f"{res} · {vn(reads(lab))} reads", "c-s", "end")
-    f.text(20, 318, "Quy tắc: cột dùng với = đứng trước, cột dải / ORDER BY đứng sau; không có “skip scan” trong SQL Server.", "c-s")
+    f.text(20, 318, "Quy tắc: cột dùng với = đứng trước, cột range / ORDER BY đứng sau; không có “skip scan” trong SQL Server.", "c-s")
     f.save()
 
 
@@ -589,14 +589,14 @@ def fig_optimizer():
     f.box(20, 158, 720, 88, "c-box")
     f.lines(32, 178, [f"Ước sai → plan sai: COMPARE_ID lấy từ header ước 5.794 dòng, thật 500.000 → {vn(reads('13m'))} reads (13m).",
                       "Cost là đơn vị trừu tượng (không phải giây); mỗi Key Lookup bị tính như một I/O ngẫu nhiên.",
-                      f"Plan được cache theo câu đã tham số hoá: 760 dùng lại plan của 752 → {vn(reads('13k'))} reads (13k).",
+                      f"Plan được cache theo câu đã parameterize: 760 dùng lại plan của 752 → {vn(reads('13k'))} reads (13k).",
                       "Việc của người tuning: index đúng, statistics đúng, rồi kiểm bằng số đo thật."], "c-s", 18)
     f.save()
 
 
 def fig_sarg():
-    f = Fig("fig-sarg", 300, "Điều kiện trên cột trần dùng được thứ tự của index; bọc cột trong hàm hoặc đổi kiểu cột thì phải tính cho mọi khoá")
-    f.text(16, 24, "lab_ix_trans_date: khoá sắp theo ORG_TRANS_DATE. Điều kiện nào giữ được thứ tự đó?", "c-b")
+    f = Fig("fig-sarg", 300, "Điều kiện trên cột trần dùng được thứ tự của index; bọc cột trong hàm hoặc đổi kiểu cột thì phải tính cho mọi key")
+    f.text(16, 24, "lab_ix_trans_date: key sắp theo ORG_TRANS_DATE. Điều kiện nào giữ được thứ tự đó?", "c-b")
     keys = ["2026-02-13 09:10", "…", "2026-07-13 00:00", "2026-07-13 …", "2026-07-13 23:59", "2026-09-01 …", "…", "2026-10-02 17:59"]
     for i, k in enumerate(keys):
         y = 44 + i * 26
@@ -604,11 +604,11 @@ def fig_sarg():
         f.text(30, y + 15, k, "c-m")
     f.box(240, 44, 500, 70, "c-ok")
     f.lines(252, 64, ["ORG_TRANS_DATE >= '2026-07-13' AND < '2026-07-14' (nửa mở)",
-                      f"So trực tiếp với khoá → tìm nhị phân tới đầu dải rồi đọc liền: {reads('08a')} reads (08a).",
+                      f"So trực tiếp với key → tìm nhị phân tới đầu range rồi đọc liền: {reads('08a')} reads (08a).",
                       f"CAST(cột AS DATE) là ngoại lệ được tối ưu riêng: vẫn seek, {reads('08c')} reads (08c)."], "c-s", 18)
     f.box(240, 124, 500, 70, "c-crash")
     f.lines(252, 144, ["CONVERT(VARCHAR(8), cột, 112) = '20260713'  /  YEAR(cột)=2026 AND MONTH(cột)=7",
-                       f"Index sắp theo cột, không theo kết quả hàm → tính hàm cho cả 620.004 khoá: {vn(reads('08b'))} reads;",
+                       f"Index sắp theo cột, không theo kết quả hàm → tính hàm cho cả 620.004 key: {vn(reads('08b'))} reads;",
                        "ước tính còn sai: 62.000 (10 %) và 51.667 dòng so với 10.000 thật."], "c-s", 18)
     f.box(240, 204, 500, 84, "c-comp")
     f.lines(252, 224, [f"ORG_FT = N'…' (JDBC gửi NVARCHAR): CONVERT_IMPLICIT lên cột VARCHAR → scan {vn(reads('08h'))} reads (08h);",
@@ -641,7 +641,7 @@ def fig_logical_order():
     f.box(20, 190, 720, 92, "c-box")
     f.lines(32, 210, ["Index Seek trên IX_COMPARE_STATUS_PAGE làm cả WHERE (COMPARE_ID = 760, STATUS = '03') lẫn ORDER BY (DETAIL_ID đã sắp):",
                       "không có Sort. Top dừng dòng chảy sau 50 dòng — các toán tử bên phải chỉ chạy tới khi đủ.",
-                      f"Tổng {reads('09a')} reads, {el('09a')} ms. Trang 400 (09b) đổi hẳn plan: Hash Join + Sort song song, {vn(reads('09b'))} reads.",
+                      f"Tổng {reads('09a')} reads, {el('09a')} ms. Trang 400 (09b) đổi hẳn plan: Hash Join + Sort chạy parallel, {vn(reads('09b'))} reads.",
                       "Đọc plan: bắt đầu từ toán tử phải-dưới, theo mũi tên sang trái; so “thực / ước” ở từng hộp."], "c-s", 18)
     f.save()
 
@@ -666,7 +666,7 @@ def fig_joins():
     f.text(325, 98, "chi tiết 760", "c-m", "middle")
     f.text(325, 112, "500.000 dòng", "c-s", "middle")
     f.box(385, 150, 96, 96, "c-comp")
-    f.text(433, 170, "bảng băm", "c-m", "middle")
+    f.text(433, 170, "hash table", "c-m", "middle")
     for j in range(4):
         f.box(395, 178 + j * 15, 76, 11, "c-box", 2)
     f.arrow("M325,120 C325,170 365,190 383,190", "ok")
@@ -694,7 +694,7 @@ def fig_joins():
 
 
 def fig_aggregate():
-    f = Fig("fig-aggregate", 250, "Hash Aggregate gom nhóm bằng bảng băm; Stream Aggregate đếm trên dòng đã sắp, chỉ giữ một nhóm trong bộ nhớ")
+    f = Fig("fig-aggregate", 250, "Hash Aggregate gom nhóm bằng hash table; Stream Aggregate đếm trên dòng đã sắp, chỉ giữ một nhóm trong bộ nhớ")
     f.text(16, 24, "Đếm chi tiết đối soát theo trạng thái: hai cách gom nhóm", "c-b")
     f.box(20, 44, 350, 190, "c-comp")
     f.text(195, 64, "Hash Match (Aggregate) — 11a", "c-b", "middle")
@@ -708,7 +708,7 @@ def fig_aggregate():
     f.text(406, 88, "GROUP BY COMPARE_ID, STATUS = đúng thứ tự index", "c-s")
     f.text(406, 104, "(752,'00'), (752,'01'), … (760,'00') …", "c-m")
     f.box(430, 118, 270, 60, "c-box")
-    f.lines(442, 140, ["giữ 1 bộ đếm; khoá đổi → xuất nhóm,", "đặt lại bộ đếm — không cần RAM"], "c-m", 18)
+    f.lines(442, 140, ["giữ 1 bộ đếm; key đổi → xuất nhóm,", "đặt lại bộ đếm — không cần RAM"], "c-m", 18)
     f.text(406, 212, f"{vn(reads('11b'))} reads, grant 0, 44 nhóm, {el('11b')} ms", "c-s")
     f.save()
 
@@ -722,7 +722,7 @@ def fig_correlated():
     f.text(195, 64, "Subquery tương quan, compat 150 (12a)", "c-b", "middle")
     f.lines(36, 90, ["cho mỗi dòng s (sắp theo ORG_TRANS_DATE):",
                      "  thời điểm mới? → chạy lại bên trong:",
-                     "    quét cả lab.cmp_days",
+                     "    scan cả lab.cmp_days",
                      "    lọc CAST(sp.ngày) = CAST(s.ngày)",
                      "    MAX(ORG_TRANS_DATE)",
                      "  trùng thời điểm? → Row Count Spool"], "c-m", 17)
@@ -732,10 +732,10 @@ def fig_correlated():
                       f"CPU {vn(cpu(s))} ms · elapsed {vn(el(s))} ms"], "c-s c-tcrash", 18)
     f.box(390, 44, 350, 270, "c-ok")
     f.text(565, 64, "CTE tính trước rồi JOIN (12c)", "c-b", "middle")
-    f.lines(406, 90, ["1. quét lab.cmp_days một lần:",
+    f.lines(406, 90, ["1. scan lab.cmp_days một lần:",
                       "   GROUP BY ngày → 6 dòng (ngày, MAX)",
-                      "2. quét lần hai, Hash Join theo thời điểm"], "c-m", 17)
-    f.lines(406, 214, [f"2 lượt quét, {reads(c)} logical reads",
+                      "2. scan lần hai, Hash Join theo thời điểm"], "c-m", 17)
+    f.lines(406, 214, [f"2 lượt scan, {reads(c)} logical reads",
                        f"CPU {cpu(c)} ms · elapsed {el(c)} ms",
                        f"Optimizer 2022 (compat 160) tự viết lại 12a thành đúng plan này (12b: {el('12b')} ms)"], "c-s c-tok", 18)
     f.save()
@@ -757,8 +757,8 @@ def fig_proc_udf():
         f.line(f"M{x + 10},150 L{x + 162},150")
         f.text(x + 10, 176, c, "c-m")
         f.text(x + 10, 200, f"{vn(reads(title[:3]))} reads", "c-m")
-    f.lines(20, 266, ["Cả bốn cùng scan 13.179 page: khác nhau ở CPU mỗi dòng. UDF không inline còn chặn song song và ẩn chi phí khỏi plan ngoài.",
-                      f"Procedure (14q→14r): plan biên dịch cho COMPARE_ID 752 dùng lại cho 760 → {vn(reads('14r'))} reads; WITH RECOMPILE (14s) → {vn(reads('14s'))}."], "c-s", 18)
+    f.lines(20, 266, ["Cả bốn cùng scan 13.179 page: khác nhau ở CPU mỗi dòng. UDF không inline còn chặn parallelism và ẩn chi phí khỏi plan ngoài.",
+                      f"Procedure (14q→14r): plan compile cho COMPARE_ID 752 dùng lại cho 760 → {vn(reads('14r'))} reads; WITH RECOMPILE (14s) → {vn(reads('14s'))}."], "c-s", 18)
     f.save()
 
 
@@ -767,10 +767,10 @@ def fig_checklist():
     f.text(16, 24, "Thấy gì trong plan → làm gì → lab đo được bao nhiêu", "c-b")
     rows = [("Scan trên cột đang lọc", "index đúng cột; composite đúng thứ tự", f"{vn(reads('07b'))} → {reads('07d')} reads (07b→07d)"),
             ("Key Lookup chiếm % lớn", "INCLUDE cột thiếu, bớt cột SELECT", f"{vn(reads('04b'))} → {reads('04a')} reads (04b→04a)"),
-            ("Hàm / CONVERT_IMPLICIT trên cột", "sargable: dải nửa mở, đúng kiểu", f"{vn(reads('08h'))} → {reads('08i')} reads (08h→08i)"),
+            ("Hàm / CONVERT_IMPLICIT trên cột", "sargable: range nửa mở, đúng kiểu", f"{vn(reads('08h'))} → {reads('08i')} reads (08h→08i)"),
             ("LIKE '%…%' trên chuỗi dài", "full-text CONTAINS tiền tố", f"{vn(el('08j'))} → {el('08k')} ms (08j→08k)"),
             ("Ước tính lệch xa thực tế", "resolve tham số, stats FULLSCAN, RECOMPILE", f"{vn(reads('13m'))} vs {vn(reads('13l'))} (13m/13l)"),
-            ("TOP + ORDER BY quét cả bảng", "index khớp WHERE + ORDER BY", f"{vn(reads('07n1'))} → {reads('07n4')} (07n1→07n4)"),
+            ("TOP + ORDER BY scan cả bảng", "index khớp WHERE + ORDER BY", f"{vn(reads('07n1'))} → {reads('07n4')} (07n1→07n4)"),
             ("Spool / toán tử chạy nghìn lần", "CTE / JOIN / window", f"{vn(el('12a'))} → {el('12c')} ms (12a→12c)")]
     for i, (a, b, c) in enumerate(rows):
         y = 44 + i * 48

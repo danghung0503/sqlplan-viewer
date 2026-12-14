@@ -48,7 +48,7 @@
 <text class="c-t c-s" x="30" y="164" text-anchor="start">Hàm / CONVERT_IMPLICIT trên cột</text>
 <path class="c-ln" d="M242,160 L262,160" marker-end="url(#fig-checklist-faint)"/>
 <rect class="c-ok" x="264" y="140" width="270" height="40" rx="6"/>
-<text class="c-t c-s" x="274" y="164" text-anchor="start">sargable: dải nửa mở, đúng kiểu</text>
+<text class="c-t c-s" x="274" y="164" text-anchor="start">sargable: range nửa mở, đúng kiểu</text>
 <rect class="c-box" x="544" y="140" width="196" height="40" rx="6"/>
 <text class="c-t c-m" x="552" y="164" text-anchor="start">2.776 → 3 reads (08h→08i)</text>
 <rect class="c-crash" x="20" y="188" width="220" height="40" rx="6"/>
@@ -66,7 +66,7 @@
 <rect class="c-box" x="544" y="236" width="196" height="40" rx="6"/>
 <text class="c-t c-m" x="552" y="260" text-anchor="start">1.532.631 vs 25.770 (13m/13l)</text>
 <rect class="c-crash" x="20" y="284" width="220" height="40" rx="6"/>
-<text class="c-t c-s" x="30" y="308" text-anchor="start">TOP + ORDER BY quét cả bảng</text>
+<text class="c-t c-s" x="30" y="308" text-anchor="start">TOP + ORDER BY scan cả bảng</text>
 <path class="c-ln" d="M242,304 L262,304" marker-end="url(#fig-checklist-faint)"/>
 <rect class="c-ok" x="264" y="284" width="270" height="40" rx="6"/>
 <text class="c-t c-s" x="274" y="308" text-anchor="start">index khớp WHERE + ORDER BY</text>

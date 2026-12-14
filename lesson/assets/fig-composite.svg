@@ -60,10 +60,10 @@
 <rect class="c-comp" x="668" y="50" width="66" height="44" rx="3"/>
 <text class="c-t c-m" x="701" y="68" text-anchor="middle">932</text>
 <text class="c-t c-m" x="701" y="86" text-anchor="middle">&#x27;01&#x27;</text>
-<text class="c-t c-s" x="20" y="112" text-anchor="start">khoá lá: (COMPARE_ID, STATUS, DETAIL_ID) — xanh: một dải liền; gỉ: các &#x27;01&#x27; nằm rải ở mỗi COMPARE_ID</text>
+<text class="c-t c-s" x="20" y="112" text-anchor="start">key ở leaf level: (COMPARE_ID, STATUS, DETAIL_ID) — xanh: một range liền; gỉ: các &#x27;01&#x27; nằm rải ở mỗi COMPARE_ID</text>
 <rect class="c-ok" x="20" y="130" width="720" height="38" rx="6"/>
 <text class="c-t c-m" x="32" y="154" text-anchor="start">07a · COMPARE_ID = 931 AND STATUS = &#x27;01&#x27;</text>
-<text class="c-t c-s" x="728" y="154" text-anchor="end">seek thẳng vào một dải liền · 5 reads</text>
+<text class="c-t c-s" x="728" y="154" text-anchor="end">seek thẳng vào một range liền · 5 reads</text>
 <rect class="c-ok" x="20" y="174" width="720" height="38" rx="6"/>
 <text class="c-t c-m" x="32" y="198" text-anchor="start">07c · COMPARE_ID = 931</text>
 <text class="c-t c-s" x="728" y="198" text-anchor="end">seek cột đầu · 17 reads</text>
@@ -73,5 +73,5 @@
 <rect class="c-ok" x="20" y="262" width="720" height="38" rx="6"/>
 <text class="c-t c-m" x="32" y="286" text-anchor="start">07d · STATUS = &#x27;01&#x27; trên index (STATUS, COMPARE_ID)</text>
 <text class="c-t c-s" x="728" y="286" text-anchor="end">đảo thứ tự cột → seek · 16 reads</text>
-<text class="c-t c-s" x="20" y="318" text-anchor="start">Quy tắc: cột dùng với = đứng trước, cột dải / ORDER BY đứng sau; không có “skip scan” trong SQL Server.</text>
+<text class="c-t c-s" x="20" y="318" text-anchor="start">Quy tắc: cột dùng với = đứng trước, cột range / ORDER BY đứng sau; không có “skip scan” trong SQL Server.</text>
 </svg>

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 250" role="img" aria-labelledby="fig-aggregate-t">
-<title id="fig-aggregate-t">Hash Aggregate gom nhóm bằng bảng băm; Stream Aggregate đếm trên dòng đã sắp, chỉ giữ một nhóm trong bộ nhớ</title>
+<title id="fig-aggregate-t">Hash Aggregate gom nhóm bằng hash table; Stream Aggregate đếm trên dòng đã sắp, chỉ giữ một nhóm trong bộ nhớ</title>
 <style>
 .c-t{font-family:var(--font-ui,"Be Vietnam Pro",system-ui,sans-serif);fill:var(--ink,#17201c);font-size:12px}
 .c-b{font-weight:600;font-size:13px}
@@ -43,7 +43,7 @@
 <text class="c-t c-s" x="406" y="88" text-anchor="start">GROUP BY COMPARE_ID, STATUS = đúng thứ tự index</text>
 <text class="c-t c-m" x="406" y="104" text-anchor="start">(752,&#x27;00&#x27;), (752,&#x27;01&#x27;), … (760,&#x27;00&#x27;) …</text>
 <rect class="c-box" x="430" y="118" width="270" height="60" rx="6"/>
-<text class="c-t c-m" x="442" y="140" text-anchor="start">giữ 1 bộ đếm; khoá đổi → xuất nhóm,</text>
+<text class="c-t c-m" x="442" y="140" text-anchor="start">giữ 1 bộ đếm; key đổi → xuất nhóm,</text>
 <text class="c-t c-m" x="442" y="158" text-anchor="start">đặt lại bộ đếm — không cần RAM</text>
 <text class="c-t c-s" x="406" y="212" text-anchor="start">3.713 reads, grant 0, 44 nhóm, 79 ms</text>
 </svg>

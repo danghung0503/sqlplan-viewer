@@ -45,7 +45,7 @@
 <rect class="pv-bar" x="332" y="50" width="17.6" height="5" rx="2"/>
 <text class="pv-t pv-sm" x="332" y="68">cost 10 %</text>
 <text class="pv-t pv-sm" x="332" y="82">thực 3 / ước 4 dòng</text>
-<text class="pv-t pv-mono" x="332" y="96">khoá: VPB_DETAIL_ID</text>
+<text class="pv-t pv-mono" x="332" y="96">key: VPB_DETAIL_ID</text>
 </g>
 <g>
 <rect class="pv-box" x="632" y="12" width="196" height="92" rx="6"/>
@@ -54,7 +54,7 @@
 <rect class="pv-bar" x="640" y="50" width="54.5" height="5" rx="2"/>
 <text class="pv-t pv-sm" x="640" y="68">cost 30 %</text>
 <text class="pv-t pv-sm" x="640" y="82">thực 616.603 / ước 616.603 dòng</text>
-<text class="pv-t pv-mono" x="640" y="96">khoá: VPB_DETAIL_ID</text>
+<text class="pv-t pv-mono" x="640" y="96">key: VPB_DETAIL_ID</text>
 </g>
 <g>
 <rect class="pv-box" x="940" y="12" width="196" height="92" rx="6"/>

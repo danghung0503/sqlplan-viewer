@@ -19,7 +19,7 @@
 </style>
 <rect class="pv-bg" x="0" y="0" width="1768" height="150" rx="8"/>
 <text class="pv-t pv-warn" x="16" y="20">gợi ý missing index (impact 98,8 %)</text>
-<text class="pv-t pv-warn" x="16" y="35">song song DOP 16</text>
+<text class="pv-t pv-warn" x="16" y="35">parallel DOP 16</text>
 <path class="pv-ln" stroke-width="2.8" d="M324,78 H233.40381550498643 V78 H219.7"/>
 <path class="pv-arrow" d="M213,78 L221.8,72.5 L221.8,83.5 z"/>
 <text class="pv-t pv-mono" x="238.8" y="72.6">4 dòng</text>

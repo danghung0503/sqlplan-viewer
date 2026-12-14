@@ -31,7 +31,7 @@
 <rect class="c-bg" width="760" height="360" rx="8"/>
 <text class="c-t c-b" x="16" y="24" text-anchor="start">IX_CMP_DETAIL_ORG_FT (ORG_FT): tìm theo mã FT rồi quay về bảng lấy cột còn thiếu</text>
 <rect class="c-box" x="20" y="44" width="330" height="230" rx="6"/>
-<text class="c-t c-b" x="185" y="64" text-anchor="middle">non-clustered: tầng lá sắp theo ORG_FT</text>
+<text class="c-t c-b" x="185" y="64" text-anchor="middle">non-clustered: leaf level sắp theo ORG_FT</text>
 <rect class="c-box" x="36" y="78" width="298" height="28" rx="3"/>
 <text class="c-t c-m" x="46" y="97" text-anchor="start">FT26…***01</text>
 <text class="c-t c-m" x="324" y="97" text-anchor="end">DETAIL_ID …</text>
@@ -47,7 +47,7 @@
 <rect class="c-box" x="36" y="214" width="298" height="28" rx="3"/>
 <text class="c-t c-m" x="46" y="233" text-anchor="start">FT26…***19</text>
 <text class="c-t c-m" x="324" y="233" text-anchor="end">DETAIL_ID …</text>
-<text class="c-t c-s" x="185" y="262" text-anchor="middle">khoá + DETAIL_ID (khoá clustered = con trỏ)</text>
+<text class="c-t c-s" x="185" y="262" text-anchor="middle">key + DETAIL_ID (clustered key = pointer)</text>
 <rect class="c-box" x="410" y="44" width="330" height="230" rx="6"/>
 <text class="c-t c-b" x="575" y="64" text-anchor="middle">clustered PK_TRANSACTION_COMPARE_DETAIL</text>
 <rect class="c-box" x="500" y="80" width="150" height="26" rx="3"/>

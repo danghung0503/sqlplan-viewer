@@ -77,6 +77,6 @@
 <rect class="c-box" x="20" y="190" width="720" height="92" rx="6"/>
 <text class="c-t c-s" x="32" y="210" text-anchor="start">Index Seek trên IX_COMPARE_STATUS_PAGE làm cả WHERE (COMPARE_ID = 760, STATUS = &#x27;03&#x27;) lẫn ORDER BY (DETAIL_ID đã sắp):</text>
 <text class="c-t c-s" x="32" y="228" text-anchor="start">không có Sort. Top dừng dòng chảy sau 50 dòng — các toán tử bên phải chỉ chạy tới khi đủ.</text>
-<text class="c-t c-s" x="32" y="246" text-anchor="start">Tổng 1215 reads, 3 ms. Trang 400 (09b) đổi hẳn plan: Hash Join + Sort song song, 24.307 reads.</text>
+<text class="c-t c-s" x="32" y="246" text-anchor="start">Tổng 1215 reads, 3 ms. Trang 400 (09b) đổi hẳn plan: Hash Join + Sort chạy parallel, 24.307 reads.</text>
 <text class="c-t c-s" x="32" y="264" text-anchor="start">Đọc plan: bắt đầu từ toán tử phải-dưới, theo mũi tên sang trái; so “thực / ước” ở từng hộp.</text>
 </svg>

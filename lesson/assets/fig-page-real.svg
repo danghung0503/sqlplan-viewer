@@ -72,7 +72,7 @@
 <text class="c-t c-s" x="650" y="145" text-anchor="middle">172 B trống · 50 B slot</text>
 <path class="c-ln" d="M726.48828125,120 L650,130"/>
 <text class="c-t c-m" x="740.0" y="56" text-anchor="end">8192</text>
-<text class="c-t c-s" x="20" y="170" text-anchor="start">số dưới cột: DETAIL_ID của slot 0, 4, 8…; dòng liền nhau từ byte 96 theo thứ tự khoá (page dựng bằng CREATE INDEX)</text>
+<text class="c-t c-s" x="20" y="170" text-anchor="start">số dưới cột: DETAIL_ID của slot 0, 4, 8…; dòng liền nhau từ byte 96 theo thứ tự key (page dựng bằng CREATE INDEX)</text>
 <rect class="c-box" x="20" y="186" width="172" height="36" rx="4"/>
 <text class="c-t c-m" x="30" y="209" text-anchor="start">m_pageId</text>
 <text class="c-t c-b" x="182" y="209" text-anchor="end">(1:97135)</text>

@@ -120,8 +120,8 @@ def histogram():
         o.append(f'<text class="ch-t ch-m" x="{x + bw / 2:.1f}" y="{Y(s[3]) - 5:.1f}" text-anchor="middle">{vn(s[3])}</text>')
         o.append(f'<text class="ch-t ch-m" x="{x + bw / 2:.1f}" y="{Hh - B + 16}" text-anchor="middle">{s[1]}</text>')
     o.append(f'<line class="ch-line-crash" x1="{L}" x2="{W - R}" y1="{Y(density):.1f}" y2="{Y(density):.1f}"/>')
-    o.append(f'<text class="ch-t ch-s" x="{L}" y="{Hh - B + 36}">trục ngang: COMPARE_ID (RANGE_HI_KEY). Biết giá trị lúc biên dịch (752) → ước đúng 4; biến cục bộ (không biết giá trị) → ước theo density (13n);</text>')
-    o.append(f'<text class="ch-t ch-s" x="{L}" y="{Hh - B + 52}">plan biên dịch cho 752 rồi dùng lại cho 760 (500.000 dòng) → 1,5 triệu logical reads (demo 13k, 14r).</text>')
+    o.append(f'<text class="ch-t ch-s" x="{L}" y="{Hh - B + 36}">trục ngang: COMPARE_ID (RANGE_HI_KEY). Biết giá trị lúc compile (752) → ước đúng 4; biến cục bộ (không biết giá trị) → ước theo density (13n);</text>')
+    o.append(f'<text class="ch-t ch-s" x="{L}" y="{Hh - B + 52}">plan compile cho 752 rồi dùng lại cho 760 (500.000 dòng) → 1,5 triệu logical reads (demo 13k, 14r).</text>')
     o.append("</svg>")
     (ASSETS / "chart-histogram.svg").write_text("\n".join(o) + "\n")
 

@@ -38,9 +38,9 @@
 <text class="c-t c-m" x="46" y="134" text-anchor="start">922 | RID (1:24083:7)</text>
 <rect class="c-box" x="36" y="150" width="298" height="30" rx="3"/>
 <text class="c-t c-m" x="46" y="170" text-anchor="start">922 | RID (1:24083:8)</text>
-<text class="c-t c-s" x="185" y="200" text-anchor="middle">con trỏ = RID 8 byte (file:page:slot)</text>
+<text class="c-t c-s" x="185" y="200" text-anchor="middle">pointer = RID 8 byte (file:page:slot)</text>
 <rect class="c-box" x="410" y="44" width="330" height="170" rx="6"/>
-<text class="c-t c-b" x="575" y="64" text-anchor="middle">heap: page rời, không thứ tự khoá</text>
+<text class="c-t c-b" x="575" y="64" text-anchor="middle">heap: page rời, không thứ tự key</text>
 <rect class="c-box" x="426" y="90" width="46" height="60" rx="3"/>
 <text class="c-t c-m" x="449" y="124" text-anchor="middle">…</text>
 <rect class="c-box" x="478" y="90" width="46" height="60" rx="3"/>
@@ -58,5 +58,5 @@
 <rect class="c-box" x="20" y="228" width="720" height="80" rx="6"/>
 <text class="c-t c-s" x="32" y="248" text-anchor="start">1.000 dòng của COMPARE_ID 922: Key Lookup trên bảng clustered 3.078 reads (≈3 page/dòng: phải đi lại B-tree);</text>
 <text class="c-t c-s" x="32" y="266" text-anchor="start">RID Lookup trên heap 1.007 reads (≈1 page/dòng). Video nói RID chậm hơn — đo được thì RID ít reads hơn.</text>
-<text class="c-t c-s" x="32" y="284" text-anchor="start">Cái giá của heap ở chỗ khác: không có thứ tự nên mọi dải/ORDER BY phải sort; UPDATE làm dòng to ra để lại forwarding pointer.</text>
+<text class="c-t c-s" x="32" y="284" text-anchor="start">Cái giá của heap ở chỗ khác: không có thứ tự nên mọi range/ORDER BY phải sort; UPDATE làm dòng to ra để lại forwarding pointer.</text>
 </svg>
