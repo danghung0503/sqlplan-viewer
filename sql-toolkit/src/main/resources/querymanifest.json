@@ -1,0 +1,619 @@
+{
+  "version": "1",
+  "queries": [
+    {
+      "id": "blitz",
+      "sheet": "Blitz",
+      "description": "sp_Blitz: health check toàn instance, kèm thông tin server",
+      "requires": [
+        "sp_Blitz"
+      ],
+      "timeoutSeconds": 900,
+      "sql": "EXEC #sp_Blitz @CheckServerInfo = 1, @CheckUserDatabaseObjects = 1, @BringThePain = 1;\n",
+      "exports": [
+        {
+          "column": "QueryPlan",
+          "type": "PLAN"
+        }
+      ]
+    },
+    {
+      "id": "blitz_first_since_startup",
+      "sheet": "Since Startup",
+      "description": "sp_BlitzFirst @SinceStartup: wait stats, file stats, perfmon cộng dồn từ lúc khởi động",
+      "requires": [
+        "sp_BlitzFirst"
+      ],
+      "resultSets": [
+        "Startup Waits",
+        "Startup File Stats",
+        "Startup Perfmon",
+        "Startup Notes"
+      ],
+      "sql": "EXEC #sp_BlitzFirst @SinceStartup = 1;\n"
+    },
+    {
+      "id": "blitz_first_sample",
+      "sheet": "Now",
+      "description": "sp_BlitzFirst lấy mẫu tải hiện tại trong --sample-seconds giây",
+      "requires": [
+        "sp_BlitzFirst"
+      ],
+      "resultSets": [
+        "Now Activity Start",
+        "Now Findings",
+        "Now Waits",
+        "Now File Stats",
+        "Now Perfmon",
+        "Now Notes",
+        "Now Activity End"
+      ],
+      "sql": "EXEC #sp_BlitzFirst @Seconds = {sampleSeconds}, @ExpertMode = 1, @CheckServerInfo = 1;\n",
+      "exports": [
+        {
+          "column": "query_plan",
+          "type": "PLAN"
+        },
+        {
+          "column": "live_query_plan",
+          "type": "PLAN"
+        }
+      ]
+    },
+    {
+      "id": "blitz_cache_cpu",
+      "sheet": "Cache CPU",
+      "description": "sp_BlitzCache top N theo cpu (kèm bảng cảnh báo tổng hợp)",
+      "requires": [
+        "sp_BlitzCache"
+      ],
+      "exports": [
+        {
+          "column": "Query Plan",
+          "type": "PLAN"
+        }
+      ],
+      "timeoutSeconds": 600,
+      "resultSets": [
+        "Cache CPU",
+        "Cache Warnings"
+      ],
+      "sql": "EXEC #sp_BlitzCache @SortOrder = 'cpu', @Top = {top}, @HideSummary = 0;\n"
+    },
+    {
+      "id": "blitz_cache_reads",
+      "sheet": "Cache Reads",
+      "description": "sp_BlitzCache top N theo reads",
+      "requires": [
+        "sp_BlitzCache"
+      ],
+      "exports": [
+        {
+          "column": "Query Plan",
+          "type": "PLAN"
+        }
+      ],
+      "timeoutSeconds": 600,
+      "sql": "EXEC #sp_BlitzCache @SortOrder = 'reads', @Top = {top}, @HideSummary = 1;\n"
+    },
+    {
+      "id": "blitz_cache_writes",
+      "sheet": "Cache Writes",
+      "description": "sp_BlitzCache top N theo writes",
+      "requires": [
+        "sp_BlitzCache"
+      ],
+      "exports": [
+        {
+          "column": "Query Plan",
+          "type": "PLAN"
+        }
+      ],
+      "timeoutSeconds": 600,
+      "sql": "EXEC #sp_BlitzCache @SortOrder = 'writes', @Top = {top}, @HideSummary = 1;\n"
+    },
+    {
+      "id": "blitz_cache_duration",
+      "sheet": "Cache Duration",
+      "description": "sp_BlitzCache top N theo duration",
+      "requires": [
+        "sp_BlitzCache"
+      ],
+      "exports": [
+        {
+          "column": "Query Plan",
+          "type": "PLAN"
+        }
+      ],
+      "timeoutSeconds": 600,
+      "sql": "EXEC #sp_BlitzCache @SortOrder = 'duration', @Top = {top}, @HideSummary = 1;\n"
+    },
+    {
+      "id": "blitz_cache_executions",
+      "sheet": "Cache Executions",
+      "description": "sp_BlitzCache top N theo executions",
+      "requires": [
+        "sp_BlitzCache"
+      ],
+      "exports": [
+        {
+          "column": "Query Plan",
+          "type": "PLAN"
+        }
+      ],
+      "timeoutSeconds": 600,
+      "sql": "EXEC #sp_BlitzCache @SortOrder = 'executions', @Top = {top}, @HideSummary = 1;\n"
+    },
+    {
+      "id": "blitz_cache_memory_grant",
+      "sheet": "Cache Memory Grant",
+      "description": "sp_BlitzCache top N theo memory grant",
+      "requires": [
+        "sp_BlitzCache"
+      ],
+      "exports": [
+        {
+          "column": "Query Plan",
+          "type": "PLAN"
+        }
+      ],
+      "timeoutSeconds": 600,
+      "sql": "EXEC #sp_BlitzCache @SortOrder = 'memory grant', @Top = {top}, @HideSummary = 1;\n"
+    },
+    {
+      "id": "blitz_cache_spills",
+      "sheet": "Cache Spills",
+      "description": "sp_BlitzCache top N theo spills",
+      "requires": [
+        "sp_BlitzCache"
+      ],
+      "exports": [
+        {
+          "column": "Query Plan",
+          "type": "PLAN"
+        }
+      ],
+      "timeoutSeconds": 600,
+      "sql": "EXEC #sp_BlitzCache @SortOrder = 'spills', @Top = {top}, @HideSummary = 1;\n"
+    },
+    {
+      "id": "blitz_cache_recent_compilations",
+      "sheet": "Cache Recent Compiles",
+      "description": "sp_BlitzCache top N theo recent compilations",
+      "requires": [
+        "sp_BlitzCache"
+      ],
+      "exports": [
+        {
+          "column": "Query Plan",
+          "type": "PLAN"
+        }
+      ],
+      "timeoutSeconds": 600,
+      "sql": "EXEC #sp_BlitzCache @SortOrder = 'recent compilations', @Top = {top}, @HideSummary = 1;\n"
+    },
+    {
+      "id": "blitz_index_summary",
+      "sheet": "Index Summary",
+      "description": "sp_BlitzIndex @Mode = 1: tóm tắt số index / dung lượng mỗi database",
+      "requires": [
+        "sp_BlitzIndex"
+      ],
+      "timeoutSeconds": 900,
+      "sql": "EXEC #sp_BlitzIndex @GetAllDatabases = 1, @Mode = 1, @BringThePain = 1;\n"
+    },
+    {
+      "id": "blitz_index",
+      "sheet": "Index Diagnosis",
+      "description": "sp_BlitzIndex @Mode = 0: vấn đề index ưu tiên cao toàn instance",
+      "requires": [
+        "sp_BlitzIndex"
+      ],
+      "timeoutSeconds": 900,
+      "sql": "EXEC #sp_BlitzIndex @GetAllDatabases = 1, @Mode = 0, @BringThePain = 1;\n"
+    },
+    {
+      "id": "blitz_index_missing",
+      "sheet": "Missing Indexes",
+      "description": "sp_BlitzIndex @Mode = 3: missing index toàn instance",
+      "requires": [
+        "sp_BlitzIndex"
+      ],
+      "timeoutSeconds": 900,
+      "sql": "EXEC #sp_BlitzIndex @GetAllDatabases = 1, @Mode = 3, @BringThePain = 1;\n"
+    },
+    {
+      "id": "blitz_lock",
+      "sheet": "Deadlocks",
+      "description": "sp_BlitzLock: deadlock từ system_health, tách deadlock graph ra .xdl",
+      "requires": [
+        "sp_BlitzLock"
+      ],
+      "timeoutSeconds": 900,
+      "resultSets": [
+        "Deadlocks",
+        "Deadlock Plans",
+        "Deadlock Findings"
+      ],
+      "exports": [
+        {
+          "column": "deadlock_graph",
+          "type": "DEADLOCK"
+        },
+        {
+          "column": "query_plan",
+          "type": "PLAN"
+        }
+      ],
+      "sql": "EXEC #sp_BlitzLock;\n"
+    },
+    {
+      "id": "blitz_who",
+      "sheet": "Activity",
+      "description": "sp_BlitzWho: phiên đang chạy lúc thu thập",
+      "requires": [
+        "sp_BlitzWho"
+      ],
+      "exports": [
+        {
+          "column": "query_plan",
+          "type": "PLAN"
+        },
+        {
+          "column": "live_query_plan",
+          "type": "PLAN"
+        }
+      ],
+      "sql": "EXEC #sp_BlitzWho @ExpertMode = 1;\n"
+    },
+    {
+      "id": "blitz_backups",
+      "sheet": "Backups",
+      "description": "sp_BlitzBackups: RPO/RTO và lịch sử backup 7 ngày",
+      "requires": [
+        "sp_BlitzBackups"
+      ],
+      "excludeEngineEditions": [
+        5
+      ],
+      "resultSets": [
+        "Backup RPO RTO",
+        "Backup Detail",
+        "Backup Findings"
+      ],
+      "sql": "EXEC #sp_BlitzBackups @HoursBack = 168;\n"
+    },
+    {
+      "id": "server_info",
+      "sheet": "Server Info",
+      "description": "Phần cứng, phiên bản, uptime, NUMA, host OS",
+      "minMajorVersion": 14,
+      "excludeEngineEditions": [
+        5
+      ],
+      "sql": "SELECT CAST(SERVERPROPERTY('MachineName') AS nvarchar(256))          AS machine_name,\n       CAST(SERVERPROPERTY('ServerName') AS nvarchar(256))           AS server_name,\n       CAST(SERVERPROPERTY('ProductVersion') AS nvarchar(128))       AS product_version,\n       CAST(SERVERPROPERTY('ProductLevel') AS nvarchar(128))         AS product_level,\n       CAST(SERVERPROPERTY('ProductUpdateLevel') AS nvarchar(128))   AS product_update_level,\n       CAST(SERVERPROPERTY('ProductUpdateReference') AS nvarchar(128)) AS kb,\n       CAST(SERVERPROPERTY('Edition') AS nvarchar(128))              AS edition,\n       CAST(SERVERPROPERTY('IsClustered') AS int)                    AS is_clustered,\n       CAST(SERVERPROPERTY('IsHadrEnabled') AS int)                  AS is_hadr_enabled,\n       CAST(SERVERPROPERTY('Collation') AS nvarchar(128))            AS collation,\n       i.sqlserver_start_time,\n       DATEDIFF(HOUR, i.sqlserver_start_time, SYSDATETIME())         AS uptime_hours,\n       i.cpu_count, i.hyperthread_ratio, i.scheduler_count, i.socket_count, i.cores_per_socket, i.numa_node_count,\n       i.physical_memory_kb / 1024                                   AS physical_memory_mb,\n       i.committed_kb / 1024                                         AS committed_mb,\n       i.committed_target_kb / 1024                                  AS committed_target_mb,\n       i.max_workers_count, i.virtual_machine_type_desc, i.affinity_type_desc,\n       h.host_platform, h.host_distribution, h.host_release,\n       @@VERSION                                                     AS version_text\nFROM sys.dm_os_sys_info i\nCROSS JOIN sys.dm_os_host_info h;\n"
+    },
+    {
+      "id": "configuration",
+      "sheet": "Configuration",
+      "description": "sp_configure: mọi tuỳ chọn cấp instance",
+      "excludeEngineEditions": [
+        5
+      ],
+      "sql": "SELECT name, value, value_in_use, minimum, maximum, is_dynamic, is_advanced, description\nFROM sys.configurations ORDER BY name;\n"
+    },
+    {
+      "id": "trace_flags",
+      "sheet": "Trace Flags",
+      "description": "Trace flag đang bật toàn cục",
+      "excludeEngineEditions": [
+        5
+      ],
+      "sql": "DBCC TRACESTATUS(-1) WITH NO_INFOMSGS;\n"
+    },
+    {
+      "id": "services",
+      "sheet": "Services",
+      "description": "Dịch vụ SQL Server / Agent: tài khoản chạy, Instant File Initialization",
+      "excludeEngineEditions": [
+        5
+      ],
+      "sql": "SELECT servicename, startup_type_desc, status_desc, process_id, last_startup_time, service_account,\n       is_clustered, cluster_nodename, instant_file_initialization_enabled\nFROM sys.dm_server_services;\n"
+    },
+    {
+      "id": "databases",
+      "sheet": "Databases",
+      "description": "Danh sách database: tuỳ chọn, recovery model, kích thước data/log",
+      "excludeEngineEditions": [
+        5
+      ],
+      "sql": "SELECT d.name, d.database_id, SUSER_SNAME(d.owner_sid) AS owner, d.create_date, d.compatibility_level,\n       d.collation_name, d.state_desc, d.user_access_desc, d.recovery_model_desc, d.log_reuse_wait_desc,\n       d.page_verify_option_desc, d.is_read_only, d.is_auto_close_on, d.is_auto_shrink_on,\n       d.is_auto_create_stats_on, d.is_auto_update_stats_on, d.is_auto_update_stats_async_on,\n       d.is_read_committed_snapshot_on, d.snapshot_isolation_state_desc, d.is_query_store_on,\n       d.is_encrypted, d.is_trustworthy_on, d.is_db_chaining_on, d.target_recovery_time_in_seconds,\n       d.delayed_durability_desc, d.containment_desc,\n       CAST(SUM(CASE WHEN f.type = 0 THEN f.size END) * 8.0 / 1024 AS decimal(18, 1)) AS data_mb,\n       CAST(SUM(CASE WHEN f.type = 1 THEN f.size END) * 8.0 / 1024 AS decimal(18, 1)) AS log_mb,\n       COUNT(f.file_id) AS file_count\nFROM sys.databases d\nLEFT JOIN sys.master_files f ON f.database_id = d.database_id\nGROUP BY d.name, d.database_id, d.owner_sid, d.create_date, d.compatibility_level, d.collation_name, d.state_desc,\n         d.user_access_desc, d.recovery_model_desc, d.log_reuse_wait_desc, d.page_verify_option_desc, d.is_read_only,\n         d.is_auto_close_on, d.is_auto_shrink_on, d.is_auto_create_stats_on, d.is_auto_update_stats_on,\n         d.is_auto_update_stats_async_on, d.is_read_committed_snapshot_on, d.snapshot_isolation_state_desc,\n         d.is_query_store_on, d.is_encrypted, d.is_trustworthy_on, d.is_db_chaining_on,\n         d.target_recovery_time_in_seconds, d.delayed_durability_desc, d.containment_desc\nORDER BY d.name;\n"
+    },
+    {
+      "id": "database_files",
+      "sheet": "Database Files",
+      "description": "File data/log: kích thước, autogrowth, ổ đĩa và dung lượng trống",
+      "excludeEngineEditions": [
+        5
+      ],
+      "sql": "SELECT DB_NAME(f.database_id) AS database_name, f.file_id, f.type_desc, f.name AS logical_name, f.physical_name,\n       CAST(f.size * 8.0 / 1024 AS decimal(18, 1)) AS size_mb,\n       CASE WHEN f.is_percent_growth = 1 THEN CAST(f.growth AS varchar(10)) + ' %'\n            ELSE CAST(CAST(f.growth * 8.0 / 1024 AS decimal(18, 1)) AS varchar(20)) + ' MB' END AS growth,\n       CASE f.max_size WHEN -1 THEN 'unlimited' WHEN 0 THEN 'no growth'\n            ELSE CAST(CAST(f.max_size * 8.0 / 1024 AS decimal(18, 1)) AS varchar(20)) + ' MB' END AS max_size,\n       f.state_desc, v.volume_mount_point, v.logical_volume_name,\n       CAST(v.total_bytes / 1073741824.0 AS decimal(18, 1)) AS volume_total_gb,\n       CAST(v.available_bytes / 1073741824.0 AS decimal(18, 1)) AS volume_free_gb\nFROM sys.master_files f\nCROSS APPLY sys.dm_os_volume_stats(f.database_id, f.file_id) v\nORDER BY database_name, f.file_id;\n"
+    },
+    {
+      "id": "drive_space",
+      "sheet": "Drive Space",
+      "description": "Ổ đĩa chứa file database: tổng / trống",
+      "excludeEngineEditions": [
+        5
+      ],
+      "sql": "SELECT DISTINCT v.volume_mount_point, v.logical_volume_name, v.file_system_type,\n       CAST(v.total_bytes / 1073741824.0 AS decimal(18, 1)) AS total_gb,\n       CAST(v.available_bytes / 1073741824.0 AS decimal(18, 1)) AS free_gb,\n       CAST(100.0 * v.available_bytes / NULLIF(v.total_bytes, 0) AS decimal(5, 1)) AS free_pct\nFROM sys.master_files f\nCROSS APPLY sys.dm_os_volume_stats(f.database_id, f.file_id) v;\n"
+    },
+    {
+      "id": "file_latency",
+      "sheet": "File Latency",
+      "description": "Độ trễ đọc/ghi từng file từ lúc khởi động",
+      "excludeEngineEditions": [
+        5
+      ],
+      "sql": "SELECT DB_NAME(s.database_id) AS database_name, f.type_desc, f.physical_name,\n       s.num_of_reads, s.num_of_writes,\n       CAST(s.num_of_bytes_read / 1048576.0 AS decimal(18, 1)) AS read_mb,\n       CAST(s.num_of_bytes_written / 1048576.0 AS decimal(18, 1)) AS written_mb,\n       CAST(s.io_stall_read_ms * 1.0 / NULLIF(s.num_of_reads, 0) AS decimal(18, 1)) AS avg_read_ms,\n       CAST(s.io_stall_write_ms * 1.0 / NULLIF(s.num_of_writes, 0) AS decimal(18, 1)) AS avg_write_ms,\n       s.io_stall_read_ms, s.io_stall_write_ms, s.size_on_disk_bytes / 1048576 AS size_on_disk_mb\nFROM sys.dm_io_virtual_file_stats(NULL, NULL) s\nJOIN sys.master_files f ON f.database_id = s.database_id AND f.file_id = s.file_id\nORDER BY s.io_stall_read_ms + s.io_stall_write_ms DESC;\n"
+    },
+    {
+      "id": "memory_clerks",
+      "sheet": "Memory Clerks",
+      "description": "Bộ nhớ theo memory clerk (buffer pool, plan cache…)",
+      "excludeEngineEditions": [
+        5
+      ],
+      "sql": "SELECT TOP (30) type, name, CAST(SUM(pages_kb) / 1024.0 AS decimal(18, 1)) AS mb\nFROM sys.dm_os_memory_clerks\nGROUP BY type, name\nORDER BY SUM(pages_kb) DESC;\n"
+    },
+    {
+      "id": "memory_state",
+      "sheet": "Memory",
+      "description": "Bộ nhớ OS / SQL, max server memory, page life expectancy",
+      "excludeEngineEditions": [
+        5
+      ],
+      "sql": "SELECT m.total_physical_memory_kb / 1024 AS os_total_mb, m.available_physical_memory_kb / 1024 AS os_available_mb,\n       m.system_memory_state_desc, p.physical_memory_in_use_kb / 1024 AS sql_in_use_mb,\n       p.locked_page_allocations_kb / 1024 AS locked_pages_mb, p.memory_utilization_percentage,\n       p.process_physical_memory_low, p.process_virtual_memory_low,\n       (SELECT CAST(value_in_use AS int) FROM sys.configurations WHERE name = 'max server memory (MB)') AS max_server_memory_mb,\n       (SELECT cntr_value FROM sys.dm_os_performance_counters\n         WHERE counter_name = 'Page life expectancy' AND object_name LIKE '%Buffer Manager%') AS page_life_expectancy\nFROM sys.dm_os_sys_memory m CROSS JOIN sys.dm_os_process_memory p;\n"
+    },
+    {
+      "id": "cpu_history",
+      "sheet": "CPU History",
+      "description": "CPU từng phút (~4 giờ gần nhất) từ ring buffer",
+      "excludeEngineEditions": [
+        5
+      ],
+      "sql": "DECLARE @now bigint = (SELECT ms_ticks FROM sys.dm_os_sys_info);\nSELECT DATEADD(ms, -1 * (@now - r.[timestamp]), GETDATE()) AS sample_time,\n       r.record.value('(./Record/SchedulerMonitorEvent/SystemHealth/ProcessUtilization)[1]', 'int') AS sql_cpu_pct,\n       100 - r.record.value('(./Record/SchedulerMonitorEvent/SystemHealth/SystemIdle)[1]', 'int')\n           - r.record.value('(./Record/SchedulerMonitorEvent/SystemHealth/ProcessUtilization)[1]', 'int') AS other_cpu_pct,\n       r.record.value('(./Record/SchedulerMonitorEvent/SystemHealth/SystemIdle)[1]', 'int') AS idle_pct\nFROM (SELECT [timestamp], CONVERT(xml, record) AS record\n      FROM sys.dm_os_ring_buffers\n      WHERE ring_buffer_type = N'RING_BUFFER_SCHEDULER_MONITOR' AND record LIKE N'%<SystemHealth>%') r\nORDER BY sample_time DESC;\n"
+    },
+    {
+      "id": "plan_cache",
+      "sheet": "Plan Cache",
+      "description": "Plan cache theo loại: số plan, MB, plan dùng một lần",
+      "sql": "SELECT objtype, cacheobjtype, COUNT(*) AS plans,\n       CAST(SUM(CAST(size_in_bytes AS bigint)) / 1048576.0 AS decimal(18, 1)) AS mb,\n       SUM(CASE WHEN usecounts = 1 THEN 1 ELSE 0 END) AS single_use_plans,\n       CAST(SUM(CASE WHEN usecounts = 1 THEN CAST(size_in_bytes AS bigint) ELSE 0 END) / 1048576.0 AS decimal(18, 1)) AS single_use_mb\nFROM sys.dm_exec_cached_plans\nGROUP BY objtype, cacheobjtype\nORDER BY mb DESC;\n"
+    },
+    {
+      "id": "wait_stats",
+      "sheet": "Wait Stats",
+      "description": "Wait stats thô cộng dồn (bỏ các wait nền vô hại), không cần FRK",
+      "sql": "SELECT TOP (40) wait_type, waiting_tasks_count,\n       CAST(wait_time_ms / 1000.0 AS decimal(18, 1)) AS wait_s,\n       CAST(signal_wait_time_ms / 1000.0 AS decimal(18, 1)) AS signal_wait_s,\n       CAST(wait_time_ms * 1.0 / NULLIF(waiting_tasks_count, 0) AS decimal(18, 1)) AS avg_wait_ms,\n       CAST(100.0 * wait_time_ms / SUM(wait_time_ms) OVER () AS decimal(5, 2)) AS pct\nFROM sys.dm_os_wait_stats\nWHERE waiting_tasks_count > 0\n  AND wait_type NOT IN (N'BROKER_EVENTHANDLER', N'BROKER_RECEIVE_WAITFOR', N'BROKER_TASK_STOP', N'BROKER_TO_FLUSH',\n      N'BROKER_TRANSMITTER', N'CHECKPOINT_QUEUE', N'CHKPT', N'CLR_AUTO_EVENT', N'CLR_MANUAL_EVENT', N'CLR_SEMAPHORE',\n      N'DBMIRROR_DBM_EVENT', N'DBMIRROR_EVENTS_QUEUE', N'DBMIRROR_WORKER_QUEUE', N'DBMIRRORING_CMD', N'DIRTY_PAGE_POLL',\n      N'DISPATCHER_QUEUE_SEMAPHORE', N'EXECSYNC', N'FSAGENT', N'FT_IFTS_SCHEDULER_IDLE_WAIT', N'FT_IFTSHC_MUTEX',\n      N'HADR_CLUSAPI_CALL', N'HADR_FILESTREAM_IOMGR_IOCOMPLETION', N'HADR_LOGCAPTURE_WAIT', N'HADR_NOTIFICATION_DEQUEUE',\n      N'HADR_TIMER_TASK', N'HADR_WORK_QUEUE', N'KSOURCE_WAKEUP', N'LAZYWRITER_SLEEP', N'LOGMGR_QUEUE',\n      N'MEMORY_ALLOCATION_EXT', N'ONDEMAND_TASK_QUEUE', N'PARALLEL_REDO_DRAIN_WORKER', N'PARALLEL_REDO_LOG_CACHE',\n      N'PARALLEL_REDO_TRAN_LIST', N'PARALLEL_REDO_WORKER_SYNC', N'PARALLEL_REDO_WORKER_WAIT_WORK',\n      N'PREEMPTIVE_XE_GETTARGETSTATE', N'PWAIT_ALL_COMPONENTS_INITIALIZED', N'PWAIT_DIRECTLOGCONSUMER_GETNEXT',\n      N'PWAIT_EXTENSIBILITY_CLEANUP_TASK', N'QDS_PERSIST_TASK_MAIN_LOOP_SLEEP', N'QDS_ASYNC_QUEUE',\n      N'QDS_CLEANUP_STALE_QUERIES_TASK_MAIN_LOOP_SLEEP', N'QDS_SHUTDOWN_QUEUE', N'REDO_THREAD_PENDING_WORK',\n      N'REQUEST_FOR_DEADLOCK_SEARCH', N'RESOURCE_QUEUE', N'SERVER_IDLE_CHECK', N'SLEEP_BPOOL_FLUSH', N'SLEEP_DBSTARTUP',\n      N'SLEEP_DCOMSTARTUP', N'SLEEP_MASTERDBREADY', N'SLEEP_MASTERMDREADY', N'SLEEP_MASTERUPGRADED', N'SLEEP_MSDBSTARTUP',\n      N'SLEEP_SYSTEMTASK', N'SLEEP_TASK', N'SLEEP_TEMPDBSTARTUP', N'SNI_HTTP_ACCEPT', N'SOS_WORK_DISPATCHER',\n      N'SP_SERVER_DIAGNOSTICS_SLEEP', N'SQLTRACE_BUFFER_FLUSH', N'SQLTRACE_INCREMENTAL_FLUSH_SLEEP',\n      N'SQLTRACE_WAIT_ENTRIES', N'VDI_CLIENT_OTHER', N'WAIT_FOR_RESULTS', N'WAITFOR', N'WAITFOR_TASKSHUTDOWN',\n      N'WAIT_XTP_RECOVERY', N'WAIT_XTP_HOST_WAIT', N'WAIT_XTP_OFFLINE_CKPT_NEW_LOG', N'WAIT_XTP_CKPT_CLOSE',\n      N'XE_DISPATCHER_JOIN', N'XE_DISPATCHER_WAIT', N'XE_TIMER_EVENT', N'XE_LIVE_TARGET_TVF')\nORDER BY wait_time_ms DESC;\n"
+    },
+    {
+      "id": "sysadmins",
+      "sheet": "Sysadmins",
+      "description": "Thành viên sysadmin / securityadmin / serveradmin",
+      "excludeEngineEditions": [
+        5
+      ],
+      "sql": "SELECT r.name AS server_role, m.name AS member, m.type_desc, m.is_disabled, m.create_date, m.modify_date\nFROM sys.server_role_members rm\nJOIN sys.server_principals r ON r.principal_id = rm.role_principal_id\nJOIN sys.server_principals m ON m.principal_id = rm.member_principal_id\nWHERE r.name IN (N'sysadmin', N'securityadmin', N'serveradmin')\nORDER BY r.name, m.name;\n"
+    },
+    {
+      "id": "agent_jobs",
+      "sheet": "Agent Jobs",
+      "description": "SQL Agent job: lần chạy gần nhất, số lần lỗi 7 ngày",
+      "excludeEngineEditions": [
+        5
+      ],
+      "sql": "SELECT j.name, j.enabled, SUSER_SNAME(j.owner_sid) AS owner, c.name AS category, j.date_created, j.date_modified,\n       h.last_run, h.last_status, h.last_duration_s, h.last_message,\n       (SELECT COUNT(*) FROM msdb.dbo.sysjobhistory f\n         WHERE f.job_id = j.job_id AND f.step_id = 0 AND f.run_status = 0\n           AND msdb.dbo.agent_datetime(f.run_date, f.run_time) > DATEADD(DAY, -7, GETDATE())) AS failures_7d\nFROM msdb.dbo.sysjobs j\nLEFT JOIN msdb.dbo.syscategories c ON c.category_id = j.category_id\nOUTER APPLY (SELECT TOP (1) msdb.dbo.agent_datetime(x.run_date, x.run_time) AS last_run,\n                    CASE x.run_status WHEN 0 THEN 'Failed' WHEN 1 THEN 'Succeeded' WHEN 2 THEN 'Retry'\n                                      WHEN 3 THEN 'Canceled' WHEN 4 THEN 'In progress' END AS last_status,\n                    x.run_duration / 10000 * 3600 + x.run_duration / 100 % 100 * 60 + x.run_duration % 100 AS last_duration_s,\n                    x.message AS last_message\n             FROM msdb.dbo.sysjobhistory x\n             WHERE x.job_id = j.job_id AND x.step_id = 0\n             ORDER BY x.instance_id DESC) h\nORDER BY j.name;\n"
+    },
+    {
+      "id": "agent_job_failures",
+      "sheet": "Job Failures",
+      "description": "Bước job lỗi trong 7 ngày",
+      "excludeEngineEditions": [
+        5
+      ],
+      "sql": "SELECT TOP (500) j.name AS job_name, h.step_id, h.step_name,\n       msdb.dbo.agent_datetime(h.run_date, h.run_time) AS run_time, h.sql_severity, h.message\nFROM msdb.dbo.sysjobhistory h\nJOIN msdb.dbo.sysjobs j ON j.job_id = h.job_id\nWHERE h.run_status = 0 AND msdb.dbo.agent_datetime(h.run_date, h.run_time) > DATEADD(DAY, -7, GETDATE())\nORDER BY h.instance_id DESC;\n"
+    },
+    {
+      "id": "last_backups",
+      "sheet": "Last Backups",
+      "description": "Backup full / diff / log gần nhất của từng database",
+      "excludeEngineEditions": [
+        5
+      ],
+      "sql": "SELECT d.name AS database_name, d.recovery_model_desc,\n       MAX(CASE WHEN b.type = 'D' THEN b.backup_finish_date END) AS last_full,\n       MAX(CASE WHEN b.type = 'I' THEN b.backup_finish_date END) AS last_diff,\n       MAX(CASE WHEN b.type = 'L' THEN b.backup_finish_date END) AS last_log,\n       DATEDIFF(HOUR, MAX(CASE WHEN b.type IN ('D', 'I') THEN b.backup_finish_date END), GETDATE()) AS hours_since_full_or_diff,\n       DATEDIFF(MINUTE, MAX(CASE WHEN b.type = 'L' THEN b.backup_finish_date END), GETDATE()) AS minutes_since_log\nFROM sys.databases d\nLEFT JOIN msdb.dbo.backupset b ON b.database_name = d.name AND b.is_copy_only = 0\nWHERE d.name <> N'tempdb'\nGROUP BY d.name, d.recovery_model_desc\nORDER BY d.name;\n"
+    },
+    {
+      "id": "error_log",
+      "sheet": "Error Log",
+      "description": "Error log 7 ngày (bỏ dòng backup thành công)",
+      "requiresSysadmin": true,
+      "excludeEngineEditions": [
+        5
+      ],
+      "sql": "CREATE TABLE #log (log_date datetime, process_info nvarchar(64), text nvarchar(max));\nINSERT #log EXEC sys.xp_readerrorlog 0, 1;\nINSERT #log EXEC sys.xp_readerrorlog 1, 1;\nSELECT TOP (2000) log_date, process_info, text\nFROM #log\nWHERE log_date > DATEADD(DAY, -7, GETDATE())\n  AND text NOT LIKE N'Log was backed up%' AND text NOT LIKE N'BACKUP DATABASE successfully%'\n  AND text NOT LIKE N'Database backed up%' AND text NOT LIKE N'Database differential changes were backed up%'\nORDER BY log_date DESC;\nDROP TABLE #log;\n"
+    },
+    {
+      "id": "availability_groups",
+      "sheet": "Availability Groups",
+      "description": "Always On AG: replica, đồng bộ, hàng đợi send / redo",
+      "excludeEngineEditions": [
+        5
+      ],
+      "sql": "SELECT ag.name AS ag_name, ar.replica_server_name, ars.role_desc, ar.availability_mode_desc, ar.failover_mode_desc,\n       ars.connected_state_desc, ars.synchronization_health_desc, DB_NAME(drs.database_id) AS database_name,\n       drs.synchronization_state_desc, drs.log_send_queue_size, drs.redo_queue_size, drs.last_commit_time\nFROM sys.availability_groups ag\nJOIN sys.availability_replicas ar ON ar.group_id = ag.group_id\nLEFT JOIN sys.dm_hadr_availability_replica_states ars ON ars.replica_id = ar.replica_id\nLEFT JOIN sys.dm_hadr_database_replica_states drs ON drs.replica_id = ar.replica_id\nORDER BY ag.name, ar.replica_server_name, database_name;\n"
+    },
+    {
+      "id": "tempdb_usage",
+      "sheet": "TempDB Usage",
+      "description": "TempDB: version store, user / internal object",
+      "excludeEngineEditions": [
+        5
+      ],
+      "sql": "SELECT DB_NAME(database_id) AS database_name, file_id,\n       CAST(unallocated_extent_page_count * 8.0 / 1024 AS decimal(18, 1)) AS free_mb,\n       CAST(version_store_reserved_page_count * 8.0 / 1024 AS decimal(18, 1)) AS version_store_mb,\n       CAST(user_object_reserved_page_count * 8.0 / 1024 AS decimal(18, 1)) AS user_objects_mb,\n       CAST(internal_object_reserved_page_count * 8.0 / 1024 AS decimal(18, 1)) AS internal_objects_mb\nFROM tempdb.sys.dm_db_file_space_usage;\n"
+    },
+    {
+      "id": "db_blitz_index",
+      "sheet": "Index Diag",
+      "description": "Deep dive: sp_BlitzIndex @Mode = 0 (vấn đề ưu tiên cao)",
+      "requires": [
+        "sp_BlitzIndex"
+      ],
+      "timeoutSeconds": 900,
+      "scope": "DATABASE",
+      "sql": "EXEC #sp_BlitzIndex @DatabaseName = {database}, @Mode = 0;\n"
+    },
+    {
+      "id": "db_blitz_index_all",
+      "sheet": "Index Findings",
+      "description": "Deep dive: sp_BlitzIndex @Mode = 4 (mọi phát hiện)",
+      "requires": [
+        "sp_BlitzIndex"
+      ],
+      "timeoutSeconds": 900,
+      "scope": "DATABASE",
+      "sql": "EXEC #sp_BlitzIndex @DatabaseName = {database}, @Mode = 4;\n"
+    },
+    {
+      "id": "db_blitz_index_inventory",
+      "sheet": "Index Inventory",
+      "description": "Deep dive: sp_BlitzIndex @Mode = 2 (kê mọi index, usage, kích thước)",
+      "requires": [
+        "sp_BlitzIndex"
+      ],
+      "timeoutSeconds": 900,
+      "scope": "DATABASE",
+      "sql": "EXEC #sp_BlitzIndex @DatabaseName = {database}, @Mode = 2;\n"
+    },
+    {
+      "id": "db_blitz_index_missing",
+      "sheet": "Missing Idx",
+      "description": "Deep dive: sp_BlitzIndex @Mode = 3 (missing index)",
+      "requires": [
+        "sp_BlitzIndex"
+      ],
+      "timeoutSeconds": 900,
+      "scope": "DATABASE",
+      "sql": "EXEC #sp_BlitzIndex @DatabaseName = {database}, @Mode = 3;\n"
+    },
+    {
+      "id": "db_blitz_cache_cpu",
+      "sheet": "Cache CPU",
+      "description": "Deep dive: sp_BlitzCache top N theo cpu trong database",
+      "requires": [
+        "sp_BlitzCache"
+      ],
+      "exports": [
+        {
+          "column": "Query Plan",
+          "type": "PLAN"
+        }
+      ],
+      "timeoutSeconds": 600,
+      "scope": "DATABASE",
+      "sql": "EXEC #sp_BlitzCache @DatabaseName = {database}, @SortOrder = 'cpu', @Top = {top}, @HideSummary = 1;\n"
+    },
+    {
+      "id": "db_blitz_cache_reads",
+      "sheet": "Cache Reads",
+      "description": "Deep dive: sp_BlitzCache top N theo reads trong database",
+      "requires": [
+        "sp_BlitzCache"
+      ],
+      "exports": [
+        {
+          "column": "Query Plan",
+          "type": "PLAN"
+        }
+      ],
+      "timeoutSeconds": 600,
+      "scope": "DATABASE",
+      "sql": "EXEC #sp_BlitzCache @DatabaseName = {database}, @SortOrder = 'reads', @Top = {top}, @HideSummary = 1;\n"
+    },
+    {
+      "id": "db_blitz_cache_duration",
+      "sheet": "Cache Duration",
+      "description": "Deep dive: sp_BlitzCache top N theo duration trong database",
+      "requires": [
+        "sp_BlitzCache"
+      ],
+      "exports": [
+        {
+          "column": "Query Plan",
+          "type": "PLAN"
+        }
+      ],
+      "timeoutSeconds": 600,
+      "scope": "DATABASE",
+      "sql": "EXEC #sp_BlitzCache @DatabaseName = {database}, @SortOrder = 'duration', @Top = {top}, @HideSummary = 1;\n"
+    },
+    {
+      "id": "db_tables",
+      "sheet": "Tables",
+      "description": "Deep dive: bảng theo dung lượng, số dòng, heap, partition",
+      "scope": "DATABASE",
+      "sql": "SELECT TOP (1000) s.name AS schema_name, t.name AS table_name, t.create_date, t.modify_date,\n       SUM(CASE WHEN p.index_id IN (0, 1) THEN p.row_count ELSE 0 END) AS row_count,\n       CAST(SUM(p.reserved_page_count) * 8.0 / 1024 AS decimal(18, 1)) AS reserved_mb,\n       CAST(SUM(CASE WHEN p.index_id IN (0, 1) THEN p.reserved_page_count ELSE 0 END) * 8.0 / 1024 AS decimal(18, 1)) AS data_mb,\n       CAST(SUM(CASE WHEN p.index_id > 1 THEN p.reserved_page_count ELSE 0 END) * 8.0 / 1024 AS decimal(18, 1)) AS index_mb,\n       COUNT(DISTINCT p.index_id) AS index_count, MAX(p.partition_number) AS partitions,\n       CASE WHEN MAX(CASE WHEN p.index_id = 0 THEN 1 ELSE 0 END) = 1 THEN 'HEAP' ELSE '' END AS heap,\n       t.temporal_type_desc, t.is_memory_optimized\nFROM sys.tables t\nJOIN sys.schemas s ON s.schema_id = t.schema_id\nJOIN sys.dm_db_partition_stats p ON p.object_id = t.object_id\nGROUP BY s.name, t.name, t.create_date, t.modify_date, t.temporal_type_desc, t.is_memory_optimized\nORDER BY reserved_mb DESC;\n"
+    },
+    {
+      "id": "db_statistics",
+      "sheet": "Statistics",
+      "description": "Deep dive: statistics: cập nhật lần cuối, % sample, số thay đổi",
+      "scope": "DATABASE",
+      "sql": "SELECT TOP (5000) OBJECT_SCHEMA_NAME(s.object_id) AS schema_name, OBJECT_NAME(s.object_id) AS table_name,\n       s.name AS stats_name, s.auto_created, s.user_created, s.no_recompute, s.has_filter, s.is_incremental,\n       p.last_updated, p.rows, p.rows_sampled,\n       CAST(100.0 * p.rows_sampled / NULLIF(p.rows, 0) AS decimal(5, 1)) AS sample_pct,\n       p.modification_counter,\n       CAST(100.0 * p.modification_counter / NULLIF(p.rows, 0) AS decimal(9, 1)) AS modified_pct,\n       p.steps, p.persisted_sample_percent\nFROM sys.stats s\nCROSS APPLY sys.dm_db_stats_properties(s.object_id, s.stats_id) p\nWHERE OBJECTPROPERTY(s.object_id, 'IsUserTable') = 1\nORDER BY p.modification_counter DESC;\n"
+    },
+    {
+      "id": "db_fragmentation",
+      "sheet": "Fragmentation",
+      "description": "Deep dive: phân mảnh index ≥ 1000 trang (LIMITED)",
+      "timeoutSeconds": 1200,
+      "scope": "DATABASE",
+      "sql": "SELECT OBJECT_SCHEMA_NAME(ps.object_id) AS schema_name, OBJECT_NAME(ps.object_id) AS table_name, i.name AS index_name,\n       ps.index_type_desc, ps.partition_number, ps.alloc_unit_type_desc, ps.page_count,\n       CAST(ps.avg_fragmentation_in_percent AS decimal(5, 1)) AS fragmentation_pct, ps.fragment_count\nFROM sys.dm_db_index_physical_stats(DB_ID(), NULL, NULL, NULL, 'LIMITED') ps\nJOIN sys.indexes i ON i.object_id = ps.object_id AND i.index_id = ps.index_id\nWHERE ps.page_count >= 1000\nORDER BY ps.page_count DESC;\n"
+    },
+    {
+      "id": "db_scoped_configuration",
+      "sheet": "DB Scoped Config",
+      "description": "Deep dive: database scoped configuration (MAXDOP, LEGACY_CE, PARAMETER_SNIFFING…)",
+      "minMajorVersion": 13,
+      "scope": "DATABASE",
+      "sql": "SELECT configuration_id, name, value, value_for_secondary, is_value_default\nFROM sys.database_scoped_configurations ORDER BY name;\n"
+    },
+    {
+      "id": "db_query_store",
+      "sheet": "Query Store",
+      "description": "Deep dive: trạng thái và cấu hình Query Store",
+      "minMajorVersion": 13,
+      "scope": "DATABASE",
+      "sql": "SELECT actual_state_desc, desired_state_desc, readonly_reason, current_storage_size_mb, max_storage_size_mb,\n       query_capture_mode_desc, size_based_cleanup_mode_desc, stale_query_threshold_days,\n       interval_length_minutes, flush_interval_seconds, max_plans_per_query, wait_stats_capture_mode_desc\nFROM sys.database_query_store_options;\n"
+    },
+    {
+      "id": "db_query_store_top",
+      "sheet": "QS Top CPU",
+      "description": "Deep dive: Query Store top N theo CPU 7 ngày (nhiều plan = có thể plan regression)",
+      "minMajorVersion": 13,
+      "scope": "DATABASE",
+      "sql": "SELECT TOP ({top}) q.query_id, OBJECT_NAME(q.object_id) AS object_name,\n       SUM(rs.count_executions) AS executions,\n       CAST(SUM(rs.avg_cpu_time * rs.count_executions) / 1000.0 AS decimal(18, 1)) AS total_cpu_ms,\n       CAST(SUM(rs.avg_duration * rs.count_executions) / 1000.0 AS decimal(18, 1)) AS total_duration_ms,\n       CAST(SUM(rs.avg_logical_io_reads * rs.count_executions) AS decimal(20, 0)) AS total_logical_reads,\n       COUNT(DISTINCT p.plan_id) AS plans, MAX(rs.last_execution_time) AS last_execution,\n       MAX(qt.query_sql_text) AS query_text\nFROM sys.query_store_query q\nJOIN sys.query_store_query_text qt ON qt.query_text_id = q.query_text_id\nJOIN sys.query_store_plan p ON p.query_id = q.query_id\nJOIN sys.query_store_runtime_stats rs ON rs.plan_id = p.plan_id\nJOIN sys.query_store_runtime_stats_interval i ON i.runtime_stats_interval_id = rs.runtime_stats_interval_id\nWHERE i.start_time > DATEADD(DAY, -7, SYSUTCDATETIME())\nGROUP BY q.query_id, q.object_id\nORDER BY total_cpu_ms DESC;\n"
+    },
+    {
+      "id": "db_objects",
+      "sheet": "Objects",
+      "description": "Deep dive: đếm object theo loại",
+      "scope": "DATABASE",
+      "sql": "SELECT type_desc, COUNT(*) AS objects, MAX(modify_date) AS last_modified\nFROM sys.objects WHERE is_ms_shipped = 0\nGROUP BY type_desc ORDER BY objects DESC;\n"
+    },
+    {
+      "id": "db_principals",
+      "sheet": "Principals",
+      "description": "Deep dive: user trong database, role, login gắn (orphan = login_name trống)",
+      "minMajorVersion": 14,
+      "scope": "DATABASE",
+      "sql": "SELECT p.name, p.type_desc, p.authentication_type_desc, p.default_schema_name, p.create_date,\n       STRING_AGG(r.name, ', ') AS roles, SUSER_SNAME(p.sid) AS login_name\nFROM sys.database_principals p\nLEFT JOIN sys.database_role_members rm ON rm.member_principal_id = p.principal_id\nLEFT JOIN sys.database_principals r ON r.principal_id = rm.role_principal_id\nWHERE p.type NOT IN ('R') AND p.name NOT IN ('guest', 'INFORMATION_SCHEMA', 'sys')\nGROUP BY p.name, p.type_desc, p.authentication_type_desc, p.default_schema_name, p.create_date, p.sid\nORDER BY p.name;\n"
+    }
+  ]
+}

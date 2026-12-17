@@ -16,6 +16,14 @@ sp_BlitzCache or sp_WhoIsActive.
 - Light / dark theme. Export the diagram as SVG / PNG, or the plan as `.sqlplan`.
 - Press `?` for shortcuts.
 
+## sql-toolkit
+[`sql-toolkit/`](sql-toolkit/README.md) is a Java 25 command-line tool that collects diagnostics from one SQL Server
+instance, in the spirit of Brent Ozar's Consultant Toolkit. It runs the First Responder Kit (sp_Blitz, sp_BlitzFirst,
+sp_BlitzCache, sp_BlitzIndex, sp_BlitzLock, sp_BlitzWho, sp_BlitzBackups) plus DMV queries and writes one Excel workbook,
+the `.sqlplan` files (open them in this viewer) and `.xdl` deadlock graphs, zipped. Nothing is installed on the server:
+the bundled First Responder Kit 8.35 (MIT, `sql-toolkit/src/main/resources/frk/LICENSE.txt`) is created as session
+temporary procedures (`#sp_Blitz…`) that SQL Server drops when the connection closes.
+
 ## Tests
 `tests/run.sh` renders 55 real plans (`tests/fixtures/html-query-plan`, MIT, from
 [html-query-plan](https://github.com/JustinPealing/html-query-plan)) in headless Chrome and checks operators, statements,

@@ -1,0 +1,38 @@
+// Kho Maven cấu hình theo máy như db-studio (máy công ty chỉ có Nexus): đặt dbstudio.maven.repo /
+// dbstudio.plugins.repo (+ dbstudio.repo.user / dbstudio.repo.password) trong ~/.gradle/gradle.properties.
+pluginManagement {
+    def pluginsUrl = providers.gradleProperty('dbstudio.plugins.repo').orElse(providers.environmentVariable('DBSTUDIO_PLUGINS_REPO')).orNull
+    repositories {
+        if (pluginsUrl) {
+            maven { url = pluginsUrl }
+        } else {
+            gradlePluginPortal()
+        }
+    }
+}
+
+def setting = { String key ->
+    providers.gradleProperty(key).orElse(providers.environmentVariable(key.toUpperCase().replace('.', '_'))).orNull
+}
+
+dependencyResolutionManagement {
+    repositories {
+        def repoUrl = setting('dbstudio.maven.repo')
+        if (repoUrl) {
+            maven {
+                url = repoUrl
+                def user = setting('dbstudio.repo.user')
+                if (user) {
+                    credentials {
+                        username = user
+                        password = setting('dbstudio.repo.password')
+                    }
+                }
+            }
+        } else {
+            mavenCentral()
+        }
+    }
+}
+
+rootProject.name = 'sql-toolkit'

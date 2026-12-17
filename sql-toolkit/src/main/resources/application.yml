@@ -1,0 +1,27 @@
+spring:
+  application:
+    name: sql-toolkit
+  main:
+    web-application-type: none
+    banner-mode: off
+    log-startup-info: false
+
+# Giá trị mặc định cho tuỳ chọn dòng lệnh: key toolkit.<tên-option> ↔ --<tên-option> (option trên dòng lệnh đè lên).
+toolkit:
+  output-dir: ./output
+  manifest: classpath:querymanifest.json
+  frk-scripts: classpath:frk/*.sql
+  query-timeout: 300
+  connect-timeout: 30
+  sample-seconds: 30
+  top: 10
+  max-rows: 100000
+  max-cell-chars: 32000
+
+logging:
+  level:
+    root: WARN
+    vn.mani.sqltoolkit: INFO
+  pattern:
+    console: "%d{HH:mm:ss.SSS} %5p [${spring.application.name}][%t][%X{traceId:-}][%X{spanId:-}] %m%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss.SSS} %5p [${spring.application.name}][%t][%X{traceId:-}][%X{spanId:-}] %-40.40logger{39} : %m%n"
